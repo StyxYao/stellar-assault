@@ -1,6 +1,13 @@
 # 星海强袭 3D　·　Alpha 14 尾流　/　DeepSeek Harness 交接
 
-2026-12-14　版本 2.0.0-alpha.14　Encore 音乐收尾版。本文件用于接手维护和准备发布。当前没有向 GitHub 推送，也没有上传 Cloudflare。定稿前保留旧项目、线上版本和域名指向。取得定稿确认后再按约定仓库和环境发布。
+2026-12-14　版本 2.0.0-alpha.14　Encore 音乐收尾版。本文件用于接手维护和准备发布。已上传 GitHub：`main` 为 3D 新版，旧 2D 保留在 `legacy/2d` 分支与 `legacy/2d-1.0.0-rc.1` tag；新版 tag 为 `v2.0.0-alpha.14`。未上传 Cloudflare。旧版线上站点和域名指向保持不变。
+
+## GitHub 状态
+
+- 当前 `main`：3D 版 `2.0.0-alpha.14`。
+- 旧 2D 版：`legacy/2d` 分支、`legacy/2d-1.0.0-rc.1` tag。
+- 新版 tag：`v2.0.0-alpha.14`。
+- 新版 CI：`.github/workflows/ci.yml`（Node 24 + FFmpeg + Chrome，构建、测试、打包并上传 artifact）。
 
 ## 从独立源码开始
 
