@@ -1,0 +1,288 @@
+import { steer } from './pilot.mjs'
+import { launch } from './base.mjs'
+import { pathToFileURL } from 'node:url'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import fs from 'node:fs'
+const { b, p } = await launch()
+const quick = process.argv.includes('quick')
+const encoder = quick
+  ? null
+  : spawn(
+      'ffmpeg',
+      [
+        '-y',
+        '-loglevel',
+        'error',
+        '-f',
+        'image2pipe',
+        '-framerate',
+        '60',
+        '-c:v',
+        'mjpeg',
+        '-i',
+        'pipe:0',
+        '-an',
+        '-c:v',
+        'libx264',
+        '-crf',
+        '18',
+        '-preset',
+        'fast',
+        '-pix_fmt',
+        'yuv420p',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '160k',
+        '-shortest',
+        '-movflags',
+        '+faststart',
+        'release/Stellar-Assault-3D-preview.mp4',
+      ],
+      { stdio: ['pipe', 'inherit', 'inherit'] },
+    )
+let count = 0
+async function push(buf) {
+  count++
+  if (encoder && !encoder.stdin.write(buf)) await once(encoder.stdin, 'drain')
+}
+try {
+  await p.setViewport({ width: 1280, height: 720 })
+  await p.goto(pathToFileURL('release/Stellar-Assault-3D.html').href + '#qa')
+  await new Promise((r) => setTimeout(r, 1000))
+  await p.evaluate(() => {
+    qa.freeze = true
+    qa.store.sound = 0
+    qa.store.music = 0
+  })
+  await p.evaluate(() => {
+    qa.store.cinema = false
+    qa.store.quality = 2
+  })
+  await p.exposeFunction('pushFrame', async (name, jpeg) => {
+    const data = Buffer.from(jpeg.split(',')[1], 'base64')
+    if (name) fs.writeFileSync('qa/' + name + '.jpg', data)
+    await push(data)
+  })
+  const ai = fs.readFileSync('qa/sim.mjs', 'utf8').split('export ')[1].split('function run(')[0]
+  await p.evaluate(
+    async (src, flight) => {
+      window.steer = eval('(' + flight + ')')
+      window.ai = eval('(' + src + ')')
+      qa.freeze = true
+      qa.store.sound = 0
+      qa.store.music = 0
+      window.audioFX = new OfflineAudioContext(2, 30 * 44100, 44100)
+      await qa.samples(window.audioFX)
+      window.cutStart = 0
+    },
+    ai,
+    String(steer),
+  )
+  // Chapters, pilot, mode, start time, duration, co-op
+  for (let clip of [...[0, 1, 2, 3, 4].map((s) => [s, [2, 8, 3, 6, 5][s], 1, 0, 6, false])]) {
+    console.log(clip.join(' '), count)
+    await p.evaluate(
+      async ([stage, code, mode, start, duration, duo], quick) => {
+        let $ = (s) => document.querySelector(s)
+        qa.act('home')
+        if (!!$('[data-do=pilot]') !== duo) qa.act('team')
+        qa.store.code = code
+        qa.store.second = 3
+        qa.act('mode' + (mode ? 1 : 0))
+        qa.act(mode === 3 ? 'orbit' : mode === 2 ? 'train' : 'start')
+        let g = qa.game
+        if (mode !== 3) g.begin(stage)
+        if (mode === 0) {
+          g.nextWave = 3.6
+          g.team[0].level = 4
+          g.team[0].weapon = [0, 1, 2, 3, 1][stage]
+          g.team[0].ammo = 18
+        }
+        if (mode) {
+          g.spawnBoss()
+          g.boss.z = 36
+          g.entry = 0
+          if (mode === 4) {
+            g.hit(g.boss, 1e6)
+            g.opts.cinema = true
+            g.boss.fire = 2.6
+          } else {
+            g.entry = 2.65
+            g.boss.z = 44 + Math.sin(3.4 * 0.64) * 5
+            g.boss.x = Math.sin(3.4 * [0.63, 0.74, 0.55, 0.58, 0.81][stage]) * (stage === 2 ? 5 : 4.3)
+            if (stage === 2) g.boss.x = 5 * Math.tanh(0.6 * g.boss.x)
+            g.boss.y = Math.sin(3.4 * (stage === 3 ? 1.28 : 0.87)) * 2.1
+            g.boss.t = 3.4
+            g.boss.fire = 0.74
+            g.boss.beam = 0.34
+            g.team[0].weapon = [0, 3, 2, 1, 0][stage]
+            g.team[0].ammo = 15
+          }
+        }
+        let localT = 0
+        const scene = () => {
+          qa.render({ state: 'play', game: g, code, t: localT, dt: 1 / 60, settings: qa.store, stage })
+          qa.hud(g, 'play', 1 / 60, localT)
+        }
+        scene()
+        await $('#sky').decode()
+        const el = document.createElement('canvas')
+        el.width = 1280
+        el.height = 720
+        const c = el.getContext('2d', { alpha: false }),
+          sky = $('#sky'),
+          r = Math.max(1280 / sky.naturalWidth, 720 / sky.naturalHeight) * 1.09,
+          sw = sky.naturalWidth * r,
+          sh = sky.naturalHeight * r
+        let wash = c.createLinearGradient(0, 0, 0, 720)
+        wash.addColorStop(0, '#02081133')
+        wash.addColorStop(0.48, '#07152c20')
+        wash.addColorStop(1, '#01051587')
+        for (let frame = -Math.round(start * 60); frame < duration * 60; frame++) {
+          const i = frame * 0.5
+          localT = start + i / 30
+          if (!mode && stage === 0 && i === 1) {
+            for (let [j, key] of ['power', 'flux', 'repair', 'laser', 'spread', 'missile'].entries())
+              g.drop(key, (j - 2.5) * 2.53, j % 2 ? 1.97 : -1.25, 48 + j * 2)
+          }
+          if (i === 0) {
+            qa.record = (k, o) => {
+              const t = window.cutStart + Math.max(0, localT - start)
+              if (o.laserCharge || (k === 'ray' && !o.minor))
+                (window.laserLog ??= []).push([stage, k, +t.toFixed(3)])
+              qa.synth(window.audioFX, k, o, 2, t)
+            }
+            if (mode === 1) qa.record('boss', g.boss)
+          }
+          if (mode === 4) {
+            g.team[0].hp = g.team[0].max
+            if (i === 150) g.hit(g.boss, 1e5)
+            if ([537, 598, 662, 707, 740].includes(i)) {
+              const shard = g.actors.find((a) => a.node && a.hp > 0)
+              if (shard) g.hit(shard, 1e4)
+            }
+            if (i === 858) g.hit(g.boss, 1e5)
+          }
+          if (mode === 1 && i === 162) g.hit(g.boss, g.boss.max * 0.56)
+          for (let k = 0; k < 1; k++)
+            g.step(
+              1 / 60,
+              g.team.map((p, j) => {
+                if (mode === 3) return steer(g)
+                if (mode === 2) {
+                  const target = g.actors[0]
+                  if (!g.lesson.step) return { x: 0.8 }
+                  if (g.lesson.step === 1) return { tx: localT > 2.1 ? target?.x : p.x, ty: target?.y }
+                  return { roll: true }
+                }
+                let a = ai(g, p)
+                if (mode === 4 || mode === 1) {
+                  a.skill = false
+                  if (mode === 4 && i >= 62 && i < 168 && g.boss?.crystal) {
+                    a.tx = 5.7
+                    a.ty = 0
+                  }
+                  if (mode === 4 && g.boss?.guard) {
+                    const target = g.actors.find((a) => a.node && a.hp > 0)
+                    if (target) {
+                      a.tx = target.x
+                      a.ty = target.y
+                    }
+                  }
+                  if (mode === 4 && i === 783) a.skill = true
+                  if (mode === 1 && i === 154) a.roll = true
+                }
+                if (j) {
+                  a.tx = -a.tx * 0.75
+                  a.ty = -a.ty * 0.6
+                }
+                if (stage === 0) {
+                  let pod = g.drops.find((o) => o.kind === 'pod')
+                  if (pod && pod.z < 44) {
+                    a.tx = pod.x
+                    a.ty = pod.y
+                  }
+                }
+                if (!mode) {
+                  a.skill = i === (j ? 93 : 62)
+                  if (stage === 2) a.charge = i < 98
+                }
+                if (i === 116 && !j && !mode) a.dash = true
+                if ((i === 13 || i === 154) && !j && !mode) a.roll = true
+                return a
+              }),
+            )
+          if (i < -60 && i % 25 !== 0) continue
+          if (i < 0 && i % 3 !== 0) continue
+          scene()
+          if (i === duration * 30 - 1 && start > 70) console.log(g.phase)
+          if (i < 0) continue
+          const name = (mode === 4
+            ? [
+                31, 88, 114, 144, 180, 249, 290, 341, 385, 423, 473, 514, 556, 626, 682, 732, 767, 811, 853,
+                874,
+              ]
+            : [13, 31, 44, 62, 75, 99, 119, 128, 135, 141, 146, 154, 163, 172]
+          ).includes(i)
+            ? 'shot-' + stage + '-' + mode + '-' + i
+            : null
+          const extra = null
+
+          if (quick && !name && !extra) continue
+          const m = new DOMMatrix(
+            (sky.style.transform || 'matrix(1,0,0,1,0,0)').replace(
+              /([-0-9.]+)%/g,
+              (_, v) => Number(v) * 9 + 'px',
+            ),
+          )
+          c.drawImage(sky, (1280 - sw) / 2 + m.e, (720 - sh) / 2 + m.f, sw, sh)
+          c.fillStyle = wash
+          c.fillRect(0, 0, 1280, 720)
+          c.drawImage($('#view'), 0, 0, 1280, 720)
+          c.drawImage($('#hud'), 0, 0, 1280, 720)
+          if (i < 5) {
+            c.fillStyle = 'rgba(154,211,255,' + (0.3 - i * 0.06) + ')'
+            c.fillRect(0, 0, 1280, 720)
+          }
+          if (mode === 4 && duration * 30 - i < 22) {
+            c.fillStyle = 'rgba(0,4,10,' + (1 - (duration * 30 - i) / 22) + ')'
+            c.fillRect(0, 0, 1280, 720)
+          }
+          await window.pushFrame(name || extra, el.toDataURL('image/jpeg', 0.94))
+        }
+        qa.record = null
+        window.cutStart += duration
+      },
+      clip,
+      quick,
+    )
+  }
+  if (!quick) {
+    console.log('Laser timeline', await p.evaluate(() => window.laserLog))
+    if (count !== 1800) throw Error('length')
+    const chunks = await p.evaluate(async () => {
+      const buf = await window.audioFX.startRendering(),
+        a = buf.getChannelData(0),
+        b = buf.getChannelData(1)
+      let raw = new Int16Array(buf.length * 2)
+      for (let j = 0; j < buf.length; j++) {
+        raw[j * 2] = Math.tanh(a[j]) * 32767
+        raw[j * 2 + 1] = Math.tanh(b[j]) * 32767
+      }
+      let data = new Uint8Array(raw.buffer),
+        parts = []
+      for (let i = 0; i < data.length; i += 24000)
+        parts.push(btoa(String.fromCharCode(...data.subarray(i, i + 24000))))
+      return parts
+    })
+    fs.writeFileSync('build/effects.raw', Buffer.concat(chunks.map((x) => Buffer.from(x, 'base64'))))
+  }
+} finally {
+  if (encoder) {
+    encoder.stdin.end()
+    console.log('frames', count, 'exit', await once(encoder, 'close'))
+  }
+  await b.close()
+}

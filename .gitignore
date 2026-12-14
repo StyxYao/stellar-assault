@@ -1,15 +1,22 @@
-.DS_Store
-__pycache__/
-*.pyc
-*.log
-.secrets/
-rrootage3.html
-stellar-assault-v*.html
-dist/
-
-# EdgeOne CLI local state
-.edgeone/
+node_modules/
+build/
+release/*
+!release/Stellar-Assault-Alpha14-Suno.txt
+art/cutscene_bgm/
 .env
-.backups/
+.env.*
+.wrangler/
+.edgeone/
+.DS_Store
+*.log
+*.raw
+*.zip
+*.mp4
+__pycache__/
+src/heritage.js
+qa/*.png
+qa/*.jpg
+!qa/foundry.jpg
 
-.cache/
+
+art/encore/*.wav

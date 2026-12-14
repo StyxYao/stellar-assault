@@ -2,34 +2,37 @@ name: CI
 
 on:
   push:
+    branches: [main]
+    tags: ["v2.*"]
   pull_request:
 
 jobs:
-  structure:
+  web:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-      - name: Syntax check all source modules
-        run: |
-          node -e "const fs=require('fs'),p=require('path');const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(p.join(d,e.name)):[p.join(d,e.name)]);for(const f of walk('src').filter(f=>f.endsWith('.js')&&f!=='src/worker.js'))new Function(fs.readFileSync(f,'utf8'));console.log('syntax ok',walk('src').length)"
-      - name: Structure guardrails
-        run: python3 tools/check_structure.py
-      - name: Content validation
-        run: node tools/validate_content.mjs
-      - name: Core tests
-        run: |
-          node tests/fixed-step.test.mjs
-          node tests/math.test.mjs
-          node tests/collision.test.mjs
-          node tests/lan-protocol.test.mjs
-      - name: Build web bundle
-        run: bash tools/build_pages.sh
-      - name: Install browser smoke dependency
-        run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-      - name: Render / input / fallback smoke
-        run: node tools/render_smoke.mjs
+          node-version: "24"
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: npm ci
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Tests
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: npm test
+      - name: Package releases
+        run: python3 package.py
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-assault-3d-${{ github.sha }}
+          path: |
+            release/*.zip
+            release/Stellar-Assault-3D.html

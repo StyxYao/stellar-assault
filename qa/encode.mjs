@@ -1,0 +1,48 @@
+import { execFileSync as run } from 'node:child_process'
+const file = 'release/Stellar-Assault-Alpha14-Flight.mp4'
+const audio = [
+  '-f',
+  'f32le',
+  '-ar',
+  '44100',
+  '-ac',
+  '2',
+  '-i',
+  'build/overture.raw',
+  '-af',
+  'highpass=f=28,volume=5dB,alimiter=limit=0.8:attack=5:release=100:latency=1:level=false,afade=t=out:st=122.5:d=0.5',
+  '-ar',
+  '44100',
+  '-c:a',
+  'aac',
+  '-b:a',
+  '160k',
+]
+for (const pass of [1, 2])
+  run(
+    'ffmpeg',
+    [
+      '-y',
+      '-v',
+      'error',
+      '-i',
+      'build/movies.mp4',
+      ...(pass === 2 ? audio : ['-an']),
+      '-vf',
+      'scale=1280:720:flags=lanczos',
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      '-b:v',
+      '1640k',
+      '-preset',
+      'medium',
+      '-pass',
+      String(pass),
+      '-passlogfile',
+      'build/cinema',
+      ...(pass === 1 ? ['-f', 'null', '-'] : ['-movflags', '+faststart', file]),
+    ],
+    { stdio: 'inherit' },
+  )

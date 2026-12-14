@@ -1,0 +1,82 @@
+[
+  {
+    "id": 0,
+    "source": "00.离港A.wav",
+    "sha256": "e5cb140c5170f1046be00289e93a8397da0bdd07976566777e9b83ff666c7ed2",
+    "offset": 0.15,
+    "seconds": 12,
+    "mp3": "5accf4625fe04c85dbcec46f5f8b9bbd1f0e75ed3aa4d37d190b4019020c29ef"
+  },
+  {
+    "id": 1,
+    "source": "01.明日来电.wav",
+    "sha256": "0e8ca72c55e8d5f2667654a60fafd717746db99a96ea4d8bee3da641dcb6a02a",
+    "offset": 0.09,
+    "seconds": 12,
+    "mp3": "71241fa5246c763a3de2cac71e8f015359de925db05da1111a9e2e1768562a49"
+  },
+  {
+    "id": 2,
+    "source": "02.门外.wav",
+    "sha256": "432eaaf43e462d269aa7de2e8b588dc192a9cb59b9c83f4c94f8d171b3cc51b6",
+    "offset": 0.12,
+    "seconds": 12,
+    "mp3": "16ca19d468e752730542574869ba093ec0150e67a56c5ba851155d9a8e418f46"
+  },
+  {
+    "id": 3,
+    "source": "03.逆流.wav",
+    "sha256": "df84505c786896657b0295069a45871c77c5710da4c8372512663e8c3518cde9",
+    "offset": 0.04,
+    "seconds": 12,
+    "mp3": "edb33594888a421cb3233296f20703bf7244595b4fd6821b3f1d5f585230ad6f"
+  },
+  {
+    "id": 4,
+    "source": "04.地火.wav",
+    "sha256": "9727d013ba60945e55e2e095e1ec098f86fef37260c91c3dc49864b84dcb999b",
+    "offset": 1.2,
+    "seconds": 12,
+    "mp3": "e9c71fcc7710b5aaf78ddf075cb36047673e85cba392dffd0db7798919d206a3"
+  },
+  {
+    "id": 5,
+    "source": "05.五份遗言.wav",
+    "sha256": "cd750e337c14a27fc76a721fad1cd313fa5afc9267ffdb561e1e1b698b215084",
+    "offset": 0.07,
+    "seconds": 12,
+    "mp3": "5aae3836b269016ba09763bf57b1386d19b84e1568c2e5a49c82db7c1a027ecb"
+  },
+  {
+    "id": 6,
+    "source": "06.缄默号.wav",
+    "sha256": "edebeab86853fe7f0891ef0e12ae2ce40074d82937a92d8cf82d0a6b1e37e683",
+    "offset": 0.22,
+    "seconds": 12,
+    "mp3": "25ba7cbb691f48db2eb5278821bba1f68001c1a177ed2abd4b76accfd4f90c83"
+  },
+  {
+    "id": 7,
+    "source": "07.断桥.wav",
+    "sha256": "5e6134eef9e732af0baf5f08adb5e42ae11ffb908973bef1c81d776d1a286f4a",
+    "offset": 0.04,
+    "seconds": 12,
+    "mp3": "9488aca77539e1e0f88013da0472f86aa88e1da2b42d53aa9d2f511f1c832b92"
+  },
+  {
+    "id": 8,
+    "source": "08.倒数.wav",
+    "sha256": "fab3ad1eb72bd47e83712e0155fcabd2d04fbbf96d009a54976c9071d00133c8",
+    "offset": 2.09,
+    "seconds": 12,
+    "mp3": "d540149bbe63c05f309cf2e50d429c8cf7ebb1421774b06070824a2079120e4b"
+  },
+  {
+    "id": 9,
+    "source": "09.第六声.wav",
+    "sha256": "df0a625e936feb7ad546b7ae000ff21485ad795b8131fb9a8dc1e3e4874e6926",
+    "offset": 1.08,
+    "seconds": 15,
+    "mp3": "c55adeece96b99d63eda12f287a89debc984c7d6f15560dccbc38fe7ffff9687"
+  }
+]

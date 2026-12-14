@@ -1,0 +1,132 @@
+// Separate axes and action ownership. Extra fingers never release another pointer's control.
+export function thumbMarkup(orbit, charge) {
+  const labels = orbit ? ['加速', '刹停'] : ['前移', '后撤']
+  return (
+    '<div class="thumbs">' +
+    '<div id="stick" aria-label="方向摇杆"><i></i></div>' +
+    '<div class="trimTouch throttle">' +
+    [1, -1, ...(charge ? [2] : [])]
+      .map((n, j) => '<button data-trim="' + n + '">' + (labels[j] || '蓄力') + '</button>')
+      .join('') +
+    '</div>' +
+    '<div id="wheel">' +
+    '<div id="flick" aria-label="滑向技能后松手"><i></i></div>' +
+    ['dash', 'skill', 'roll', 'focus']
+      .map(
+        (name, i) => '<button data-do="' + name + '">' + ['突进', '技能', '翻滚', '折时'][i] + '</button>',
+      )
+      .join('') +
+    '</div></div>'
+  )
+}
+const owners = new Map()
+function reset(d) {
+  d.el.classList.remove('engaged')
+  d.el.style.removeProperty('--dx')
+  d.el.style.removeProperty('--dy')
+  d.selected?.classList.remove('engaged')
+}
+export function clearThumbs() {
+  for (const d of owners.values()) reset(d)
+  owners.clear()
+}
+export function thumbDown(e, touch, act) {
+  const el = e.target.closest('#stick,#flick,#wheel button,.touch button')
+  if (!el) return false
+  if (el.tagName === 'BUTTON' && e.pointerType === 'mouse') return false
+  e.preventDefault()
+  if ([...owners.values()].some((d) => d.el === el)) return true
+  el.setPointerCapture(e.pointerId)
+  const box = el.getBoundingClientRect(),
+    d = { el, x: box.x + box.width / 2, y: box.y + box.height / 2, r: box.width * 0.34 }
+  owners.set(e.pointerId, d)
+  el.classList.add('engaged')
+  if (el.dataset.do) act(el.dataset.do)
+  else thumbMove(e, touch)
+  return true
+}
+export function thumbMoving() {
+  return [...owners.values()].some((d) => d.el.id === 'stick')
+}
+export function thumbMove(e, touch) {
+  const d = owners.get(e.pointerId)
+  if (!d) return false
+  if (d.el.dataset.do) return true
+  const x = e.clientX - d.x,
+    y = e.clientY - d.y,
+    dist = Math.hypot(x, y),
+    a = x / Math.max(0.001, dist),
+    b = y / Math.max(0.001, dist)
+  const z = Math.min(1, dist / d.r),
+    k = Math.min(1, Math.max(0, (z - 0.135) / 0.865))
+  d.el.style.setProperty('--dx', a * z * d.r + 'px')
+  d.el.style.setProperty('--dy', b * z * d.r + 'px')
+  if (d.el.id === 'stick') touch[0] = { x: a * k, y: -b * k }
+  else {
+    const key = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'skill' : 'focus') : y > 0 ? 'roll' : 'dash'
+    d.selected?.classList.remove('engaged')
+    d.selected =
+      dist > Math.max(14, d.r * 1.15) ? d.el.parentNode.querySelector('[data-do=' + key + ']') : null
+    d.selected?.classList.add('engaged')
+  }
+  return true
+}
+export function thumbUp(e, touch, act) {
+  const d = owners.get(e.pointerId)
+  if (!d) return false
+  if (d.el.id === 'flick' && e.type === 'pointerup') thumbMove(e, touch)
+  owners.delete(e.pointerId)
+  if (d.el.id === 'stick') delete touch[0]
+  reset(d)
+  if (d.selected && e.type === 'pointerup') act(d.selected.dataset.do)
+  return true
+}
+export function thumbClick(e, button) {
+  return (
+    button?.matches('#wheel button,.touch button') &&
+    e.detail > 0 &&
+    (e.pointerType === 'touch' || e.pointerType === 'pen' || e.sourceCapabilities?.firesTouchEvents)
+  )
+}
+function notify(text) {
+  let el = document.getElementById('rotateNote')
+  if (!el) {
+    el = document.createElement('div')
+    el.id = 'rotateNote'
+    document.body.append(el)
+  }
+  el.textContent = text
+  clearTimeout(el.timer)
+  el.timer = setTimeout(() => el.remove(), 3400)
+}
+export async function landscape() {
+  if (document.fullscreenElement) {
+    try {
+      screen.orientation?.unlock?.()
+    } catch {}
+    try {
+      await document.exitFullscreen()
+    } catch {}
+    return
+  }
+  if (document.fullscreenEnabled) {
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    } catch {}
+  }
+  try {
+    if (!screen.orientation?.lock) throw Error()
+    await screen.orientation.lock('landscape')
+  } catch {
+    if (innerHeight > innerWidth) notify('请关闭设备的方向锁定，再将手机横放。竖屏也可继续玩。')
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement)
+    try {
+      screen.orientation?.unlock?.()
+    } catch {}
+  document
+    .querySelectorAll('[data-do=landscape]')
+    .forEach((el) => (el.textContent = document.fullscreenElement ? '退出全屏' : '横屏'))
+})
