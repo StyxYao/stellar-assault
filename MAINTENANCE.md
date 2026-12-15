@@ -1,0 +1,69 @@
+# Stellar Assault 3D · 共同维护日志
+
+> 维护方：**codex**（主开发）＋ **main / 马库斯**（收尾、验证、打包）＋ **dsh / DeepSeek Harness**（维护、发布准备）
+> 规则：**每次动手都先读本文件末尾，改完在末尾追加一条，别改别人的行。**
+> 只读查看/跑测试也算一次操作，同样记一行。
+
+## 格式（照抄）
+
+```
+### YYYY-MM-DD HH:MM ｜ 执行者 ｜ 一句话标题
+- 改了什么：文件:关键改动
+- 为什么：
+- 怎么验的：命令 + 结果
+- 产物：路径（有才写）
+- 交接：下一步要给谁 / 踩了什么坑
+```
+
+## 操作纪律
+
+- 只写自己改的，不重写别人的条目；**追加在文件末尾**。
+- 改动前先 `tail -40 MAINTENANCE.md`，避免两人同时改同一文件。
+- 改动必须留下验证（`npm test` / `node qa/*.mjs` / `node build.mjs` / `python3 package.py`）。
+- 大改（代码逻辑/数值表）先写「计划」再动手；改完补「结果」。
+- 别提交、别部署、别动旧仓库——发布要用户确认。
+
+---
+
+### 2026-12-14 22:20 ｜ codex ｜ 菜单音乐与按键音效对齐参考版
+- 改了什么：src/audio.js、src/main.js、classic/assets 采样（菜单曲换回参考版原曲，切换/确认两枚按键音效）
+- 为什么：用户要求"和参考版做成一样的"
+- 怎么验的：离线版/Chrome 轻量版/网页版测试通过；三枚采样与参考版逐字节一致
+- 产物：release/Stellar-Assault-Alpha14-Encore-Menu.zip
+- 交接：Alpha 14 正式收尾
+
+### 2026-12-14 22:45 ｜ codex（被额度打断）｜ 关卡/BOSS 配乐 +50%、BOSS 血量加厚
+- 改了什么：src/main.js flightMusic() 乘 1.5；src/sim.js 加 endurance 表；src/encounters.js 合体 BOSS 血量同步
+- 为什么：用户要求"关卡和 boss 战背景音乐音量提高 50%，boss 太脆"
+- 怎么验的：只跑了 build/measure.mjs 对比，**未收敛**（连战 code1 lost）
+- 交接：交给 main 收尾
+
+### 2026-12-14 23:05 ｜ main ｜ 接手 BOSS 平衡：修到全绿并重新打包
+- 改了什么：src/sim.js 连战倍率 [1.5,1.5,1.45,1.4,1.35] → [1.48,1.48,1.43,1.38,1.33]
+- 为什么：codex 原值导致 qa/sim.mjs 连战 code1 lost
+- 怎么验的：npm test 全 PASS；11 个 qa 套件全 PASS；node qa/festival.mjs saved PASS；package.py 重打
+- 产物：release/Stellar-Assault-Alpha14-Balance.zip（41M，超飞书 30M 限制，仅本机）
+- 交接：BOSS 时长仍偏短（约 11~35s），等用户定是否再调
+
+### 2026-12-15 09:05 ｜ main ｜ BOSS 每场 30–60 秒（用户要求）
+- 改了什么：src/sim.js endurance 表 → 战役 [6.0,4.6,3.5,2.9,2.35] / 连战 [1.86,1.91,1.46,1.38,1.33]；src/encounters.js 合体 BOSS 血量 → 战役 fused 4100 / 非 fused 3000，连战 fused 1950 / 非 fused 1050
+- 为什么：用户要求"每一场 BOSS 至少要 30–60 秒"
+- 怎么验的：build/measure2.mjs 中位数 战役 [33.2,30.9,31.9,35.1,34.0,37.9,48.6] / 连战 [30.9,30.3,31.8,36.2,48.8,30.2,47.7]；npm test 全 PASS（9 code × 2 模式 won + coop won）
+- 产物：待打包（见下一条）
+- 交接：qa 全量已跑（11 套件 + festival）
+- 补充：本条目完成后跑了 node build.mjs + 11 个 qa 套件 + festival saved + package.py，全部 PASS
+- 产物：release/Stellar-Assault-Alpha14-Boss30.zip（41M）、Web/Play/Source.zip 同步更新
+- 交接：本轮同时新增本 MAINTENANCE.md，作为 codex / main / dsh 三方共用日志；**之后每次操作请按格式在末尾追加**
+
+### 2026-12-15 08:58 ｜ dsh ｜ 已阅读并认领共用维护日志规则
+- 改了什么：仅在 MAINTENANCE.md 末尾追加本条目（未改代码、未打包、未部署）
+- 为什么：用户指定 dsh 加入三方共同维护，需确认已读规则并认领
+- 怎么验的：完整 read MAINTENANCE.md（56 行），追加前 tail 确认末条；追加后 tail -12 确认本条目位于文件末尾且未改动他人条目
+- 交接：dsh 后续每次操作前先 tail 日志、完成后按格式追加、不重写别人的条目、改动必须留下验证
+
+### 2026-12-15 09:35 ｜ dsh ｜ 同步 Hermes BOSS 30–60 秒平衡改动到 GitHub
+- 改了什么：src/sim.js 同步战役/连战 endurance 表；src/encounters.js 同步融合 BOSS 与碎片血量；新增 MAINTENANCE.md；package.py 的 Source 包加入 MAINTENANCE.md
+- 为什么：用户要求把 Hermes 封板后的小改动更新到 GitHub，并开始按共用维护日志协作
+- 怎么验的：`npm run build` PASS；`npm test` 全 PASS（9 code × 2 模式 won + coop won）；Source 包规则已包含日志
+- 产物：GitHub main 源码与维护日志（release zip 不提交，由 CI 重新生成）
+- 交接：CI 需等本轮 push 后确认；后续每次操作先 tail -40 MAINTENANCE.md、按格式追加、不重写他人条目

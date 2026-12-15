@@ -243,7 +243,9 @@ export function assemble(g, fused = !!g.merging) {
   g.warp = riftDuration
   g.beyond = true
   const f = [0.72, 1, 1.26][g.opts.difficulty] * (g.team.length === 2 ? 1.62 : 1),
-    hp = (fused ? 420 : 186) * f
+    rush = g.opts.mode === 1,
+    hp = Math.round((fused ? (rush ? 1950 : 4100) : (rush ? 1050 : 3000)) * f),
+    shardHP = Math.round((rush ? 52 : 75) * f)
   for (const p of g.team)
     Object.assign(p, {
       hp: p.max,
@@ -304,8 +306,8 @@ export function assemble(g, fused = !!g.merging) {
         node: true,
         echo: i,
         kind: 9,
-        hp: 43 * f,
-        max: 43 * f,
+        hp: shardHP,
+        max: shardHP,
         t: 0,
         seed: i,
         fire: 2 + i,

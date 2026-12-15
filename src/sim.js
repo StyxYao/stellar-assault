@@ -391,8 +391,11 @@ export class Flight {
     this.drops.push(this.uidFor({ kind, x, y, z, age: 0 }))
   }
   spawnBoss() {
+    // Campaign pilots usually arrive with fully upgraded firepower. Rush skips the pickup waves.
     const b = BOSSES[this.stage],
-      hp = b.hp * 0.22 * (this.team.length === 2 ? 1.63 : 1) * [0.75, 1, 1.3][this.opts.difficulty]
+      endurance = this.opts.mode === 1 ? [1.86,1.91,1.46,1.38,1.33] : [6.0,4.6,3.5,2.9,2.35],
+      hp = Math.round(b.hp * 0.22 * endurance[this.stage] *
+        (this.team.length === 2 ? 1.63 : 1) * [0.75, 1, 1.3][this.opts.difficulty])
     this.boss = this.uidFor({
       kind: 4 + this.stage,
       big: true,
