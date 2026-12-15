@@ -67,3 +67,10 @@
 - 怎么验的：`npm run build` PASS；`npm test` 全 PASS（9 code × 2 模式 won + coop won）；Source 包规则已包含日志
 - 产物：GitHub main 源码与维护日志（release zip 不提交，由 CI 重新生成）
 - 交接：CI 需等本轮 push 后确认；后续每次操作先 tail -40 MAINTENANCE.md、按格式追加、不重写他人条目
+
+### 2026-12-15 09:42 ｜ dsh ｜ 同步提交 CI 验证通过
+- 改了什么：仅追加本日志条目，未改代码
+- 为什么：记录本轮 Hermes BOSS 时长改动已上传并通过 CI
+- 怎么验的：GitHub Actions run 49439236761 completed success；main = cab726f
+- 产物：GitHub main / MAINTENANCE.md
+- 交接：后续继续按 tail -40 → 修改 → 本地验证 → 追加日志 → push 的顺序协作
