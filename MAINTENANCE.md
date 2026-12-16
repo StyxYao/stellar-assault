@@ -74,3 +74,10 @@
 - 怎么验的：GitHub Actions run 49439236761 completed success；main = cab726f
 - 产物：GitHub main / MAINTENANCE.md
 - 交接：后续继续按 tail -40 → 修改 → 本地验证 → 追加日志 → push 的顺序协作
+
+### 2026-12-16 10:17 ｜ dsh ｜ 梳理 2D 旧版与 3D 新版机制差异
+- 改了什么：新增 docs/MECHANICS_DIFF_2D_3D.md；未改任何玩法代码
+- 为什么：用户发现 3D 版没有小 Boss，部分战机技能/子弹效果与旧版不同，需要逐项决定保留或去掉
+- 怎么验的：只读对照旧 2D（legacy/2d）与新 3D 源码；确认旧版 10 场/6 型 mini boss、OD/炸弹/Force/clone/永久武器与新版 focus/skill/surge/临时弹种/5 回响终章
+- 产物：docs/MECHANICS_DIFF_2D_3D.md（含 D1–D12 决策表）
+- 交接：等用户决定 D1–D12；优先确认 AEGIS/PHANTOM/VECTOR 文案与实际机制不一致，再动玩法
