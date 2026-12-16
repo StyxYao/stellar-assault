@@ -81,3 +81,10 @@
 - 怎么验的：只读对照旧 2D（legacy/2d）与新 3D 源码；确认旧版 10 场/6 型 mini boss、OD/炸弹/Force/clone/永久武器与新版 focus/skill/surge/临时弹种/5 回响终章
 - 产物：docs/MECHANICS_DIFF_2D_3D.md（含 D1–D12 决策表）
 - 交接：等用户决定 D1–D12；优先确认 AEGIS/PHANTOM/VECTOR 文案与实际机制不一致，再动玩法
+
+### 2026-12-16 14:10 ｜ dsh ｜ 机制对照文档放入 Codex 工作区
+- 改了什么：新增 /Users/a123123/CodexWork/workspace/docs/STELLAR_ASSAULT_2D_3D_MECHANICS.md；补齐 Hermes 维护日志中缺失的 dsh 条目
+- 为什么：用户让 Codex 审阅 2D 旧版与 3D 新版机制差异；保持 Hermes 与 GitHub 两处维护日志同步
+- 怎么验的：文档内容与仓库 docs/MECHANICS_DIFF_2D_3D.md 一致；仅文档/日志，未改玩法；未运行游戏测试
+- 产物：Codex 工作区 docs/STELLAR_ASSAULT_2D_3D_MECHANICS.md、GitHub docs/MECHANICS_DIFF_2D_3D.md
+- 交接：Codex 先看文档第 10–13 节的优先级与 D1–D12 决策表，等用户决定保留/去掉
