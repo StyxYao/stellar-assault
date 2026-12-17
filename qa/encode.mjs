@@ -1,5 +1,5 @@
 import { execFileSync as run } from 'node:child_process'
-const file = 'release/Stellar-Assault-Alpha14-Flight.mp4'
+const file = 'release/Stellar-Assault-Alpha15-Flight.mp4'
 const audio = [
   '-f',
   'f32le',

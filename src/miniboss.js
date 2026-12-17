@@ -52,7 +52,18 @@ export function miniEnabled(g) {
   )
 }
 
+export const drillStage = (i) => Number.isInteger(i) && i >= 0 && i <= 6 ? Math.min(i, 4) : -1
+
 export function miniSchedule(g) {
+  if (g.drill >= 0) {
+    const pair = g.drill - 4
+    return [{
+      group: 0,
+      at: MINI_WARN_LEAD,
+      types: pair < 0 ? [9 + g.drill] : MINI_TIMING.pairs[pair].slice(0, 2),
+      fraction: pair < 0 ? MINI_HP_FRACTION.single : MINI_HP_FRACTION.pairs[pair],
+    }]
+  }
   if (!miniEnabled(g) || !Number.isFinite(g.spawnTime)) return []
   const t = g.spawnTime
   if (g.stage < 4)
@@ -202,7 +213,9 @@ export function driveMini(g, a, dt) {
     enter = clamp(t / 1.7, 0, 1),
     e = enter * enter * (3 - 2 * enter),
     hover = a.hoverZ ?? 40
-  a.z = lerp(100, hover, e) + (t > 1.7 ? Math.sin((t + a.seed) * 0.83) * 2.3 : 0)
+  // Blend the whole orbit, avoiding a one-frame depth snap at the handoff.
+  const pz = a.z
+  a.z = lerp(100, hover + Math.sin((t + a.seed) * 0.83) * 2.3, e)
   const q = t + a.seed
   let x = a.baseX ?? 0,
     y = a.baseY ?? 0
@@ -226,10 +239,10 @@ export function driveMini(g, a, dt) {
     y += Math.cos(q * 1.2) * 1.05
   }
   const px = a.x
-  a.x = clamp(x, -6.6, 6.6)
-  a.y = clamp(y, -3.15, 3.15)
+  a.x = lerp(a.baseX ?? 0, clamp(x, -6.6, 6.6), e)
+  a.y = lerp(a.baseY ?? 0, clamp(y, -3.15, 3.15), e)
   a.vx = clamp((a.x - px) / Math.max(dt, 0.001), -12, 12)
-  a.vz = -8
+  a.vz = (a.z - pz) / Math.max(dt, 0.001)
   a.bank = Math.sin(q * 1.4) * 0.28
   a.miniSkillT = Math.max(0, (a.miniSkillT || 0) - dt)
 }

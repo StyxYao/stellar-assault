@@ -91,6 +91,7 @@ export function transmit(stamp, data) {
     stamp - last < (guest ? 14 : ['play', 'movie'].includes(data.state) ? 31 : 180) &&
     !data.focus &&
     !data.bomb &&
+    !data.charge &&
     !data.roll &&
     !data.dash
   )

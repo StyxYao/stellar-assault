@@ -1,3 +1,4 @@
+import { endings } from '../src/story.js'
 import { launch } from './base.mjs'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
@@ -89,8 +90,8 @@ try {
       assert.equal(
         await p.evaluate(() => qa.cut.finale),
         process.argv.includes('saved')
-          ? '缄默号领航，所有船队，跟我回家。'
-          : '零七，你迟到了一秒。欢迎回家。',
+          ? endings[2]
+          : endings[0],
       )
     await click('skip')
     await at(j === 4 ? 'won' : 'clear')
@@ -98,6 +99,14 @@ try {
   assert.equal(await p.evaluate(() => !!qa.film), true)
   await p.keyboard.press('Escape')
   await click('home')
+  await click('archive')
+  for(let i=0;i<5;i++){
+    await click('file'+i)
+    assert.ok(await p.$eval('.casefile canvas',el=>el.getContext('2d').getImageData(0,0,350,180).data.some(v=>v>0)))
+    if(i===3) assert.equal(await p.$eval('.casefile b',el=>el.textContent),process.argv.includes('saved')?'1200 / 1200':'LOST')
+    if(i===0||i===3) await snap('case'+i+(process.argv.includes('saved')?'saved':''))
+  }
+  await click('back')
   await p.evaluate(() => (qa.store.cinema = false))
   await click('start')
   await at('play')

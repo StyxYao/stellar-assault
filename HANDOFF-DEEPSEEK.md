@@ -1,4 +1,20 @@
-# 星海强袭 3D　·　Alpha 14 尾流　/　DeepSeek Harness 交接
+# 星海强袭 3D · 无名质量 · Alpha 15
+
+2026-12-17　2.0.0-alpha.15。从 main-3d 的 155b062 接续。本版已上传 GitHub：`main` 为 Alpha 15，tag `v2.0.0-alpha.15`；未部署。继续维护前读 MAINTENANCE.md 末尾及工作树差异。保留 classic/ 和 dsh 已确定的玩法范围。
+
+## 接手顺序
+
+1. 在独立副本用 Node 24、npm、Python 3、FFmpeg 和 Chrome。依次运行 npm ci、npm run build、npm test、node qa/balance.mjs、python3 forge/compact.py、python3 package.py。源码包不含生成的 src/heritage.js，先构建再测试。更换源曲或图片时用全新 build 目录。
+2. 查看 docs/NAMELESS-MASS.md（含结局）、src/story.js、src/blackbox.js 和 src/evidence.js。录音前运行 node forge/voice.mjs，按 voice/lines.jsonl 与演绎交接逐句制作。未接合成语音。D1 六种截击模型由 Three.js 实时装配，保留已有 Blender 部件。
+3. 复测 qa 下的 course15、transfer15、academy15、contact15、festival、network、thumbs、menu-audio、cadence 各 mjs。festival 加 saved 参数测护送成功。移动端要补真机温升、文件下载、横屏安全区、微信内置浏览器及异机弱网测试。
+4. 进度沿用 stellar.flight.v2.1。导出格式 stellar-flight/1 只含进度，导入后留在本页可撤销。修改存档时同步 src/progress.js 及 qa/progress15.mjs。
+5. release 下 Chrome 是压缩音频便携版，Play 含原配乐和局域网大厅，Web 是静态站点。发布只取 Web 静态资源，先核验授权与回滚版本。两条预览里 Flight 含结局，Intercept 用脚本取景和安排击破时机，可用 node qa/reel.mjs intercept 及 node qa/mix.mjs intercept 复现。
+
+---
+
+## 历史交接 · Alpha 14 尾流
+
+以下路径、分支及发布信息仅对应历史版本。
 
 2026-12-14　版本 2.0.0-alpha.14　Encore 音乐收尾版。本文件用于接手维护和准备发布。已上传 GitHub：`main` 为 3D 新版，旧 2D 保留在 `legacy/2d` 分支与 `legacy/2d-1.0.0-rc.1` tag；新版 tag 为 `v2.0.0-alpha.14`。未上传 Cloudflare。旧版线上站点和域名指向保持不变。
 

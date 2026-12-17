@@ -130,3 +130,31 @@ document.addEventListener('fullscreenchange', () => {
     .querySelectorAll('[data-do=landscape]')
     .forEach((el) => (el.textContent = document.fullscreenElement ? '退出全屏' : '横屏'))
 })
+
+// Only change the DOM when the displayed tenth or percentage crosses a boundary.
+export function wheelFeedback(ui,game,p) {
+  const wheel=ui.querySelector('#wheel')
+  if(!wheel||!p||game.orbit)return
+  const meter=(el,progress,detail,caption)=>{
+    if(!el)return
+    const fill=Math.round(Math.max(0,Math.min(1,progress))*100)+'%'
+    if(el.style.getPropertyValue('--ready')!==fill)el.style.setProperty('--ready',fill)
+    if(el.dataset.meter!==detail)el.dataset.meter=detail
+    if(caption&&el.textContent!==caption)el.textContent=caption
+  }
+  const btn=k=>wheel.querySelector('[data-do='+k+']')
+  const cooldown=(key,time,total)=>meter(btn(key),1-time/total,time>0?Math.max(time,.1).toFixed(1)+'s':'')
+  cooldown('dash',p.reheat,4.5)
+  cooldown('roll',p.cool,1.65)
+  meter(btn('focus'),game.focus/100,game.slow?game.slow.toFixed(1)+'s':game.focus<100?Math.floor(game.focus)+'%':'')
+  const command=p.type===1 && p.force
+  const recalling=command==='detached'
+  const action=command ? ({attached:'发射',detached:'回收',returning:'回航',broken:'修盾'}[command]) : p.type===0?'炸弹':'相位'
+  const stock=recalling||command==='returning'?'':p.cloak>0?p.cloak.toFixed(1)+'s':'×'+p.bombs
+  meter(btn('bomb'),command==='returning'?0:recalling||p.bombs>0?1:0,stock,action)
+  const charge=ui.querySelector('.thumbs [data-trim="2"]')
+  if(charge){
+    charge.hidden=p.type!==1
+    meter(charge,p.charging?p.charge:1,p.charging?Math.floor(p.charge*100)+'%':'',p.charging?'释放':'蓄力')
+  }
+}

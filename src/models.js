@@ -1,3 +1,4 @@
+import { miniColour } from './miniboss.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { capital } from './capitals.js'
 import { signature, rig } from './hangar.js'
@@ -619,60 +620,132 @@ export function drone(n, design = 0) {
   if (n === 2) k.hoop(mid, 0.77, 0.15, 0)
   return k.done()
 }
-// D1: mid-stage mini boss chassis. It is deliberately larger and more ornate
-// than drone(), but built from the same Kit so it shares materials and hit glow.
+// The side assemblies share buffers. One baked pair of hull/light meshes per
+// joint keeps the opening animation cheap even with two sentinels in view.
 export function miniBoss(type) {
-  const i = Math.max(0, Math.min(5, type - 9)),
-    col = [0xff5a36, 0xffa22e, 0xff3f9a, 0xffb347, 0xb56cff, 0x5ad8ff][i],
-    k = new Kit()
-  k.chamfer = true
-  k.pipe(dark, 0, 0, -0.16, 0.6, 0.46, 1.5, false, 14)
-  k.pipe(mid, 0, 0, 0.08, 0.76, 0.6, 0.5, false, 14)
-  k.pipe(col, 0, 0, 0.78, 0.23, 0.38, 0.36, true, 12)
-  k.hoop(steel, 0.86, 0.075, 0.08, false, 32)
-  k.hoop(col, 0.99, 0.034, 0.08, true, 32)
-  for (let j = 0; j < 6; j++) {
-    const a = (tau * j) / 6,
-      x = Math.cos(a) * 0.98,
-      y = Math.sin(a) * 0.98
-    k.box(j % 2 ? mid : steel, x, y, 0.02, 0.36, 0.28, 0.56, a)
-    k.pipe(col, x * 1.16, y * 1.16, -0.16, 0.06, 0.1, 0.66, true, 8)
-    k.box(j % 2 ? 0xffdca5 : col, x * 1.19, y * 1.19, 0.35, 0.05, 0.045, 0.04, a, true)
+  const col = miniColour(type),
+    k = new Kit(),
+    arm = new Kit()
+  const shard = (kit, tint, x, y, z, w, h, d, rz, lit = false) =>
+    kit.add(new T.OctahedronGeometry(1).scale(w, h, d), tint, x, y, z, 0, 0, rz, lit)
+  const pod = (x, y, r, z) => {
+    arm.pipe(mid, x, y, z - 0.45, r, r * 0.78, 0.9, false, 8)
+    arm.pipe(steel, x, y, z, r * 0.88, r, 0.1, false, 8)
+    arm.pipe(dark, x, y, z + 0.07, r * 0.66, r * 0.75, 0.12, false, 8)
+    arm.pipe(col, x, y, z + 0.14, r * 0.45, r * 0.55, 0.04, true, 8)
+    arm.pipe(0xfff5dc, x, y, z + 0.16, r * 0.21, r * 0.24, 0.025, true, 8)
+    for (const sign of [-1, 1])
+      arm.box(hull, x + sign * r * 0.8, y, z + 0.04, r * 0.27, r * 0.45, 0.16)
   }
-  if (i === 0) {
+  const blade = (a, b, c, d, width, z, tint, light = false) => {
+    const angle = Math.atan2(d - b, c - a)
+    arm.box(
+      tint,
+      (a + c) / 2,
+      (b + d) / 2,
+      z,
+      Math.hypot(c - a, d - b),
+      width,
+      light ? 0.05 : 0.19,
+      angle,
+      light,
+    )
+  }
+  if (type === 9) {
+    // Survey frame, six collimators on a pair of folding brackets.
+    k.box(dark, 0, 0, 0, 1.5, 0.52, 1.18)
+    k.box(steel, 0, 0, 0.56, 0.86, 0.68, 0.44, Math.PI / 4)
+    arm.box(mid, 0.98, 0, 0, 0.32, 1.96, 0.69)
     for (const s of [-1, 1]) {
-      k.pipe(steel, s * 0.42, 0, 0.82, 0.075, 0.13, 1.1, false, 8)
-      k.box(col, s * 0.42, 0, 1.38, 0.09, 0.14, 0.16, 0, true)
-      k.box(mid, s * 0.9, 0, 0.2, 1.15, 0.17, 0.23, 0)
+      arm.box(hull, 0.76, s * 0.87, 0.12, 0.86, 0.18, 0.7)
+      arm.box(col, 0.74, s * 0.87, 0.5, 0.86, 0.046, 0.06, 0, true)
+      blade(0.13, s * 0.12, 0.93, s * 0.61, 0.146, 0.04, steel)
+      blade(0.23, s * 0.14, 0.84, s * 0.48, 0.046, 0.16, col, true)
+      pod(0.96, s * 0.56, 0.22, 0.41)
     }
-  } else if (i === 1) {
-    k.pipe(steel, 0, -0.34, 1.03, 0.13, 0.21, 1.2, false, 10)
-    k.pipe(col, 0, -0.34, 1.67, 0.08, 0.1, 0.1, true, 10)
-    k.pipe(steel, 0, 0.38, 1.03, 0.1, 0.17, 0.86, false, 10)
-  } else if (i === 2) {
-    k.hoop(0xff9bd6, 1.37, 0.045, 0.14, true, 40)
-    for (const s of [-1, 1]) k.box(mid, s * 0.56, 0, 0.5, 0.9, 0.17, 0.42, s * 0.54)
-  } else if (i === 3) {
-    for (let j = 0; j < 3; j++)
-      for (const s of [-1, 1])
-        k.add(new T.OctahedronGeometry(0.2).scale(0.75, 1, 0.9), col, s * 0.7, (j - 1) * 0.62, 0.62, 0, 0, 0, true)
-  } else if (i === 4) {
-    for (let j = 1; j < 4; j++)
-      k.hoop(j % 2 ? mid : col, 0.45 + j * 0.25, 0.032, 0.16 + j * 0.12, j % 2 === 0, 32)
-    k.add(new T.OctahedronGeometry(0.5).scale(0.8, 0.8, 1.5), col, 0, 0, 0.85, 0, 0, 0, true)
+    pod(1.02, 0, 0.27, 0.75)
+    arm.box(steel, 0.97, 0, 0.34, 0.17, 1.65, 0.14)
+  } else if (type === 10) {
+    // Broad, sloped gunship with a gimballed lance and stepped missile racks.
+    k.shell(mid, [
+      [-1, 0.32, 0, 0.2],
+      [-0.24, 0.9, 0, 0.57],
+      [0.44, 0.68, -0.04, 0.42],
+      [0.63, 0.24, 0, 0.2],
+    ])
+    k.pipe(steel, 0, 0, 0.62, 0.32, 0.46, 1.04, false, 8)
+    k.pipe(dark, 0, 0, 1.11, 0.26, 0.28, 0.26, false, 8)
+    k.hoop(col, 0.23, 0.035, 1.23, true, 16)
+    shard(arm, steel, 0.85, 0.27, 0, 0.26, 0.68, 0.51, -0.46)
+    blade(0.82, 0.26, 1.08, 0.82, 0.04, 0.25, col, true)
+    blade(0.25, -0.28, 1.51, 0.31, 0.48, -0.21, dark)
+    blade(0.3, 0.05, 1.32, 0.6, 0.17, 0.28, hull)
+    blade(0.45, -0.54, 1.49, -0.04, 0.05, 0.12, col, true)
+    for (let i = 0; i < 3; i++) pod(0.59 + i * 0.38, -0.19 + i * 0.18, 0.24 - i * 0.03, 0.79 - i * 0.25)
+  } else if (type === 11) {
+    // Two offset scythes form the orbit of the expanding salvo.
+    shard(k, steel, 0, 0, 0, 0.68, 0.5, 0.91, 0)
+    k.hoop(dark, 0.49, 0.066, 0.1, false, 24)
+    k.hoop(col, 0.49, 0.03, 0.16, true, 24)
+    for (let j = 0; j < 9; j++) {
+      const a = j * 0.31 - 0.94,
+        r = 0.97 + 0.031 * j
+      const x = Math.cos(a),
+        y = Math.sin(a)
+      shard(arm, j % 2 ? steel : hull, x * r, y * r, 0.31 * y, 0.38 - j * 0.027, 0.44, 0.31, a + 0.21)
+      shard(arm, col, x * r, y * r, 0.31 * y + 0.28, 0.09 - j * 0.007, 0.26, 0.086, a, true)
+    }
+    blade(0, 0, 0.85, -0.53, 0.21, 0, mid)
+    pod(0.79, -0.49, 0.18, 0.37)
+  } else if (type === 12) {
+    // Vertical bomb rack. Vertical spine remains fixed as the ports unfold.
+    shard(k, hull, 0, 0, 0, 0.4, 1.56, 0.87, 0)
+    shard(k, col, 0, 0, 0.34, 0.084, 1.27, 0.64, 0, true)
+    for (let j = -1; j <= 1; j++) {
+      const x = 0.59 - 0.13 * Math.abs(j),
+        y = j * 0.64
+      blade(0, y * 0.7, x, y, 0.25, -0.28, mid)
+      pod(x, y, 0.32, 0.45)
+      shard(arm, col, x + 0.32, y, 0.4, 0.046, 0.32, 0.14, -0.36, true)
+      shard(arm, steel, x + 0.32, y, 0.08, 0.25, 0.48, 0.46, -0.36)
+    }
+  } else if (type === 13) {
+    // Successively smaller crystal forks trace the twin spiral.
+    shard(k, 0xbfacff, 0, 0, 0, 0.48, 0.58, 0.94, 0)
+    for (let j = 0; j < 7; j++) {
+      const a = j * 0.44 - 0.91,
+        r = 1.26 - j * 0.115,
+        f = 1 - j * 0.092
+      const x = Math.cos(a) * r,
+        y = Math.sin(a) * r
+      shard(arm, dark, x * 0.82, y * 0.82, -0.07, 0.32 * f, 0.59 * f, 0.52 * f, a + 0.61)
+      shard(arm, j % 2 ? steel : 0x9278ea, x, y, 0, 0.28 * f, 0.59 * f, 0.62 * f, a + 0.76)
+      shard(arm, col, x, y, 0.28 * f, 0.124 * f, 0.43 * f, 0.45 * f, a + 0.76, true)
+    }
   } else {
-    for (const s of [-1, 1]) {
-      k.plate(0x7b5cff, [
-        [0.46 * s, 1.2],
-        [1.52 * s, 0.28],
-        [1.38 * s, -0.44],
-        [0.5 * s, -0.72],
-      ], 0.18, 0.1)
-      k.box(col, s * 1.38, 0.12, 0.52, 0.44, 0.06, 0.07, s * 0.8, true)
+    // Mirrored cathedral planes, bright leading edges.
+    shard(k, steel, 0, 0, 0, 0.38, 0.84, 0.86, 0)
+    for (let j = 0; j < 3; j++) {
+      const x = 0.47 + j * 0.32,
+        y = 0.4 - j * 0.34,
+        h = 1.06 - 0.22 * j
+      shard(arm, j === 1 ? 0x516692 : hull, x, y, 0, 0.32, h, 0.37, -0.35)
+      shard(arm, dark, x, y, 0.17, 0.15, h * 0.97, 0.25, -0.35)
+      shard(arm, col, x, y, 0.27, 0.078, h * 0.91, 0.23, -0.35, true)
     }
+    pod(0.54, -0.28, 0.19, 0.5)
   }
-  k.hoop(mid, 0.625, 0.09, -0.46, false, 24)
-  return k.done()
+  const z = type === 10 ? 1.27 : 0.98
+  k.pipe(dark, 0, 0, z - 0.24, 0.205, 0.32, 0.52, false, 8)
+  k.pipe(col, 0, 0, z + 0.03, 0.165, 0.18, 0.08, true, 8)
+  k.pipe(0xfff5dc, 0, 0, z + 0.08, 0.092, 0.12, 0.04, true, 8)
+  const g = k.done(),
+    port = arm.done(),
+    starboard = port.clone()
+  if (type === 11 || type === 13) starboard.rotation.z = Math.PI
+  else starboard.scale.x = -1
+  g.add(port, starboard)
+  return g
 }
 export function flagship(n) {
   return capital(n, panels, wear)

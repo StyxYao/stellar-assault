@@ -1,8 +1,8 @@
 // All film cards stay local. Time follows the song, with a silent fallback for blocked media.
 export function roll(info, store, done) {
-  const names = ['陆遥', '零七', '姐姐', '缄默号舰长']
+  const names = ['陆遥', '零七', '沈砚', '缄默号舰长']
   const places = ['晨曦轨道', '雷暴星云', '破碎地幔', '天穹圣域', '时间奇点']
-  const quotes = ['记录时间是明天。', '我认得这个节奏。', '等我敲第六下。', '所有船队，跟我回家。']
+  const quotes = ['空舱多了六十八公斤。', '她说冷。把舱里的暖气打开。', '你开暖气的时候，我哭了。', '一千二百人，亲笔签名。']
   const cards = [
     ['EPILOGUE   /   06', info.name, info.text, 4],
     ...names.map((n, i) => ['CAST   /   0' + (i + 1), n, quotes[i], i, i]),
@@ -20,11 +20,11 @@ export function roll(info, store, done) {
       'CHAPTER   /   0' + (i + 1),
       n,
       [
-        '一只空舱，六声轻响。',
-        '穿过星门，追上一段遗失的信号。',
-        '黑匣子里有五份相同的记录。',
-        '护送最后一座钟。',
-        '在第六声落下之前。',
+        '晨点之后，轨道站全员失踪。',
+        '一间空舱有了热源。',
+        '五次死亡，五次应答。',
+        '纸上的人仍有姓名。',
+        '零七申请永久除名。',
       ][i],
       i,
     ]),
@@ -32,8 +32,8 @@ export function roll(info, store, done) {
     ['TYPE', 'Orbitron   ×   Rajdhani', 'SIL Open Font License', 0],
     ['SOUND', 'Mike Koenig', 'Mark DiAngelo　 /　 Kibblesbob　 /　 unfa', 2],
     ['PATTERNS', 'Kenta Cho', 'rRootage　 /　 BulletML contributors', 1],
-    ['SPECIAL THANKS', '每一位飞行员', '谢谢你把这段信号带回家。', 3],
-    ['THE SIXTH KNOCK', '星 海 强 袭', 'STELLAR ASSAULT　 /　 STYX', 0],
+    ['SPECIAL THANKS', '每一位飞行员', '谢谢你守着这间空舱。', 3],
+    ['NAMELESS MASS', '星 海 强 袭', 'STELLAR ASSAULT　 /　 STYX', 0],
   ]
   if (info.demo) cards.splice(9, 1)
   const layer = document.createElement('section')

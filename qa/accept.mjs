@@ -36,7 +36,8 @@ try {
     return [qa.state, qa.store.resume.stage, qa.store.record.test]
   })
   assert.deepEqual(training, ['trained', 2, 127])
-  await p.click('[data-do=home]')
+  await p.keyboard.press('Escape')
+  assert.equal(await p.evaluate(() => qa.state), 'menu')
   await p.click('[data-do=school]')
   await p.click('[data-do=practice]')
   assert.equal(await p.evaluate(() => qa.game.phase), 'rift')

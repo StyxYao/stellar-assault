@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import fs from 'node:fs'
 const { b, p } = await launch()
+const intercept = process.argv.includes('intercept')
 const quick = process.argv.includes('quick')
 const encoder = quick
   ? null
@@ -38,7 +39,7 @@ const encoder = quick
         '-shortest',
         '-movflags',
         '+faststart',
-        'release/Stellar-Assault-3D-preview.mp4',
+        intercept ? 'build/intercept.mp4' : 'release/Stellar-Assault-3D-preview.mp4',
       ],
       { stdio: ['pipe', 'inherit', 'inherit'] },
     )
@@ -81,10 +82,13 @@ try {
     String(steer),
   )
   // Chapters, pilot, mode, start time, duration, co-op
-  for (let clip of [...[0, 1, 2, 3, 4].map((s) => [s, [2, 8, 3, 6, 5][s], 1, 0, 6, false])]) {
+  const chapters = intercept
+    ? [1,4,7,3,0,6,8].map((code,i)=>[Math.min(4,i),code,0,[0,1.8,2.9,3.2,2.4,1.9,0][i],i===6?6:4,false,Math.max(0,i-4)])
+    : [0, 1, 2, 3, 4].map((s) => [s, [2, 8, 3, 6, 5][s], 1, 0, 6, false])
+  for (let clip of chapters) {
     console.log(clip.join(' '), count)
     await p.evaluate(
-      async ([stage, code, mode, start, duration, duo], quick) => {
+      async ([stage, code, mode, start, duration, duo, group], quick) => {
         let $ = (s) => document.querySelector(s)
         qa.act('home')
         if (!!$('[data-do=pilot]') !== duo) qa.act('team')
@@ -99,6 +103,18 @@ try {
           g.team[0].level = 4
           // D6: weapons are permanent, so no ammo timer is seeded here.
           g.team[0].weapon = [0, 1, 2, 3, 1][stage]
+        }
+        // Trailer only. Jump to the approach and stage the two final kills on the music.
+        if (group !== undefined) {
+          g.entry = 0
+          g.nextWave = Infinity
+          g.team[0].grace = 12
+          g.miniRun.cleared = group
+          const {at}=g.miniRun.schedule[group]
+          g.timer=at-2.4
+          g.step(1/60)
+          g.timer=at
+          g.team[0].weapon = [0,2,3,1,0,3,0][stage+group]
         }
         if (mode) {
           g.spawnBoss()
@@ -142,7 +158,7 @@ try {
         for (let frame = -Math.round(start * 60); frame < duration * 60; frame++) {
           const i = frame * 0.5
           localT = start + i / 30
-          if (!mode && stage === 0 && i === 1) {
+          if (!mode && group === undefined && stage === 0 && i === 1) {
             for (let [j, key] of ['power', 'flux', 'repair', 'laser', 'spread', 'missile'].entries())
               g.drop(key, (j - 2.5) * 2.53, j % 2 ? 1.97 : -1.25, 48 + j * 2)
           }
@@ -163,6 +179,15 @@ try {
               if (shard) g.hit(shard, 1e4)
             }
             if (i === 858) g.hit(g.boss, 1e5)
+          }
+          if(group!==undefined){
+            if(stage===4 && group===2 && (i===90 || i===120)){
+              const target=g.actors.find(a=>a.mini&&a.hp>0)
+              if(target)g.hit(target,target.max*2)
+            }else if(stage===3 && i===75){
+              const target=g.actors.find(a=>a.mini&&a.hp>0)
+              if(target)g.hit(target,target.max*2)
+            }
           }
           if (mode === 1 && i === 162) g.hit(g.boss, g.boss.max * 0.56)
           for (let k = 0; k < 1; k++)
@@ -208,6 +233,12 @@ try {
                   a.bomb = i === (j ? 93 : 62)
                   if (stage === 2) a.charge = i < 98
                 }
+                if(group!==undefined){
+                  a.charge=p.type===1 && i===0
+                  a.bomb=i===45
+                  a.roll=i===75 && stage!==3
+                  a.dash=i===15 && stage===2
+                }
                 if (i === 116 && !j && !mode) a.dash = true
                 if ((i === 13 || i === 154) && !j && !mode) a.roll = true
                 return a
@@ -225,7 +256,7 @@ try {
               ]
             : [13, 31, 44, 62, 75, 99, 119, 128, 135, 141, 146, 154, 163, 172]
           ).includes(i)
-            ? 'shot-' + stage + '-' + mode + '-' + i
+            ? (group!==undefined?'combat-'+group+'-':'shot-') + stage + '-' + mode + '-' + i
             : null
           const extra = null
 
@@ -245,7 +276,7 @@ try {
             c.fillStyle = 'rgba(154,211,255,' + (0.3 - i * 0.06) + ')'
             c.fillRect(0, 0, 1280, 720)
           }
-          if (mode === 4 && duration * 30 - i < 22) {
+          if ((mode === 4 || group===2) && duration * 30 - i < 22) {
             c.fillStyle = 'rgba(0,4,10,' + (1 - (duration * 30 - i) / 22) + ')'
             c.fillRect(0, 0, 1280, 720)
           }
@@ -276,7 +307,7 @@ try {
         parts.push(btoa(String.fromCharCode(...data.subarray(i, i + 24000))))
       return parts
     })
-    fs.writeFileSync('build/effects.raw', Buffer.concat(chunks.map((x) => Buffer.from(x, 'base64'))))
+    fs.writeFileSync(intercept ? 'build/intercept.raw' : 'build/effects.raw', Buffer.concat(chunks.map((x) => Buffer.from(x, 'base64'))))
   }
 } finally {
   if (encoder) {

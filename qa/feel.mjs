@@ -25,6 +25,8 @@ try {
   await click('toSettings')
   await click('back')
   await click('start')
+  await click('skip')
+  await p.waitForFunction(() => qa.state === 'play')
   await p.keyboard.down('KeyR')
   await p.waitForFunction(() => qa.game.team[0].depth > 1.7)
   await p.keyboard.up('KeyR')

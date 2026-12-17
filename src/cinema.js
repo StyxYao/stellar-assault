@@ -1,4 +1,5 @@
-import { endings } from './story.js'
+import { endings, reels, failedBridge } from './story.js'
+import { evidence } from './evidence.js'
 import { coverage } from './coverage.js'
 import { shotAt, travel } from './edits.js'
 import { coronaArc, plasma } from './current.js'
@@ -11,18 +12,7 @@ import { timelineCode } from './encounters.js'
 import { chapters, sectors, colours } from './sim.js'
 const clamp = (x) => Math.max(0, Math.min(1, x)),
   smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
-export const reels = [
-  ['离港', '陆遥', '零七，最后一班船已经走了。', '零七', '还有人没上船。'],
-  ['明日来电', '陆遥', '舱压正常。乘员数……零。', '零七', '把声音放大。听。'],
-  ['门外', '零七', '我熄了引擎。敲击声还在。', '陆遥', '信号来自整片星云。'],
-  ['逆流', '未知信号', '每次你追过来，门都会关上。', '零七', '那就让它一直开着。'],
-  ['地火', '陆遥', '地幔在解体。你只有一次机会。', '零七', '找到那艘船了。跟紧我。'],
-  ['五份遗言', '零七', '五只黑匣子。编号怎么会一样？', '陆遥', '零七……每一只里都是你的声音。'],
-  ['缄默号', '舰长', '城里最后一盏灯灭了。', '零七', '我给你们带路。'],
-  ['断桥', '舰长', '桥断了。我们过来了。', '零七', '收到。把钟送到门口。'],
-  ['倒数', '陆遥', '零七，仪表上快了一秒。', '零七', '那一秒，借我用一下。'],
-  ['第六声', '零七', '这次，换我来敲门。', '姐姐', '听见了。六下。我们一个也没落下。'],
-]
+export { reels, failedBridge }
 export const runtime = (i) => (i === 9 ? 15 : 12)
 const pi = Math.PI
 export function projection(renderer, pass, environment, ship, flare, skies) {
@@ -653,10 +643,11 @@ function typography(c, w, h, { i, t, success, finale }, store) {
     bar = Math.min(0.158 * h, Math.max(port ? 0.14 * h : 0.082 * h, (h - w / 2.38) * 0.5)),
     s = i >> 1
   const [name, from, line, to, reply] =
-    i === 7 && !success ? ['断桥', '陆遥', '缄默号的信号断了。', '零七', '我记得航线。跟着我。'] : reels[i]
+    i === 7 && !success ? failedBridge : reels[i]
   c.fillStyle = '#020306'
   c.fillRect(0, 0, w, bar)
   c.fillRect(0, h - bar, w, bar)
+  evidence(c,w,h,bar,{i,t,success,finale},store.calm,beats)
   const font = Math.max(14, Math.min(w * 0.021, h * 0.039, 43)) * (store.large ? 1.13 : 1)
   c.shadowColor = 'transparent'
   c.shadowBlur = 0
@@ -692,7 +683,7 @@ function typography(c, w, h, { i, t, success, finale }, store) {
     c.font = '600 ' + Math.max(11, font * 0.6) + 'px "PingFang SC",sans-serif'
     c.fillStyle = '#99deff'
     // Match the four route portraits in the results screen.
-    const sender = i === 9 && finale ? ['姐姐', '陆遥', '舰长', '姐姐'][endings.indexOf(finale)] : to
+    const sender = i === 9 && finale ? ['沈砚', '陆遥', '舰长', '沈砚'][endings.indexOf(finale)] : to
     c.fillText(second ? sender || to : from, w * 0.5, h - bar * 0.65)
     c.font = '500 ' + font + 'px "PingFang SC","Microsoft Yahei",sans-serif'
     c.fillStyle = '#fff'

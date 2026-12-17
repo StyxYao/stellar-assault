@@ -80,3 +80,24 @@ export function finishConvoy(g) {
   g.convoy = null
   if (g.stage < 4 && !g.task.disabled && !g.task.done) g.task.failed = true
 }
+
+// A crossing is controlled by X/Y separation. Testing on the actual item
+// plane keeps the sight accurate when the pilot is high above the camera.
+export const pickupRadius = kind=>kind==='ring'?1.85:2.25
+export function guidance(g){
+  if(g.stage>1 || !g.task || g.task.disabled || g.task.done || g.task.failed || g.boss)return
+  const kind=g.stage===0?'pod':'ring'
+  let target
+  for(const a of g.drops){
+    if(a.kind!==kind || a.z<0 || a.z>72 || (target && target.z<=a.z))continue
+    target=a
+  }
+  if(!target)return
+  const pilots=[]
+  for(const p of g.team){
+    if(p.hp<=0 || p.z>target.z+1.5)continue
+    const dx=target.x-p.x,dy=target.y-p.y
+    pilots.push({slot:p.slot,aligned:Math.hypot(dx,dy)<pickupRadius(kind),angle:Math.atan2(-dy,dx),gap:Math.max(0,target.z-p.z)})
+  }
+  if(pilots.length)return {target,pilots}
+}

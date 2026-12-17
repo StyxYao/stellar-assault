@@ -21,6 +21,7 @@ import {
   createMiniRun,
   driveMini,
   miniAlive,
+  drillStage,
   miniAttack,
   miniDropKind,
   updateMiniSchedule,
@@ -81,7 +82,7 @@ export function wingCount(p) {
 export function wingOffset(j) {
   return (j % 2 ? -1 : 1) * (1.93 + Math.floor(j / 2) * 1.16)
 }
-import { introLength, chapter, progress, environment, mission, hunt, finishConvoy } from './ops.js'
+import { introLength, chapter, progress, pickupRadius, environment, mission, hunt, finishConvoy } from './ops.js'
 const tau = 2 * Math.PI
 export const meters = 4
 export function targets(game, p) {
@@ -142,6 +143,7 @@ export function approach(p, o, slow = 0) {
     y = o.y + o.vy * age + dy - (o.by || 0)
   return { t, x, y, z: depthAt(p, t), d: Math.hypot(x - p.x, y - p.y) }
 }
+const cloneOffset = (slot) => (slot % 2 ? 1 : -1) * (1.05 + 1.1 * Math.floor(slot / 2))
 function pilot(slot, code) {
   const type = Math.floor(code / 3),
     variant = code % 3,
@@ -183,10 +185,14 @@ export class Flight {
     this.time = 0
     this.uid = 0
     this.medals = []
-    this.begin(this.opts.stage)
+    const o = this.opts
+    this.drill = o.practice === true && !o.training && !o.range && !o.orbit && drillStage(o.drill) >= 0
+      ? o.drill : -1
+    if (this.drill >= 0) o.stage = drillStage(this.drill)
+    this.begin(o.stage)
     if (this.opts.orbit) beginOrbit(this)
   }
-  begin(s, keepWeapon = false) {
+  begin(s, keepWeapon = false, restored = false) {
     const weapons = keepWeapon ? this.team.map((p) => p.weapon || 0) : null
     const previousMini = this.keepMini ? this.miniRun : null
     this.stage = s
@@ -249,7 +255,7 @@ export class Flight {
         perfect: 0,
         roll: 0,
         cool: 0,
-        hp: Math.min(p.max, Math.max(3, p.hp) + (this.rescued && s === 1 ? 1 : 0)),
+        hp: Math.min(p.max, Math.max(3, p.hp) + (!restored && this.rescued && s === 1 ? 1 : 0)),
         lockId: 0,
         lockDelay: 0,
         fire: 0,
@@ -269,7 +275,12 @@ export class Flight {
       this.team[0].level = 5
       this.team[0].drive = 3.4
     }
-    this.miniRun = createMiniRun(this, previousMini)
+    if (this.drill >= 0) {
+      this.task.disabled = true
+      this.convoy = null
+      this.spawnTime = this.nextWave = Infinity
+    }
+    this.miniRun = createMiniRun(this, this.drill >= 0 ? null : previousMini)
     this.keepMini = false
     this.checkpoint = JSON.parse(
       JSON.stringify({
@@ -346,7 +357,7 @@ export class Flight {
     // A checkpoint retry restarts the stage but must not replay mini progress
     // that was already cleared (cleared mini groups live in miniRun).
     this.keepMini = true
-    this.begin(this.stage)
+    this.begin(this.stage, false, true)
   }
   next(n) {
     for (let p of this.team) {
@@ -449,7 +460,7 @@ export class Flight {
   }
   spawnBoss() {
     // D1: a live mini boss owns the encounter slot and must be cleared first.
-    if (miniAlive(this)) return
+    if (this.drill >= 0 || miniAlive(this)) return
     // Campaign pilots usually arrive with fully upgraded firepower. Rush skips the pickup waves.
     const b = BOSSES[this.stage],
       endurance = this.opts.mode === 1 ? [1.86,1.91,1.46,1.38,1.33] : [6.0,4.6,3.5,2.9,2.35],
@@ -739,6 +750,22 @@ export class Flight {
       )
       if (!remaining && this.miniRun?.stage === this.stage && this.miniRun.cleared <= a.miniGroup) {
         this.miniRun.cleared = a.miniGroup + 1
+        // Old wave deadlines expire during a duel. Never replay the backlog
+        // in successive frames, or drown the reward in the next formation.
+        this.nextWave = Math.max(this.nextWave, this.timer + 2.4)
+        if (this.drill >= 0) {
+          this.outro = 1.5
+          this.slow = this.freeze = 0
+          this.shots = []
+          this.beams = []
+          this.drops = []
+          this.actors = []
+          for (const p of this.team) {
+            p.beam = null
+            p.clones = []
+            p.odLinks = null
+          }
+        }
         this.event('miniClear', {
           stage: this.stage,
           group: a.miniGroup,
@@ -755,6 +782,8 @@ export class Flight {
         this.boss.stun = 2.7
         this.boss.beam = 3.6
         this.beams = []
+        // The current shot iterator still holds the old array.
+        for (const o of this.shots) if (o.hostile) o.dead = true
         this.shots = this.shots.filter((o) => !o.hostile)
         this.score += 850
         this.event('break', this.boss)
@@ -1137,11 +1166,13 @@ export class Flight {
   }
   phantomClones(p, n) {
     const cap = cloneCap(p)
-    const side = p.clones.some((c) => !c.od) ? -1 : 1
+    const slots = new Set(p.clones.filter((c) => !c.od).map((c) => c.slot))
     for (let i = 0; i < n; i++) {
-      const regular = p.clones.filter((c) => !c.od).length
-      if (regular >= cap) break
-      const off = n === 1 ? 1.2 * side : i === 0 ? -0.7 : 0.7,
+      if (slots.size >= cap) break
+      let slot = 0
+      while (slots.has(slot)) slot++
+      slots.add(slot)
+      const off = cloneOffset(slot),
         hp = p.cloneHp
       const c = this.uidFor({
         od: false,
@@ -1157,7 +1188,7 @@ export class Flight {
         fire: 0.12 + rand(0, 0.06),
         age: 0,
         life: CLONE_LIFE,
-        slot: regular,
+        slot,
         spawn: 0.24,
         targetId: 0,
         retarget: 0,
@@ -1196,9 +1227,9 @@ export class Flight {
       if (!target) return
       const dmg = base * 0.455 * (c.damageMult || CLONE_DAMAGE) * mult
       this.hit(target, dmg * (target.big ? 0.7 : 1), {
-        x: c.x,
-        y: c.y,
-        z: c.z,
+        x: target.x,
+        y: target.y,
+        z: target.z,
         kind: p.type,
         owner: p.slot,
         charged: false,
@@ -1300,7 +1331,8 @@ export class Flight {
           c.targetId = target?.id || 0
           c.retarget = 0.45
         }
-        const tx = target ? clamp(target.x, -7.2, 7.2) : clamp(p.x + (c.slot % 2 ? 1.2 : -1.2), -7.2, 7.2),
+        // Keep pairs separated when every clone acquires the same enemy.
+        const tx = clamp(clamp(target?.x ?? p.x, -5.2, 5.2) + cloneOffset(c.slot), -7.4, 7.4),
           ty = clamp(p.y - 0.45 - c.slot * 0.28, -3.4, 3.4),
           tz = Math.max(-0.5, p.z + 0.4)
         const dx = tx - c.x,
@@ -1506,6 +1538,8 @@ export class Flight {
       'postOd',
     ])
       p[k] = Math.max(0, p[k] - dt)
+    // Lock feedback is in seconds, not shot calls (lasers update every frame).
+    p.lockDelay = Math.max(0, (p.lockDelay || 0) - dt)
     const wasOd = p.odT > 0
     p.odT = Math.max(0, p.odT - dt)
     if (wasOd && p.odT === 0) {
@@ -1559,7 +1593,7 @@ export class Flight {
     p.bombHeld = !!i.bomb
     if (p.type === 1) this.updateAegis(p, i, dt)
     if (p.type === 2) this.updateClones(p, dt)
-    if (this.phase !== 'run') return
+    if (this.phase !== 'run' || this.outro) return
     // Legacy AEGIS held normal fire while charging and during OD auto-cannon.
     if (p.type === 1 && (p.charging || p.odT > 0)) {
       p.laserTick = 0
@@ -1580,7 +1614,6 @@ export class Flight {
       total = Math.max(n, wings + 1),
       main = total - wings
     let lock = targets(this, p)
-    p.lockDelay = Math.max(0, (p.lockDelay || 0) - 0.16)
     if (lock[0] && p.lockId !== lock[0].id && !p.lockDelay) {
       this.event('lock', lock[0])
       p.lockDelay = 0.45
@@ -1617,7 +1650,6 @@ export class Flight {
       total = wings + 1,
       lock = targets(this, p),
       rate = p.skin?.laserRate?.[tier] || 1
-    p.lockDelay = Math.max(0, (p.lockDelay || 0) - 0.16)
     if (lock[0] && p.lockId !== lock[0].id && !p.lockDelay) {
       this.event('lock', lock[0])
       p.lockDelay = 0.45
@@ -1704,6 +1736,15 @@ export class Flight {
       return
     }
     if (this.phase !== 'run') return
+    if (this.drill >= 0 && this.outro > 0) {
+      this.outro -= dt
+      this.travel += dt * this.speed
+      if (this.outro <= 1e-8) {
+        this.phase = 'drilled'
+        this.event('drilled', { drill: this.drill })
+      }
+      return
+    }
     if (this.entry > 0) {
       this.entry = Math.max(0, this.entry - dt)
       if (!this.entry) this.event('contact')
@@ -1731,7 +1772,7 @@ export class Flight {
     this.focus = Math.min(100, this.focus + real * 3.2)
     this.timer += dt
     radioTick(this, this.timer - dt, this.timer)
-    if (!this.lesson && !this.opts.mode && this.stage === 0 && this.timer >= 3.45 && this.timer - dt < 3.45)
+    if (this.drill < 0 && !this.lesson && !this.opts.mode && this.stage === 0 && this.timer >= 3.45 && this.timer - dt < 3.45)
       this.event('knock')
     logTrace(this, dt)
     if (this.lesson) {
@@ -1746,7 +1787,9 @@ export class Flight {
     this.travel += dt * (this.speed + (this.team.some((p) => p.roll) ? 25 : 0))
     if ((this.comboTime -= dt) < 0) this.combo = 0
     updateMiniSchedule(this)
-    const miniActive = miniAlive(this)
+    // A queued pair owns its warning window even if a preceding duel
+    // overran the main boss clock. No new formations during the fly-in.
+    const miniActive = miniAlive(this) || !!this.miniRun?.warned[this.miniRun.cleared]
     if (this.timer >= this.spawnTime && !this.boss && !miniActive) {
       if (!this.opts.mode && !this.opts.practice) this.saveRally()
       this.spawnBoss()
@@ -1759,10 +1802,12 @@ export class Flight {
       this.addWave()
     if (this.entry > 0) return
     this.team.forEach((p, i) => {
-      if (this.phase === 'run') this.updatePilot(p, inputs[i] || {}, real)
+      if (this.phase === 'run' && !this.outro) this.updatePilot(p, inputs[i] || {}, real)
     })
-    if (this.phase !== 'run') return
+    if (this.phase !== 'run' || this.outro) return
     for (const a of this.actors) {
+      // Direct fire and bombs can kill an actor before its turn this tick.
+      if (a.hp <= 0) continue
       a.t += dt
       a.flash = Math.max(0, (a.flash || 0) - dt)
       if (a.dummy) continue
@@ -1923,7 +1968,7 @@ export class Flight {
             break
           }
         }
-      if (this.phase !== 'run') return
+      if (this.phase !== 'run' || this.outro) return
     }
     this.shots = this.shots.filter((o) => !o.dead && o.z > -0.95 && o.z < 111)
     this.actors = this.actors.filter((a) => a.hp > 0 && (a.z > -2 || (a.flank && a.t < 1)))
@@ -1940,7 +1985,7 @@ export class Flight {
       }
       if (a.z < 11 && a.z > -1)
         for (let p of this.team)
-          if (p.hp > 0 && Math.abs(a.z - p.z) < 1.5 && dist(p, a) < (a.kind === 'ring' ? 1.85 : 2.25)) {
+          if (p.hp > 0 && Math.abs(a.z - p.z) < 1.5 && dist(p, a) < pickupRadius(a.kind)) {
             if (a.kind === 'pod' || (a.kind === 'ring' && this.stage === 1)) progress(this)
             this.score += 350
             this.event('pickup', { ...a, z: p.z })
@@ -1962,7 +2007,7 @@ export class Flight {
                 p.shield = Math.min(forceShieldMax(p), p.shield + 20)
               } else if (p.cloneHp < CLONE_HP_MAX) {
                 p.cloneHp++
-                for (const c of p.clones) if (!c.od) {
+                for (const c of p.clones) if (!c.od && c.hp > 0) {
                   c.maxHp = p.cloneHp
                   c.hp = p.cloneHp
                 }

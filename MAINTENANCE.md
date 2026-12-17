@@ -157,3 +157,24 @@
 - 怎么验的：`npm test` 全 PASS；`git diff --check` CLEAN；`node qa/mini-boss.mjs`、`node qa/arsenal.mjs` 通过；Chrome 视觉 QA 仍受本会话 profile/socket 限制
 - 产物：本地工作区修改，未 commit/push；未改 classic/ 与 D8/D9 语义
 - 交接：剩余仅 Chrome 实机视觉确认与 D1 场景截图验收
+
+### 2026-12-17 17:05 ｜ codex ｜ Alpha 15 计划及基线检查
+- 改了什么：只读核验 main-3d 155b062 干净工作树，归档到独立工作区，计划重写五关剧情、无线电、结局及演绎交接，打磨 D1 表演、战斗反馈、操作界面并做跨模块回归。
+- 为什么：用户要求从 dsh 最新进度继续，保留 D1–D7 和 D8/D9 的既定取舍。
+- 怎么验的：git status -sb、git log -1、日志和依赖检查。计划 npm test、build、Chrome 和打包检查。
+- 交接：由 codex 统一记录本轮并行工作。保持 classic/ 原样，不提交或部署。
+
+### 2026-12-17 17:52 ｜ codex ｜ Alpha 15 无名质量 · 开发与本地验收结果
+- 改了什么：接续 155b062。重写 5 章、10 段过场、关内通讯、4 结局与 67 条配音工作单。新增仪器证据、黑匣子、六类活动截击模型、七组计时演练、分层预警与击破声、双目标读条、对准辅助、触控技能反馈、本地存档导入导出及撤销。修正截击窗口积压、入场与破盾同帧伤害、分身和锁定、读档重复回血、训练退出及 LAN 僚机盾值。更新打包、测试与交接。保留原曲及菜单、激光、命中音源，未加语音，未修改 classic/。
+- 为什么：按用户要求在 dsh 进度上重做超自然科幻主线，连通关卡目标、仪表和结局，补 D1 实机验收并改善小屏可读性，保留既定 D8/D9 取舍。
+- 怎么验的：检查原日志、版本、git 状态、差异、构建与依赖。npm run build、npm test、qa/balance.mjs、patterns.mjs、forge/voice.mjs、forge/compact.py、package.py 通过。模拟五章 501.2 / 494.7 / 507.4 / 495.2 / 663.6 秒，9 变体双模式和协作测试，4 路线通讯与 36 组续关迁移通过。Source 解压后复用本机 node_modules 重建，离线 HTML 与站点 28 个文件逐字节相同。
+- 浏览器验收：本机 Chrome 无头 visual、alpha4、album、reel quick、accept、festival 两分支、marathon、network、platform、thumbs、rotate、peripherals、play、framing、checkpoints、feel、afterimage、menu-audio、laser、audio、encore 离线与网页、academy15、transfer15、contact15、course15 等通过。修正旧 feel 用例片头未跳过和 course15 同 URL 重入问题后复跑。cadence 五场短测 59.75–60 fps。影院实跑 123.14 秒，少数帧最长约 67 ms。触控与手柄为模拟，LAN 为同机双浏览器。
+- 产物：release/Stellar-Assault-3D.html、build/site、release/Stellar-Assault-Alpha15-*（Chrome / Web / Play / Blender / Source / Handoff / Flight / Intercept）。两条预览分别含结局和脚本安排的战斗剪辑。已将预览及便携 ZIP 发给请求人。
+- 交接：主工作树保留本地未提交改动和新文件，无推送、部署。先看 HANDOFF-DEEPSEEK.md、docs/NAMELESS-MASS.md。验证真机温升、异机延迟和移动端 JSON 下载仍需设备。旧离线地址的浏览器存档不会自动跨路径移动。
+
+### 2026-12-17 18:20 ｜ dsh ｜ Alpha 15 上传 GitHub
+- 改了什么：提交 Codex Alpha 15（无名质量）全部源码/测试/文档与新文件；更新 HANDOFF 的 GitHub 状态；保留 alpha14 与 legacy/2d 分支/tag
+- 为什么：用户要求把 Codex 新版本更新到 GitHub
+- 怎么验的：`npm run build` PASS；`npm test` PASS（含新增 sentinel/flight15/blackbox15/drill15/progress15）；`node qa/balance.mjs` PASS；`python3 package.py` PASS；`git diff --check` CLEAN
+- 产物：GitHub main、tag v2.0.0-alpha.15；本地 release/Stellar-Assault-Alpha15-*（zip 不提交，由 CI 重新生成）
+- 交接：旧版 main 可通过 alpha14 tag/155b062 回退；未部署到 EdgeOne/Cloudflare

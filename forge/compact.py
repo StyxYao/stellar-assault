@@ -15,9 +15,9 @@ for key in sorted(data):
     data[key]='data:audio/ogg;base64,'+base64.b64encode(output.read_bytes()).decode()
 page=prefix+b'const ASSETS='+json.dumps(data,separators=(',',':')).encode()+b';\n'+js
 Path('build/Chrome.html').write_bytes(page)
-dest=Path('release/Stellar-Assault-Alpha14-Encore-Menu.zip')
+dest=Path('release/Stellar-Assault-Alpha15-Chrome.zip')
 with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as z:
-    z.writestr('Stellar-Assault-Alpha14-Encore.html',page)
+    z.writestr('Stellar-Assault-Alpha15.html',page)
     for name in ['LICENSE','Orbitron-OFL.txt','Rajdhani-OFL.txt','THIRD_PARTY_NOTICES.md']:
         z.write(Path('build/site',name),name)
 with zipfile.ZipFile(dest) as z: assert not z.testzip()

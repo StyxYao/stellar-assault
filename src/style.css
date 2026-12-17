@@ -1164,3 +1164,58 @@ h1 span {
   font-size: 14px;
   pointer-events: none;
 }
+
+/* Flight recorder */
+.recorder nav,.recorder .manifest{display:flex;align-items:center;justify-content:space-between}
+.recorder nav{gap:.42em}
+.recorder nav button{font:1.1em Orbit;flex:1;background:#071122;border-bottom:2px solid #365571;padding:.6em 0}
+.recorder nav button[aria-pressed=true]{color:var(--blue);border-color:currentColor;background:#164057}
+.recorder small{font:.72em Orbit;letter-spacing:.12em;color:#a6bdd5;float:right}
+.recorder nav small{float:none;display:inline-block;margin-left:.6em;color:var(--orange)}
+.recorder .manifest{margin-top:1.35em;font-size:1.2em}
+.recorder .directive{margin:.4em 0 1em;color:var(--dim);font-size:.95em}
+.recorder .waiting{background:repeating-linear-gradient(0deg,#0a1a30 0px,#0a1a30 1px,#071425 2px,#071425 4px);padding:2em 1em;text-align:center}
+.recorder article{display:flex;gap:1em;padding:.8em 0;border-top:1px solid #719cbc40;align-items:center}
+.recorder article div{flex:1}
+.recorder i{display:block;width:3.2em;height:3.2em;background-size:200% 200%;background-image:var(--portraits);clip-path:polygon(0 0,80% 0,100% 20%,100% 100%,0 100%)}
+.recorder article p{margin:.2em 0 0;font-size:max(14px,1em)}
+.recorder strong{color:var(--blue)}
+.recorder .sender1 strong{color:var(--orange)}
+.recorder .sender2 strong{color:#c8a1ff}
+.recorder .sender3 strong{color:#ff926e}
+.recorder .sender2 i{filter:saturate(.5) contrast(1.25)}
+.panel:has(.recorder) .actions{position:sticky;bottom:0;background:#051427}
+.panel:has(.recorder){padding-bottom:0;scrollbar-color:#4d849e #112336}
+@media(min-width:900px) and (min-height:580px) and (orientation:landscape){
+  .sub{margin-bottom:2.5vh}
+  .sub:after{content:'空舱超重六十八公斤。每次点名，就少一个人。';display:block;letter-spacing:.08em;font-size:.88em;color:#c8dded;margin-top:.9em}
+}
+@media(prefers-reduced-motion:reduce){.deck{animation:none}}
+
+.exercise small{display:block;margin-top:.35em;color:var(--dim);font-size:max(.8em,12px);letter-spacing:0}
+.panel .exercise{padding:.65em 0}
+@media (max-width:420px){.top button{padding-inline:.55em}.exercise b{font-size:.9em}}
+
+#wheel button,.thumbs [data-trim="2"]{--arc:#8eebff;align-content:center}
+#wheel button[data-do=bomb]{--arc:var(--orange)}
+.thumbs button[hidden]{display:none}
+.thumbs [data-trim="2"]{position:relative}
+#wheel button::before,.thumbs [data-trim="2"]::before{
+ content:'';pointer-events:none;position:absolute;inset:-1px;border-radius:inherit;
+ background:conic-gradient(var(--arc) var(--ready,100%),#0716299c 0);
+ mask:radial-gradient(closest-side,transparent calc(100% - 2px),black calc(100% - 1px));
+ opacity:.82
+}
+.thumbs [data-trim="2"]::before{border-radius:50%}
+.thumbs button[data-meter]:not([data-meter=""])::after{
+ content:attr(data-meter);pointer-events:none;
+ font:bold clamp(10px,1.28vw,13px)/1.05 Raj,sans-serif;color:var(--arc);
+ font-variant-numeric:tabular-nums
+}
+.casefile{background:linear-gradient(104deg,#0c3850b8,#122d45a8);border-left:2px solid var(--blue);display:flex;align-items:center;gap:1em;padding:.85em;margin-bottom:.8em}
+.casefile canvas{width:25%;background:repeating-linear-gradient(0deg,#08344a 0 1px,#082438 1px 5px)}
+.casefile div{flex:1}
+.casefile p{margin:.45em 0 0;line-height:1.65;font-size:max(13px,.94em)}
+.casefile b{color:var(--blue);font:1.1em Orbit}
+.casefile small{font:inherit;font-size:.82em}
+@media(max-width:470px){.casefile{display:block}.casefile canvas{float:left;width:30%;margin:0 .7em .4em 0}}

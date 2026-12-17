@@ -68,6 +68,7 @@ export function hush(ctx) {
 export function effects(ctx, k, o, v, t) {
   if (!ctx || !v) return
   const desk = get(ctx)
+  if (k === 'voice') return
   const pan = ctx.createStereoPanner()
   pan.pan.value = Math.max(-0.81, Math.min(0.81, (o.x || 0) * 0.1))
   const volume = (v * 0.42) / (1 + Math.max(o.z || 0, 0) * 0.009)
@@ -106,7 +107,22 @@ export function effects(ctx, k, o, v, t) {
   pan.connect(desk.dry)
   if (['rift', 'break', 'sever', 'beyond', 'knock', 'pull', 'fuse', 'lesson', 'answer'].includes(k))
     pan.connect(desk.echo)
-  if (k === 'voice') return
+  if(k==='miniWarn'){
+    sample('draw',.31,1.55)
+    sample('body10',.26,.88,.2)
+    sample('body10',.21,.73,.48)
+  }
+  if(k==='miniRage'){
+    sample('shear'+(o.miniType%3),.28,.77)
+    sample('plate1',.21,.65,.12)
+  }
+  if(k==='miniDown'){
+    const variant=(o.miniType||9)%3
+    sample('body2'+variant,.39,.72)
+    sample('shear'+variant,.32,.66,.053)
+    sample('depth',.26,1.17,.104)
+  }
+  if(k==='drilled')sample('plate0',.25,.84)
   if (k === 'rift' || k === 'pull' || k === 'fuse' || k === 'beyond') {
     if (k === 'rift') sample('tide', 0.97)
     if (k === 'pull') sample('draw', 0.54)

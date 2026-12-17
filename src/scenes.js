@@ -68,7 +68,7 @@ export function sceneAllowed(game) {
     !game.boss &&
     !game.beyond &&
     !game.entry &&
-    !game.opts?.practice &&
+    (!game.opts?.practice || game.drill>=0) &&
     !game.opts?.range &&
     !game.opts?.training &&
     !game.lesson &&
@@ -186,6 +186,10 @@ export function stepScene(state, input = {}) {
     else {
       const pre = Math.min(c.age, CRASH_HIT) / CRASH_HIT,
         fall = clamp((c.age - CRASH_HIT) / (c.life - CRASH_HIT))
+      if (!c.hit && c.age >= CRASH_HIT) {
+        c.hit = true
+        events.push('crashHit')
+      }
       crash = {
         age: c.age,
         life: c.life,
@@ -197,10 +201,6 @@ export function stepScene(state, input = {}) {
         x: c.side * (24 + 3 * pre + 12 * fall),
         y: 14.5 - 1.5 * pre - 27 * fall * fall,
         z: -86 + 12 * pre + 16 * fall,
-      }
-      if (!c.hit && c.age >= CRASH_HIT) {
-        c.hit = true
-        events.push('crashHit')
       }
     }
   }

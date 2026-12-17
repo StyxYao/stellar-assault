@@ -9,8 +9,8 @@ export const keysFor = {
   KeyE: '突进',
   ShiftLeft: '翻滚',
   KeyQ: '折时',
-  Space: '炸弹 / 相位',
-  KeyC: '保留蓄力',
+  Space: '炸弹 / Force / 相位',
+  KeyC: '蓄力 / 释放',
   KeyV: '切换视角',
 }
 export function codeFor(map, code) {

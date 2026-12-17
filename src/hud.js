@@ -1,7 +1,8 @@
 import { badge } from './loot.js'
 import { movements } from './sortie.js'
 import { keyName, promptKeys } from './pilot.js'
-import { script, spoken, radioTimes } from './story.js'
+import { spoken, radioTimes, riftLines, mergeLines, miniLine } from './story.js'
+import { portrait } from './blackbox.js'
 import {
   incoming,
   aperture,
@@ -16,7 +17,7 @@ import {
   during,
 } from './encounters.js'
 import { project } from './world.js'
-import { introLength } from './ops.js'
+import { introLength, guidance } from './ops.js'
 import { targets, realTime, approach, meters, sectors, chapters, titles, bosses, bombNames } from './sim.js'
 import { BOMB_CAP, cloneCap, forceShieldMax } from './arsenal.js'
 const el = document.querySelector('#hud'),
@@ -25,36 +26,31 @@ const el = document.querySelector('#hud'),
   amber = '#ffcb77',
   red = '#ff5461',
   white = '#f4faff'
-function resourceLine(p) {
-  if (p.type === 0) return '炸弹 ' + p.bombs + '/' + BOMB_CAP[0]
+// Two independent reads: OD and stock stay at fixed positions as the
+// shield changes state or an entire formation of phantoms joins the player.
+function resources(p, left, width) {
+  const active = p.odT > 0, bright = p.slot ? amber : cyan
+  const size = Math.max(14, Math.min(18, 11 / s))
+  const bottom = h - 12 * s, y = bottom - 19 * s
+  const od = 'OD ' + (active ? p.odT.toFixed(1) + 's' : Math.floor(p.od) + '%')
+  const stock = ['炸弹', '弹仓', '相位'][p.type] + ' ' + p.bombs + '/' + BOMB_CAP[p.type]
+  label(od, left, y, size, active ? amber : white, 'left', 'Raj', width * .46)
+  label(stock, left+width, y, size, p.bombs ? white : red, 'right', 'Raj', width * .51)
   if (p.type === 1) {
-    const state =
-      p.force === 'broken'
-        ? '破裂 ' + Math.max(0, p.forceT).toFixed(1) + 's'
-        : p.force === 'detached'
-          ? 'Force 发射'
-          : p.force === 'returning'
-            ? 'Force 回收'
-            : 'Force'
-    return state + ' ' + Math.ceil(p.shield) + '/' + forceShieldMax(p) + ' · 炸弹 ' + p.bombs + '/' + BOMB_CAP[1]
+    const broken = p.force === 'broken'
+    const caption = broken ? '破盾' : p.force === 'detached' ? '离舰' : p.force === 'returning' ? '回收' : '护盾'
+    const value = broken ? Math.max(0,p.forceT).toFixed(1)+'s' : Math.ceil(p.shield)+'/'+forceShieldMax(p)
+    label(caption + '  ' + value, left, bottom, size, broken ? red : bright, 'left', 'Raj', width)
   }
-  const clones = p.clones || [],
-    regular = clones.filter((c) => !c.od).length,
-    od = clones.filter((c) => c.od).length
-  return (
-    '相位 ' +
-    p.bombs +
-    '/' +
-    BOMB_CAP[2] +
-    ' · 分身 ' +
-    regular +
-    '/' +
-    cloneCap(p) +
-    (od ? ' +' + od : '') +
-    ' · HP ' +
-    p.cloneHp +
-    (p.cloak > 0 ? ' · 潜行 ' + p.cloak.toFixed(1) : '')
-  )
+  if (p.type === 2) {
+    let odClones=0
+    for(const clone of p.clones || []) if(clone.od) odClones++
+    const n=(p.clones?.length || 0) - odClones
+    const count='分身 '+n+'/'+cloneCap(p)+(odClones ? '+'+odClones : '')
+    const detail=p.cloak>0?'潜行 '+p.cloak.toFixed(1)+'s':'HP '+p.cloneHp
+    label(count, left, bottom, size, bright, 'left', 'Raj', width * .53)
+    label(detail, left+width, bottom, size, p.cloak>0 ? amber : white, 'right', 'Raj', width * .45)
+  }
 }
 let settings = {},
   shielded = false,
@@ -182,7 +178,7 @@ export function hud(game, state, dt, t) {
   const narrow = w < h,
     x = 25 * s,
     y = 26 * s,
-    edge = narrow ? 112 * s : 186 * s,
+    edge = narrow ? Math.min(153 * s, w * 0.5 - x - 68 * s) : 196 * s,
     b = game.boss,
     minis = game.actors.filter((a) => a.mini && a.hp > 0)
   if (game.orbit) {
@@ -319,28 +315,29 @@ export function hud(game, state, dt, t) {
       )
   }
   if (!(b && b.hp > 0) && minis.length) {
-    const top = narrow ? 104 * s : 28 * s
-    minis.slice(0, 2).forEach((m, i) => {
-      const yy = top + i * 36 * s,
-        ww = Math.min(w * 0.42, 350 * s)
-      label(
-        m.name + '   /   ' + m.skill + (m.rage ? '   ·   过载' : ''),
-        w * 0.5,
-        yy,
-        14,
-        m.rage ? amber : white,
-        'center',
-        'Raj',
-        ww,
-      )
-      bar(w * 0.5 - ww / 2, yy + 16 * s, ww, m.hp / m.max, m.rage ? amber : red, 5)
-    })
+    const pair = minis.length > 1
+    const ww = Math.min(w * (narrow ? .435 : pair ? .231 : .36), 305*s)
+    const yy = (narrow ? 161 : 26)*s
+    for(const [i,m] of minis.slice(0,2).entries()){
+      const accent = m.rage ? amber : red
+      const mid=w/2+(pair ? (i-.5)*(ww+18*s) : 0)
+      const left=mid-ww/2
+      const remaining=Math.max(0,m.fire)+Math.max(0,1.05-m.t)
+      const danger=remaining<.6
+      const tag=['晶格','光矛','环射','雷阵','双螺旋','镜射'][m.miniType-9]
+      c.fillStyle='#030b1ad6'
+      c.fillRect(left-5*s,yy-14*s,ww+10*s,42*s)
+      label((m.rage?'▲ ':'')+tag+'  /  '+m.name,left,yy,14,m.rage?amber:white,'left','Raj',ww-45*s)
+      label(remaining.toFixed(1)+' s',mid+ww/2,yy,14,danger?amber:cyan,'right')
+      bar(left,yy+12*s,ww,m.hp/m.max,accent,5)
+      bar(left,yy+21*s,ww,1-remaining/2,danger?amber:cyan,2)
+    }
   } else if (
     !(b && b.hp > 0) &&
     !minis.length &&
     !narrow &&
     !game.lesson &&
-    !game.opts.range &&
+    !game.opts.range && !(game.drill>=0) &&
     !radioLive(game)
   ) {
     const remain = Math.max(0, Math.ceil(game.spawnTime - game.timer))
@@ -360,6 +357,7 @@ export function hud(game, state, dt, t) {
     bar(w / 2 - 100 * s, y + 16 * s, 200 * s, game.timer / game.spawnTime, cyan, 2)
   }
   const m = game.task
+  const approachGuide = game.timer > 1.55 && game.phase === 'run' ? guidance(game) : null
   if (m && !m.disabled && !b && game.timer > 1.55) {
     const Y = y + 85 * s
     label(
@@ -374,6 +372,37 @@ export function hud(game, state, dt, t) {
       'left',
     )
     bar(x, Y + 12 * s, 137 * s, game.convoy ? game.convoy.hp / 4 : m.value / m.goal, '#65e5c5', 2)
+  }
+  if (approachGuide) {
+    for (const [index,guide] of approachGuide.pilots.entries()) {
+      const yy=y+(120+index*28)*s, xx=x+13*s
+      const ink=guide.aligned?'#92ffbc':guide.slot?amber:cyan
+      c.save()
+      c.translate(xx,yy)
+      c.scale(s,s)
+      c.fillStyle='#031020dc'
+      c.fillRect(-13,-12,137,24)
+      c.strokeStyle=ink
+      c.lineWidth=2.3
+      c.beginPath()
+      if(guide.aligned){
+        c.moveTo(-6,-1)
+        c.lineTo(-1,4)
+        c.lineTo(6,-5)
+      }else{
+        c.rotate(guide.angle)
+        c.moveTo(-7,0)
+        c.lineTo(7,0)
+        c.moveTo(1,-6)
+        c.lineTo(7,0)
+        c.lineTo(1,6)
+      }
+      c.stroke()
+      c.restore()
+      const caption=(game.team.length>1?'P'+(guide.slot+1)+'  ':'')+(guide.aligned?'对准':'修正')
+      label(caption,xx+14*s,yy,15,ink,'left')
+      label(Math.round(guide.gap*meters)+' m',xx+116*s,yy,15,white,'right')
+    }
   }
   if (game.convoy) {
     const a = game.convoy,
@@ -520,6 +549,14 @@ export function hud(game, state, dt, t) {
   for (let a of game.drops) {
     let [u, v] = project(a.x, a.y, a.z, a.echo)
     const top = project(a.x, a.y + (a.kind === 'ring' ? 2.1 : 0.92), a.z)[1]
+    if (a === approachGuide?.target) {
+      const col=approachGuide.pilots.some(p=>p.aligned)?'#92ffbc':a.kind==='ring'?amber:cyan
+      const r=Math.max(Math.abs(top-v)+6*s,19*s)
+      for(const side of [-1,1]){
+        line(u+side*r,v,u+side*(r+6*s),v-6*s,col,2)
+        line(u+side*r,v,u+side*(r+6*s),v+6*s,col,2)
+      }
+    }
     badge(c, a.kind, u, v, a.z, s, narrow, settings.calm ? 0 : t, Math.abs(top - v))
   }
   for (const a of game.allies || []) {
@@ -573,10 +610,14 @@ export function hud(game, state, dt, t) {
       line(u - 1, v, u + 1, v, white, 2.4)
       if (p.riposte) label('反击', px, py - 64 * s, 12, amber)
       if (game.team.length > 1) label('P' + (p.slot + 1), px, py - 46 * s, 12, p.slot ? amber : cyan)
-      if (p.type === 1) bar(px - 23 * s, py + 33 * s, 46 * s, p.charge, amber, 2)
+      if (p.type === 1 && p.charge > 0) {
+        const loaded=p.charge>=1
+        bar(px-29*s,py+36*s,58*s,p.charge,loaded?white:amber,4)
+        label(loaded?'满蓄力':Math.floor(p.charge*100)+'%',px,py+51*s,13,loaded?white:amber)
+      }
     }
     let l = p.slot && (narrow || navigator.maxTouchPoints) ? w - x - edge : x + p.slot * (edge + 30 * s),
-      bot = h - 24 * s
+      bot = h - 25 * s
     label(
       'P' +
         (p.slot + 1) +
@@ -601,18 +642,7 @@ export function hud(game, state, dt, t) {
       c.fillRect(l + (n * edge) / p.max, bot - 37 * s, edge / p.max - 3, 6 * s)
     }
     bar(l, bot - 24 * s, edge, p.odT > 0 ? p.odT / 5 : p.od / 100, p.odT > 0 ? amber : cyan)
-    label(
-      (p.odT > 0 ? 'OVERDRIVE ' + p.odT.toFixed(1) + 's' : 'OD ' + Math.floor(p.od) + '%') +
-        '   ' +
-        resourceLine(p),
-      l,
-      bot - 7 * s,
-      12,
-      p.odT > 0 ? amber : white,
-      'left',
-      'Raj',
-      edge,
-    )
+    resources(p, l, edge)
   }
   if (!narrow && navigator.maxTouchPoints === 0) {
     let p = game.team[0]
@@ -670,7 +700,9 @@ export function hud(game, state, dt, t) {
         1,
       )
   } else if (!game.opts.mode && !game.opts.practice && !b && game.phase === 'run') radio(game)
-  if (!game.opts.range && !game.lesson && game.timer < 1.55 && !b) {
+  if (game.drill>=0) {
+    label('SIM  0'+(game.drill+1)+'   /   '+game.drillTime.toFixed(2)+' s',x,y+87*s,15,amber,'left')
+  } else if (!game.opts.range && !game.lesson && game.timer < 1.55 && !b) {
     label(sectors[game.stage], w / 2, h * 0.235, 30, white)
     label('S E C T O R    0' + (game.stage + 1), w / 2, h * 0.235 - 29 * s, 14, cyan)
   }
@@ -772,9 +804,9 @@ const cast = new Image()
 cast.src = ASSETS.cast
 function transmission(by, text, y, alpha, age, duration) {
   if (!settings.faces || !cast.naturalWidth) return caption(by, text, y, alpha)
-  const role = by.includes('塔台') ? 0 : by.includes('零七') ? 1 : by.includes('缄默') ? 3 : 2
+  const role = portrait(by)
   const col = ['#63edff', '#ffcc86', '#d3abff', '#ff996b'][role]
-  const unit = Math.min(s, w / 502),
+  const unit = Math.min(Math.max(s, .78), w / 502),
     box = unit * (settings.large ? 492 : 462),
     height = unit * 78
   c.save()
@@ -829,6 +861,12 @@ function transmission(by, text, y, alpha, age, duration) {
     c.fillRect(box - (38 - j * 5) * unit, (26 - 2 * j) * unit, 3 * unit, (4 + 2 * j) * unit)
   c.restore()
 }
+function debrief(g) {
+  const cue=g.sceneCue
+  if (cue?.kind !== 'miniClear' || cue.stage!==g.stage) return null
+  const age=g.timer-cue.at-.65
+  return age>=0 && age<4.1 ? [age,miniLine(g.stage,cue.group)] : null
+}
 function radioLive(g) {
   return (
     !g.lesson &&
@@ -836,15 +874,21 @@ function radioLive(g) {
     !g.opts.practice &&
     !g.boss &&
     g.phase === 'run' &&
-    radioTimes(g).some((at) => g.timer > at && g.timer < at + 4.1)
+    (debrief(g) || radioTimes(g).some((at) => g.timer > at && g.timer < at + 4.1))
   )
 }
 function radio(g) {
   const cue = radioTimes(g)
+  const rx=debrief(g)
+  const y=w<h ? h*.73 : g.actors.some(a=>a.mini && a.hp>0) ? 102*s : 47*s
+  if (rx && !cue.some(at=>g.timer>at && g.timer<at+4.1)) {
+    const [d,row]=rx
+    return transmission(...row,y,Math.min(1,d*5,(4.1-d)*5),d,4.1)
+  }
   cue.forEach((at, i) => {
     const d = g.timer - at
     if (d > 0 && d < 4.1)
-      transmission(...spoken(g, i), w < h ? h * 0.79 : 47 * s, Math.min(1, d * 5, (4.1 - d) * 5), d, 4.1)
+      transmission(...spoken(g, i), y, Math.min(1, d * 5, (4.1 - d) * 5), d, 4.1)
   })
 }
 function riftHUD(g) {
@@ -870,10 +914,7 @@ function riftHUD(g) {
     const age = t - [0, 2.8, 5.5][i],
       len = [2.8, 2.7, 1.5][i]
     transmission(
-      g.merging ? ['零七', '姐姐', '零七'][i] : ['塔台  /  陆遥', '零七', '姐姐'][i],
-      g.merging
-        ? ['它在把五条航线拉进自己体内！', '听仔细。每一层里，都有一个你。', '收到，零七。'][i]
-        : ['零七，返航！你的信号在倒放。', '五条航线正在重叠！', '带我出去。'][i],
+      ...(g.merging ? mergeLines : riftLines)[i],
       h * 0.816,
       Math.min(1, age * 8, (len - age) * 7),
       age,

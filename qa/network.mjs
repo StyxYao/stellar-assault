@@ -14,12 +14,14 @@ try {
   await p.waitForFunction(() => document.querySelector('.network')?.textContent.includes('已连接'), {
     timeout: 6000,
   })
+  await p.evaluate(() => { qa.store.second = 4 })
   await p.click('[data-do=start]')
   await g.waitForFunction(() => qa.cut?.i === 0)
   await p.keyboard.press('KeyP')
   await g.waitForFunction(() => qa.cut?.paused)
   await p.click('[data-do=skip]')
   await g.waitForFunction(() => qa.state === 'play', { timeout: 6000 })
+  assert.equal(await g.evaluate(() => qa.game.team[1].skin?.shieldMult), 0.6)
   await g.evaluate(() => {
     window.events5 = []
     qa.record = (k, o) => events5.push(k)

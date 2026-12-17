@@ -99,6 +99,8 @@ function flare(col, size) {
   s.scale.setScalar(size)
   return s
 }
+// Fill the common targeting bracket without stretching the wide gunship.
+const miniScale = [1.52, 1.4, 1.53, 1.44, 1.45, 1.48]
 const blueprints = new Map()
 import { articulate } from './foundry.js'
 function model(name, create) {
@@ -902,17 +904,17 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       if (scenePose.crash) {
         const c = scenePose.crash
         const m = entity('sceneArk' + stage, () => {
-          const g = old(stage)
+          const g = model('ark', carrier)
           const hit = flare(0xffb45a, 1)
           hit.name = 'sceneHit'
           g.add(hit)
           return g
         })
         m.position.set(c.x, c.y, c.z)
-        m.rotation.set(0.24 + c.u * 1.35, 0.12 + c.u * 0.9, c.side * (0.35 + c.u * 2.5))
-        m.scale.setScalar(0.72 * (1 - 0.22 * c.u))
+        m.rotation.set(0.24 + c.u * 1.35, 0.85 + c.u * 0.9, c.side * (0.35 + c.u * 2.5))
+        m.scale.setScalar(0.21 * (1 - 0.22 * c.u))
         const hit = m.getObjectByName('sceneHit')
-        if (hit) hit.scale.setScalar(Math.max(0.0001, 9 * c.flash))
+        if (hit) hit.scale.setScalar(Math.max(0.0001, 38 * c.flash))
       }
       for (const ev of scenePose.events) {
         if (ev === 'crashHit' && scenePose.crash) {
@@ -1138,8 +1140,10 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
         if (a.mini) {
           const g = model('mini' + a.miniType, () => miniBoss(a.miniType))
           const s = flare(miniColour(a.miniType), 3.8)
-          s.position.z = 1.1
-          g.add(s)
+          s.position.z = a.miniType === 10 ? 1.43 : 1.15
+          const streak = flare(miniColour(a.miniType), 1)
+          streak.position.z = s.position.z
+          g.add(s, streak)
           return g
         }
         const g = model(a.typeId === undefined ? 'a' + a.kind : 'unit' + a.kind + '-' + a.typeId, () =>
@@ -1157,7 +1161,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       const f = scaleAt(a.z)
       m.position.set(a.x * f, a.y * f, -a.z)
       m.scale.setScalar(
-        f * (a.mini ? 1.38 : a.big ? (a.fractal ? 1.08 : sizes[a.kind - 4]) : a.kind === 2 ? 1.21 : 0.83),
+        f * (a.mini ? miniScale[a.miniType - 9] : a.big ? (a.fractal ? 1.08 : sizes[a.kind - 4]) : a.kind === 2 ? 1.21 : 0.83),
       )
       m.rotation.set(
         a.big ? 0.084 * Math.sin(a.t * 0.78) : 0.15,
@@ -1195,6 +1199,41 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
         m.rotation.z = a.t * (a.echo % 2 ? -0.38 : 0.29)
         m.scale.setScalar(f * (a.glow ? 1.16 : 1))
       }
+      if (a.mini) {
+        // Read the simulation clock instead of accumulating animation time.
+        const [, , right, left, light, streak] = m.children
+        const calm = settings.calm
+        const special = ((a.miniAtk ?? 0) + 1) % (a.rage ? 2 : 3) === 0
+        const charge = Math.max(0, 1 - (a.fire ?? 2) / (special ? 0.86 : 0.48))
+        const kick = calm ? 0 : Math.max(0, ((a.miniSkillT ?? 0) - 0.78) / 0.22)
+        const entry = calm ? 0 : Math.max(0, 1 - a.t / 1.7) ** 2
+        const wear = Math.max(0, 1 - 2 * a.hp / a.max)
+        const gap = (a.rage ? 0.085 : 0) + charge * (special ? 0.19 : 0.07) - kick * 0.07
+        const fold = 0.96 * entry + kick * 0.21 - gap * 0.68
+        right.position.x = gap
+        left.position.x = -gap
+        const rotor = a.miniType === 11 || a.miniType === 13
+        right.rotation.y = fold
+        left.rotation.y = -fold - wear * 0.76
+        left.rotation.x = wear * 0.42
+        left.children[1].visible = wear < 0.52
+        // Cue the shape of the next barrage. Mirror slits unfold, scythes wind
+        // backwards, and the gunship aims along its alternating fan axis.
+        if (rotor && !calm) {
+          const spin = a.miniType === 11 ? -1 : 1
+          m.rotation.z += a.t * (spin < 0 ? -0.51 : 0.88) - spin * (special ? 0.67 : 0.23) * charge
+        } else if (a.miniType === 14 || a.miniType === 10) {
+          const spread = charge * (a.miniType === 14 ? -0.32 : a.volley % 2 ? -0.22 : 0.55)
+          right.rotation.z = spread
+          left.rotation.z = -spread
+        }
+        streak.visible = special && charge > 0 && !calm && !!q
+        if (streak.visible) streak.scale.set(8.4 * charge, 0.19 + 0.28 * charge, 1)
+        light.scale.setScalar(1.48 + charge * (special ? 3.1 : 1.62) + kick * 2.7 + (a.rage ? 0.5 : 0))
+        hitPaint(m, a, calm)
+        right.children[0].material = left.children[0].material = m.children[0].material
+        continue
+      }
       hitPaint(m, a, settings.calm)
       if (a.node && game.boss?.hp > 0) {
         const b = game.boss,
@@ -1213,7 +1252,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       m.children
         .at(-1)
         .scale.setScalar(
-          (a.big ? (a.flash ? 2.77 : 0.65) : a.mini ? (a.flash ? 5.6 : 3.8) : a.glow ? 3.64 : 1.8) *
+          (a.big ? (a.flash ? 2.77 : 0.65) : a.glow ? 3.64 : 1.8) *
             (a.flash ? 1.48 : 1),
         )
     }

@@ -52,7 +52,7 @@ for (let i = 0; i < 4; i++) {
   if (i & 1) g.medals.push({ task: { name: '接回逃生舱', done: true } })
   if (i & 2) g.medals.push({ task: { name: '护送运输舰', done: true } })
   g.begin(1)
-  assert.equal(spoken(g, 0)[0].includes('塔台'), !!(i & 1))
+  assert.equal(spoken(g, 0)[1].includes('两舱指纹都在'), !!(i & 1))
   g.begin(4)
   assert.equal(g.drops.length, i & 2 ? 1 : 0)
   seen.add(ending(g).id)
