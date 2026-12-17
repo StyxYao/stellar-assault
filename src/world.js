@@ -15,6 +15,7 @@ import { flyby, fragments, disassemble, steadyRoll } from './director.js'
 import {
   jet,
   drone,
+  miniBoss,
   relay,
   arch,
   flagship,
@@ -27,6 +28,7 @@ import {
 import { chase, resetRig } from './chase.js'
 import { scaleAt, colours, wingCount, wingOffset } from './sim.js'
 import { forceShieldMax } from './arsenal.js'
+import { miniColour } from './miniboss.js'
 const tau = Math.PI * 2,
   R = Math.random,
   world = new T.Scene(),
@@ -516,7 +518,9 @@ export function impulse(k, o, settings) {
   ) {
     let power = o.big
         ? 3
-        : k === 'bomb'
+        : o.mini
+          ? 1.85
+          : k === 'bomb'
           ? 2.3
           : k === 'force'
             ? 2
@@ -562,7 +566,7 @@ export function impulse(k, o, settings) {
     }
     let sparks
     if (k === 'explode') {
-      const n = o.big ? 190 : 48,
+      const n = o.big ? 190 : o.mini ? 110 : 48,
         buf = new Float32Array(n * 6),
         hues = new Float32Array(n * 6),
         geo = new T.BufferGeometry()
@@ -1009,6 +1013,13 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
           g.add(s)
           return g
         }
+        if (a.mini) {
+          const g = model('mini' + a.miniType, () => miniBoss(a.miniType))
+          const s = flare(miniColour(a.miniType), 3.8)
+          s.position.z = 1.1
+          g.add(s)
+          return g
+        }
         const g = model(a.typeId === undefined ? 'a' + a.kind : 'unit' + a.kind + '-' + a.typeId, () =>
           a.node ? relay() : a.big ? flagship(a.kind - 4) : drone(a.kind, a.typeId),
         )
@@ -1023,7 +1034,9 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       })
       const f = scaleAt(a.z)
       m.position.set(a.x * f, a.y * f, -a.z)
-      m.scale.setScalar(f * (a.big ? (a.fractal ? 1.08 : sizes[a.kind - 4]) : a.kind === 2 ? 1.21 : 0.83))
+      m.scale.setScalar(
+        f * (a.mini ? 1.38 : a.big ? (a.fractal ? 1.08 : sizes[a.kind - 4]) : a.kind === 2 ? 1.21 : 0.83),
+      )
       m.rotation.set(
         a.big ? 0.084 * Math.sin(a.t * 0.78) : 0.15,
         a.flank
@@ -1077,7 +1090,10 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       }
       m.children
         .at(-1)
-        .scale.setScalar((a.big ? (a.flash ? 2.77 : 0.65) : a.glow ? 3.64 : 1.8) * (a.flash ? 1.48 : 1))
+        .scale.setScalar(
+          (a.big ? (a.flash ? 2.77 : 0.65) : a.mini ? (a.flash ? 5.6 : 3.8) : a.glow ? 3.64 : 1.8) *
+            (a.flash ? 1.48 : 1),
+        )
     }
     for (let a of game.shots) {
       if (!a.hostile) continue

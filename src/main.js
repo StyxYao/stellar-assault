@@ -755,6 +755,13 @@ function event(k, o) {
       'cloak',
       'cloneHp',
       'manual',
+      'mini',
+      'miniType',
+      'miniGroup',
+      'miniIndex',
+      'name',
+      'skill',
+      'cleared',
     ])
       if (o[name] !== undefined) payload[name] = o[name]
     relayEvents.push([++relayNumber, k, payload])
@@ -810,6 +817,10 @@ function event(k, o) {
     mix()
     say('警告　/　首领靠近', 2.3)
   }
+  if (k === 'miniWarn') say('警告　/　小首领 ' + (o.text || ''), 1.8)
+  if (k === 'mini' && !o.miniIndex) say(o.name + '　/　' + o.skill, 1.6)
+  if (k === 'miniRage') say(o.name + '　/　过载', 1.2)
+  if (k === 'miniDown') say(o.name + ' 击破', 1.2)
   if (k === 'guard') {
     say('击破两侧护盾核心', 2)
   }

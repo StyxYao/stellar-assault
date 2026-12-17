@@ -17,6 +17,14 @@ import {
   flyEchoes,
 } from './encounters.js'
 import { radioTick } from './story.js'
+import {
+  createMiniRun,
+  driveMini,
+  miniAlive,
+  miniAttack,
+  miniDropKind,
+  updateMiniSchedule,
+} from './miniboss.js'
 import { beginOrbit, flyOrbit } from './orbit.js'
 import { SHIP_SKINS, BOSSES, clamp, lerp, setRngSeed, rand } from './heritage.js'
 import {
@@ -180,6 +188,7 @@ export class Flight {
   }
   begin(s, keepWeapon = false) {
     const weapons = keepWeapon ? this.team.map((p) => p.weapon || 0) : null
+    const previousMini = this.keepMini ? this.miniRun : null
     this.stage = s
     this.lastBurst = -1
     this.cause = ''
@@ -260,6 +269,8 @@ export class Flight {
       this.team[0].level = 5
       this.team[0].drive = 3.4
     }
+    this.miniRun = createMiniRun(this, previousMini)
+    this.keepMini = false
     this.checkpoint = JSON.parse(
       JSON.stringify({
         team: this.team,
@@ -332,6 +343,9 @@ export class Flight {
       return
     }
     Object.assign(this, JSON.parse(JSON.stringify(this.checkpoint)))
+    // A checkpoint retry restarts the stage but must not replay mini progress
+    // that was already cleared (cleared mini groups live in miniRun).
+    this.keepMini = true
     this.begin(this.stage)
   }
   next(n) {
@@ -434,6 +448,8 @@ export class Flight {
     this.drops.push(this.uidFor({ kind, x, y, z, age: 0 }))
   }
   spawnBoss() {
+    // D1: a live mini boss owns the encounter slot and must be cleared first.
+    if (miniAlive(this)) return
     // Campaign pilots usually arrive with fully upgraded firepower. Rush skips the pickup waves.
     const b = BOSSES[this.stage],
       endurance = this.opts.mode === 1 ? [1.86,1.91,1.46,1.38,1.33] : [6.0,4.6,3.5,2.9,2.35],
@@ -618,6 +634,13 @@ export class Flight {
     }
     a.flash = 0.075
     if (a.hp > 0) {
+      if (a.mini) {
+        if (!a.rage && a.hp < a.max * 0.5) {
+          a.rage = true
+          this.event('miniRage', a)
+        }
+        return
+      }
       if (a.big && !a.deployed && a.hp < a.max * 0.72) this.openGuard(a)
       if (a.big && a.hp < a.max * 0.5 && !a.rage) {
         a.rage = true
@@ -653,7 +676,10 @@ export class Flight {
     this.kills++
     if (a.marked) progress(this)
     this.focus = Math.min(100, this.focus + 3.5)
-    a.bounty = Math.round((a.big ? 5000 : 120 + 60 * a.kind) * (1 + Math.min(4, this.combo * 0.12)))
+    a.bounty = Math.round(
+      (a.mini ? a.bountyBase || 1800 : a.big ? 5000 : 120 + 60 * a.kind) *
+        (1 + Math.min(4, this.combo * 0.12)),
+    )
     this.score += a.bounty
     a.combo = this.combo
     a.silentTail = this.timer - this.lastBurst < 0.045
@@ -704,6 +730,22 @@ export class Flight {
         p.cloak = 0
       }
       return
+    }
+    if (a.mini) {
+      this.event('miniDown', a)
+      this.drop(miniDropKind(a.miniType), clamp(a.x, -6.6, 6.6), clamp(a.y, -3, 3), Math.max(a.z, 24))
+      const remaining = this.actors.some(
+        (x) => x !== a && x.mini && x.miniGroup === a.miniGroup && x.hp > 0,
+      )
+      if (!remaining && this.miniRun?.stage === this.stage && this.miniRun.cleared <= a.miniGroup) {
+        this.miniRun.cleared = a.miniGroup + 1
+        this.event('miniClear', {
+          stage: this.stage,
+          group: a.miniGroup,
+          miniTypes: this.miniRun.schedule[a.miniGroup]?.types || [],
+          cleared: this.miniRun.cleared,
+        })
+      }
     }
     if (a.node && this.boss?.hp > 0) {
       if (a.echo !== undefined) releasePilot(this, a)
@@ -1699,10 +1741,18 @@ export class Flight {
     this.time += dt
     this.travel += dt * (this.speed + (this.team.some((p) => p.roll) ? 25 : 0))
     if ((this.comboTime -= dt) < 0) this.combo = 0
-    if (this.timer >= this.spawnTime && !this.boss) {
+    updateMiniSchedule(this)
+    const miniActive = miniAlive(this)
+    if (this.timer >= this.spawnTime && !this.boss && !miniActive) {
       if (!this.opts.mode && !this.opts.practice) this.saveRally()
       this.spawnBoss()
-    } else if (!this.boss && this.timer >= this.nextWave && this.timer < this.spawnTime - 9) this.addWave()
+    } else if (
+      !this.boss &&
+      !miniActive &&
+      this.timer >= this.nextWave &&
+      this.timer < this.spawnTime - 9
+    )
+      this.addWave()
     if (this.entry > 0) return
     this.team.forEach((p, i) => {
       if (this.phase === 'run') this.updatePilot(p, inputs[i] || {}, real)
@@ -1742,6 +1792,11 @@ export class Flight {
           if (p) this.shoot(a, p.x, p.y, 17 + this.stage)
           a.fire = 2.4
         }
+        continue
+      }
+      if (a.mini) {
+        driveMini(this, a, dt)
+        if (a.t > 1.05 && (a.fire -= dt) <= 0) miniAttack(this, a)
         continue
       }
       if (a.big) {

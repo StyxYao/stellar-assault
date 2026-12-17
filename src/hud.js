@@ -183,7 +183,8 @@ export function hud(game, state, dt, t) {
     x = 25 * s,
     y = 26 * s,
     edge = narrow ? 112 * s : 186 * s,
-    b = game.boss
+    b = game.boss,
+    minis = game.actors.filter((a) => a.mini && a.hp > 0)
   if (game.orbit) {
     orbitHUD(game)
     return
@@ -316,7 +317,32 @@ export function hud(game, state, dt, t) {
         14,
         b.guard ? cyan : amber,
       )
-  } else if (!narrow && !game.lesson && !game.opts.range && !radioLive(game)) {
+  }
+  if (!(b && b.hp > 0) && minis.length) {
+    const top = narrow ? 104 * s : 28 * s
+    minis.slice(0, 2).forEach((m, i) => {
+      const yy = top + i * 36 * s,
+        ww = Math.min(w * 0.42, 350 * s)
+      label(
+        m.name + '   /   ' + m.skill + (m.rage ? '   ·   过载' : ''),
+        w * 0.5,
+        yy,
+        14,
+        m.rage ? amber : white,
+        'center',
+        'Raj',
+        ww,
+      )
+      bar(w * 0.5 - ww / 2, yy + 16 * s, ww, m.hp / m.max, m.rage ? amber : red, 5)
+    })
+  } else if (
+    !(b && b.hp > 0) &&
+    !minis.length &&
+    !narrow &&
+    !game.lesson &&
+    !game.opts.range &&
+    !radioLive(game)
+  ) {
     const remain = Math.max(0, Math.ceil(game.spawnTime - game.timer))
     label(
       game.opts.mode

@@ -619,6 +619,61 @@ export function drone(n, design = 0) {
   if (n === 2) k.hoop(mid, 0.77, 0.15, 0)
   return k.done()
 }
+// D1: mid-stage mini boss chassis. It is deliberately larger and more ornate
+// than drone(), but built from the same Kit so it shares materials and hit glow.
+export function miniBoss(type) {
+  const i = Math.max(0, Math.min(5, type - 9)),
+    col = [0xff5a36, 0xffa22e, 0xff3f9a, 0xffb347, 0xb56cff, 0x5ad8ff][i],
+    k = new Kit()
+  k.chamfer = true
+  k.pipe(dark, 0, 0, -0.16, 0.6, 0.46, 1.5, false, 14)
+  k.pipe(mid, 0, 0, 0.08, 0.76, 0.6, 0.5, false, 14)
+  k.pipe(col, 0, 0, 0.78, 0.23, 0.38, 0.36, true, 12)
+  k.hoop(steel, 0.86, 0.075, 0.08, false, 32)
+  k.hoop(col, 0.99, 0.034, 0.08, true, 32)
+  for (let j = 0; j < 6; j++) {
+    const a = (tau * j) / 6,
+      x = Math.cos(a) * 0.98,
+      y = Math.sin(a) * 0.98
+    k.box(j % 2 ? mid : steel, x, y, 0.02, 0.36, 0.28, 0.56, a)
+    k.pipe(col, x * 1.16, y * 1.16, -0.16, 0.06, 0.1, 0.66, true, 8)
+    k.box(j % 2 ? 0xffdca5 : col, x * 1.19, y * 1.19, 0.35, 0.05, 0.045, 0.04, a, true)
+  }
+  if (i === 0) {
+    for (const s of [-1, 1]) {
+      k.pipe(steel, s * 0.42, 0, 0.82, 0.075, 0.13, 1.1, false, 8)
+      k.box(col, s * 0.42, 0, 1.38, 0.09, 0.14, 0.16, 0, true)
+      k.box(mid, s * 0.9, 0, 0.2, 1.15, 0.17, 0.23, 0)
+    }
+  } else if (i === 1) {
+    k.pipe(steel, 0, -0.34, 1.03, 0.13, 0.21, 1.2, false, 10)
+    k.pipe(col, 0, -0.34, 1.67, 0.08, 0.1, 0.1, true, 10)
+    k.pipe(steel, 0, 0.38, 1.03, 0.1, 0.17, 0.86, false, 10)
+  } else if (i === 2) {
+    k.hoop(0xff9bd6, 1.37, 0.045, 0.14, true, 40)
+    for (const s of [-1, 1]) k.box(mid, s * 0.56, 0, 0.5, 0.9, 0.17, 0.42, s * 0.54)
+  } else if (i === 3) {
+    for (let j = 0; j < 3; j++)
+      for (const s of [-1, 1])
+        k.add(new T.OctahedronGeometry(0.2).scale(0.75, 1, 0.9), col, s * 0.7, (j - 1) * 0.62, 0.62, 0, 0, 0, true)
+  } else if (i === 4) {
+    for (let j = 1; j < 4; j++)
+      k.hoop(j % 2 ? mid : col, 0.45 + j * 0.25, 0.032, 0.16 + j * 0.12, j % 2 === 0, 32)
+    k.add(new T.OctahedronGeometry(0.5).scale(0.8, 0.8, 1.5), col, 0, 0, 0.85, 0, 0, 0, true)
+  } else {
+    for (const s of [-1, 1]) {
+      k.plate(0x7b5cff, [
+        [0.46 * s, 1.2],
+        [1.52 * s, 0.28],
+        [1.38 * s, -0.44],
+        [0.5 * s, -0.72],
+      ], 0.18, 0.1)
+      k.box(col, s * 1.38, 0.12, 0.52, 0.44, 0.06, 0.07, s * 0.8, true)
+    }
+  }
+  k.hoop(mid, 0.625, 0.09, -0.46, false, 24)
+  return k.done()
+}
 export function flagship(n) {
   return capital(n, panels, wear)
 }
