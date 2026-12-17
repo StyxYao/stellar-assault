@@ -715,7 +715,23 @@ function show(next) {
 }
 const relayEvents = []
 let relayNumber = 0
+const sceneCues = ['miniWarn', 'mini', 'miniGroup', 'miniRage', 'miniDown', 'miniClear']
+function recordSceneCue(k, o) {
+  if (!sceneCues.includes(k) || guest || !game || state === 'menu') return
+  if (game.orbit || game.opts?.practice || game.opts?.range || game.opts?.training || game.lesson)
+    return
+  const prev = game.sceneCue
+  game.sceneCue = {
+    kind: k,
+    stage: game.stage,
+    at: game.timer,
+    group: o.group ?? o.miniGroup ?? 0,
+    miniTypes: o.miniTypes || (o.miniType ? [o.miniType] : prev?.miniTypes || []),
+    seq: (prev?.seq || 0) + 1,
+  }
+}
 function event(k, o) {
+  recordSceneCue(k, o)
   if (hosting && !['won', 'lost', 'clear', 'trained'].includes(k)) {
     const payload = {}
     for (const name of [
@@ -983,6 +999,7 @@ function act(id) {
     id.startsWith('mod')
   ) {
     resetRecorder()
+    if (game) game.sceneCue = null
     clearTransient()
     clearHits()
   }

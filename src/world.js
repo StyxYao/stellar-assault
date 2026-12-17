@@ -29,6 +29,7 @@ import { chase, resetRig } from './chase.js'
 import { scaleAt, colours, wingCount, wingOffset } from './sim.js'
 import { forceShieldMax } from './arsenal.js'
 import { miniColour } from './miniboss.js'
+import { createSceneState, resetScene, stepScene } from './scenes.js'
 const tau = Math.PI * 2,
   R = Math.random,
   world = new T.Scene(),
@@ -310,6 +311,7 @@ let sector = -1,
   w = 1,
   h = 1,
   quality = -1
+const scene = createSceneState()
 const clip = new T.Vector3()
 import { adjust, rosette, ringError } from './rosette.js'
 export function project(x, y, z, echo) {
@@ -416,6 +418,61 @@ deck.geometry.attributes.uv.array.forEach((v, i, a) => (a[i] *= i % 2 ? 20 : 5))
 deck.rotation.x = -Math.PI / 2
 deck.position.set(0, -10.2, -72)
 world.add(deck)
+const trackBase = new T.Color(0x103342),
+  trackWorn = new T.Color(0x2d211f),
+  glowBase = new T.Color(0x0a5570),
+  glowWorn = new T.Color(0x7a2c0e),
+  railBase = new T.Color(0x62eaff),
+  railWorn = new T.Color(0xff8a3c),
+  railCount = rails.geometry.attributes.position.count
+// Applies the lightweight scenery pose without touching combat, camera or sky4.
+function applyScene(pose, stage) {
+  const tilt = pose.tilt,
+    slide = pose.slide
+  field.rotation.z = tilt * 0.085
+  field.position.x = slide * 4.2
+  stars.position.x = -slide * 10
+  stars.rotation.z = tilt * 0.055
+  lines.position.x = -slide * 7
+  lines.rotation.z = tilt * 0.035
+  rocks.position.x = -slide * 6
+  rocks.rotation.z = tilt * 0.03
+  if (stage === 0) {
+    deck.position.x = slide * 1.6
+    deck.rotation.z = tilt * 0.035
+    deckTrack.color.copy(trackBase).lerp(trackWorn, pose.wear)
+    deckTrack.emissive.copy(glowBase).lerp(glowWorn, pose.wear)
+    deckTrack.opacity = 0.3 - 0.15 * pose.wear
+    deckTrack.emissiveIntensity = 0.6 - 0.42 * pose.wear
+    rails.material.color.copy(railBase).lerp(railWorn, pose.wear)
+    rails.material.opacity = 0.5 - 0.32 * pose.wear
+    rails.geometry.setDrawRange(0, Math.max(2, Math.floor(railCount * (1 - 0.32 * pose.wear))))
+  } else {
+    deck.position.x = 0
+    deck.rotation.z = 0
+    deckTrack.color.copy(trackBase)
+    deckTrack.emissive.copy(glowBase)
+    deckTrack.opacity = 0.3
+    deckTrack.emissiveIntensity = 0.6
+    rails.material.color.copy(railBase)
+    rails.material.opacity = 0.5
+    rails.geometry.setDrawRange(0, railCount)
+  }
+}
+function resetSceneVisuals() {
+  field.rotation.z = field.position.x = 0
+  stars.position.x = stars.rotation.z = 0
+  lines.position.x = lines.rotation.z = 0
+  rocks.position.x = rocks.rotation.z = 0
+  deck.position.x = deck.rotation.z = 0
+  deckTrack.color.copy(trackBase)
+  deckTrack.emissive.copy(glowBase)
+  deckTrack.opacity = 0.3
+  deckTrack.emissiveIntensity = 0.6
+  rails.material.color.copy(railBase)
+  rails.material.opacity = 0.5
+  rails.geometry.setDrawRange(0, railCount)
+}
 const floor = molten()
 world.add(rimFlash, floor)
 const wire = new T.Mesh(
@@ -450,6 +507,8 @@ export function clearTransient() {
   plume.tick(0, innerHeight, true)
   debrisFX.draw(0, camera, true)
   resetRig()
+  resetScene(scene)
+  resetSceneVisuals()
 }
 let kick = 0,
   hitX = 0.5,
@@ -771,6 +830,16 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     pass.draw(world, camera, q, settings.calm ? 0 : game.orbit.drive, false, settings.calm)
     return
   }
+  const scenePose = stepScene(scene, {
+    game,
+    menu,
+    stage,
+    dt,
+    settings,
+    progress:
+      game && Number.isFinite(game.spawnTime) && game.spawnTime > 0 ? game.timer / game.spawnTime : 0,
+  })
+  applyScene(scenePose, stage)
   world.fog.density = 0.0065
   if (!menu) stars.visible = true
   scenery(t, menu ? t * 2.5 : game.travel, menu, roll || lead?.dash > 0.85, capital)
@@ -812,11 +881,64 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       settings.calm ? { ...settings, shake: false } : settings,
       settings.calm ? 0 : shaking,
     )
-    sky.style.transform = 'scale(1.09) translate(' + -x * 0.94 + '%,' + y + '%)'
+    if (stage === 4)
+      // Stage 5 keeps its focused black-hole transform untouched; alignSky4 owns it.
+      sky.style.transform = 'scale(1.09) translate(' + -x * 0.94 + '%,' + y + '%)'
+    else
+      sky.style.transform =
+        'scale(1.09) translate(' +
+        (-x * 0.94 - scenePose.slide * 1.8) +
+        '%,' +
+        (y + scenePose.tilt * 0.6) +
+        '%)' +
+        (Math.abs(scenePose.tilt) > 0.002
+          ? ' rotate(' + (scenePose.tilt * 0.55).toFixed(3) + 'deg)'
+          : '')
     if (game.entry > 0) flyby(camera, game)
     rosette(camera, game)
     signatures.draw(game, t, dt, settings)
     active.clear()
+    if (q && !settings.calm) {
+      if (scenePose.crash) {
+        const c = scenePose.crash
+        const m = entity('sceneArk' + stage, () => {
+          const g = old(stage)
+          const hit = flare(0xffb45a, 1)
+          hit.name = 'sceneHit'
+          g.add(hit)
+          return g
+        })
+        m.position.set(c.x, c.y, c.z)
+        m.rotation.set(0.24 + c.u * 1.35, 0.12 + c.u * 0.9, c.side * (0.35 + c.u * 2.5))
+        m.scale.setScalar(0.72 * (1 - 0.22 * c.u))
+        const hit = m.getObjectByName('sceneHit')
+        if (hit) hit.scale.setScalar(Math.max(0.0001, 9 * c.flash))
+      }
+      for (const ev of scenePose.events) {
+        if (ev === 'crashHit' && scenePose.crash) {
+          const c = scenePose.crash,
+            depth = -c.z,
+            f = scaleAt(depth),
+            o = { x: c.x / f, y: c.y / f, z: depth }
+          plume.burst('explode', o, q)
+          wreck.add(
+            { ...o, kind: 0, typeId: stage % 4, vx: -c.side * 2, vy: -4, vz: 9, id: 8100 + stage, t: 0 },
+            settings,
+          )
+        }
+        if (ev === 'clearSpark') {
+          const depth = 64,
+            f = scaleAt(depth),
+            s = scenePose.direction,
+            o = { x: (s * 24) / f, y: 6 / f, z: depth }
+          plume.burst('explode', o, q)
+          wreck.add(
+            { ...o, kind: 0, typeId: (stage + 1) % 4, vx: -s * 1.5, vy: -2.5, vz: 12, id: 8200 + stage, t: 0 },
+            settings,
+          )
+        }
+      }
+    }
     if ((stage === 0 || stage === 3) && !game.boss) {
       const ark = entity('carrier', () => model('ark', carrier))
       const s = stage === 3 ? -1 : 1
