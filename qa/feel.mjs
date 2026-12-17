@@ -31,7 +31,7 @@ try {
   await p.keyboard.down('KeyF')
   await p.waitForFunction(() => qa.game.team[0].depth === 0)
   await p.keyboard.up('KeyF')
-  assert.equal(await p.evaluate(() => qa.game.team[0].cast), 0)
+  assert.equal(await p.evaluate(() => qa.game.team[0].cloak), 0)
   await p.keyboard.press('KeyG')
   await p.waitForFunction(() => qa.game.team[0].dash > 0)
   await p.keyboard.down('KeyA')

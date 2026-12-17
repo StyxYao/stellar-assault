@@ -29,7 +29,7 @@ try {
     qa.store.resume = { stage: 3 }
     window.hits = []
     qa.record = (k, o) => {
-      if (k === 'skill') hits.push(o.type)
+      if (['bomb', 'force', 'phase'].includes(k)) hits.push(o.type)
     }
   })
   for (let i = 0; i < 3; i++) {
@@ -37,7 +37,7 @@ try {
     else await p.keyboard.press('Digit' + (i + 1))
     await p.keyboard.press('Space')
     await p.waitForFunction(
-      (i) => qa.game.team[0].type === i && qa.game.team[0].cast > 0,
+      (i) => qa.game.team[0].type === i && qa.game.team[0].manual > 0,
       { timeout: 3000 },
       i,
     )
@@ -56,7 +56,7 @@ try {
     let g = qa.game
     for (let j = 0; j < 8000; j++) {
       if (j % 155 === 0) g.swapPilot((j / 155) % 3)
-      g.step(1 / 60, [{ x: Math.sin(j / 43), skill: true }])
+      g.step(1 / 60, [{ x: Math.sin(j / 43), bomb: true }])
     }
     let f = times
       .slice(1)

@@ -32,10 +32,13 @@ try {
   await g.keyboard.press('KeyE')
   await p.waitForFunction(() => qa.game.team[1].z > 4, { timeout: 4000 })
   await g.keyboard.press('Space')
-  await p.waitForFunction(() => qa.game.team[1].cast > 0, { timeout: 4000 })
-  console.log('P2', await p.evaluate(() => [qa.game.team[1].cast, qa.game.team[1].x]))
+  await p.waitForFunction(() => qa.game.team[1].manual > 0, { timeout: 4000 })
+  console.log('P2', await p.evaluate(() => [qa.game.team[1].manual, qa.game.team[1].x]))
   await g.waitForFunction(
-    () => events5.includes('slow') && events5.includes('dash') && events5.includes('skill'),
+    () =>
+      events5.includes('slow') &&
+      events5.includes('dash') &&
+      events5.some((k) => ['bomb', 'force', 'phase'].includes(k)),
     { timeout: 4000 },
   )
   assert.equal(await g.evaluate(() => events5.filter((k) => k === 'slow').length), 1)

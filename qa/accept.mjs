@@ -29,7 +29,7 @@ try {
           roll: n === 2,
           dash: n === 3,
           focus: n === 4,
-          skill: n === 5,
+          bomb: n === 5,
         },
       ])
     }
@@ -48,7 +48,9 @@ try {
   await p.evaluate(() => {
     const g = qa.game,
       a = g.team[0]
-    a.grace = a.barrier = 0
+    a.grace = 0
+    a.shield = 0
+    a.force = 'broken'
     a.hp = 1
     g.hurt(a)
   })

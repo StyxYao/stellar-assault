@@ -1,4 +1,5 @@
 // Hazard geometry is shared by the flight simulation, the threat display and the 3-D renderer.
+import { resetPilotCombat } from './arsenal.js'
 const cap = (n, m) => Math.max(-m, Math.min(m, n))
 export const names = ['轨道残骸', '晶簇放电', '熔岩陨群', '圣翼轮转', '航迹回响', '贯穿光束', '延时炸弹']
 export const hints = [
@@ -172,7 +173,7 @@ export const lessons = [
   ['翻滚', '按 Shift 翻滚，尝试躲过训练弹', '点「翻滚」，尝试躲过训练弹', '按 B 翻滚，尝试躲过训练弹'],
   ['纵深', '按 E 突进，观察右侧距离变化', '点「突进」接近目标', '按 X 突进，观察距离变化'],
   ['折时', '按 Q，观察来弹减速', '点「折时」，观察来弹减速', '按 Y，观察来弹减速'],
-  ['技能', '按空格释放战机技能', '点「技能」释放战机技能', '按 A 释放战机技能'],
+  ['炸弹', '按空格释放炸弹 / Force / 相位', '点「炸弹」释放炸弹 / Force / 相位', '按 A 释放炸弹 / Force / 相位'],
 ]
 export function academy(g, i, dt) {
   const p = g.team[0],
@@ -185,8 +186,9 @@ export function academy(g, i, dt) {
       l.age = 0
       l.ready = false
       l.next = 0
-      p.cool = p.reheat = p.dash = p.cast = p.roll = p.z = 0
-      p.energy = g.focus = 100
+      p.cool = p.reheat = p.dash = p.roll = p.z = 0
+      resetPilotCombat(p)
+      g.focus = 100
       g.slow = 0
       g.shots = []
       g.actors = []
@@ -207,7 +209,7 @@ export function academy(g, i, dt) {
     g.shoot({ x: p.x, y: p.y, z: 36 }, p.x, p.y, 18, 1)
     l.next = l.age + 2.4
   }
-  const ok = [Math.hypot(p.x, p.y) > 2, g.kills > 0, p.roll > 0, p.z > 7, g.slow > 0, p.cast > 0]
+  const ok = [Math.hypot(p.x, p.y) > 2, g.kills > 0, p.roll > 0, p.z > 7, g.slow > 0, p.manual > 0]
   if (ok[l.step]) {
     l.pause = l.step === 4 ? 1.95 : 1.05
     g.event('lesson', { x: p.x })
@@ -224,8 +226,11 @@ export function fracture(g) {
   g.beams = []
   g.shots = []
   g.drops = []
-  for (const p of g.team)
-    Object.assign(p, { roll: 0, z: 0, depth: 0, dash: 0, cast: 0, vx: 0, vy: 0, beam: null, laserTick: 0 })
+  for (const p of g.team) {
+    Object.assign(p, { roll: 0, z: 0, depth: 0, dash: 0, cloak: 0, vx: 0, vy: 0, beam: null, laserTick: 0 })
+    p.clones = []
+    p.odSpawned = false
+  }
   g.event('rift', g.boss)
   if (g.opts.cinema === false) assemble(g)
 }
@@ -236,7 +241,7 @@ export function echoPosition(i, t, b = { x: 0, y: 0, z: 37 }) {
 export function assemble(g, fused = !!g.merging) {
   g.merging = false
   g.allies = []
-  g.combo = g.freeze = g.surge = 0
+  g.combo = g.freeze = 0
   g.traces = g.team.map(() => [])
   g.traceDelay = 0
   g.anchorTime = g.timer
@@ -248,16 +253,17 @@ export function assemble(g, fused = !!g.merging) {
     rush = g.opts.mode === 1,
     hp = Math.round((fused ? (rush ? 1950 : 4100) : (rush ? 1050 : 3000)) * f),
     shardHP = Math.round((rush ? 52 : 75) * f)
-  for (const p of g.team)
+  for (const p of g.team) {
     Object.assign(p, {
       hp: p.max,
-      energy: 100,
       grace: 2,
       cool: 0,
       reheat: 0,
       x: g.team.length > 1 ? (p.slot ? 2 : -2) : 0,
       y: 0,
     })
+    resetPilotCombat(p)
+  }
   g.focus = 100
   for (const p of g.team)
     Object.assign(p, {
@@ -266,15 +272,14 @@ export function assemble(g, fused = !!g.merging) {
       vx: 0,
       vy: 0,
       roll: 0,
-      cast: 0,
+      cloak: 0,
       dash: 0,
-      regen: 7,
+      regen: 0,
       fire: 0,
       charge: 0,
       rapid: 0,
       riposte: 0,
       perfect: 0,
-      barrier: p.type === 1 ? Math.round(3 * p.skin.shieldMult) : 0,
     })
   g.boss = g.uidFor({
     x: 0,
@@ -337,7 +342,7 @@ export function driveFractal(g, b, dt) {
               return Math.hypot(q.x - p.x, q.y - p.y) < 1.12
             })
           ) {
-            p.energy = Math.min(100, p.energy + 25)
+            g.gainOd(p, 25)
             p.riposte = Math.max(p.riposte || 0, 1.55)
             g.score += 250
             g.event('resonate', p)

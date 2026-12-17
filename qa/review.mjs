@@ -62,7 +62,7 @@ section{padding-top:28px}section h1{margin-top:14px}section .sub{margin-bottom:1
     picture('control-844') +
       block(
         '左侧　方向',
-        '摇杆推得越远，速度越快。持续按住左侧，右手可以依次使用技能、翻滚、突进和折时。',
+        '摇杆推得越远，速度越快。持续按住左侧，右手可以依次使用炸弹 / 相位、翻滚、突进和折时。',
       ) +
       '<div class="phones">' +
       picture('control-390') +
@@ -70,7 +70,7 @@ section{padding-top:28px}section h1{margin-top:14px}section .sub{margin-bottom:1
       picture('control-1024') +
       block(
         '右侧　动作',
-        '向上突进，向右技能，向下翻滚，向左折时。滑回中心取消。前移、后撤和蓄力可以长按。',
+        '向上突进，向右炸弹 / 相位，向下翻滚，向左折时。滑回中心取消。前移、后撤和蓄力可以长按。',
       ) +
       block(
         '横屏与竖屏',

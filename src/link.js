@@ -47,7 +47,7 @@ export function connect(onData, onDisconnect) {
           focus: d.focus === true,
           dash: d.dash === true,
           roll: d.roll === true,
-          skill: d.skill === true,
+          bomb: d.bomb === true,
           charge: d.charge === true,
         })
       } else {
@@ -90,7 +90,7 @@ export function transmit(stamp, data) {
   if (
     stamp - last < (guest ? 14 : ['play', 'movie'].includes(data.state) ? 31 : 180) &&
     !data.focus &&
-    !data.skill &&
+    !data.bomb &&
     !data.roll &&
     !data.dash
   )

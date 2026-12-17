@@ -31,9 +31,9 @@ try {
     timeout: 3000,
   })
   await p.touchscreen.touchEnd()
-  await p.tap('[data-do=skill]')
-  await p.waitForFunction(() => qa.game.team[0].cast > 0, { timeout: 2500 })
-  console.log('PASS full screen request, landscape lock failure prompt, rotation release and right skill')
+  await p.tap('[data-do=bomb]')
+  await p.waitForFunction(() => qa.game.team[0].manual > 0, { timeout: 2500 })
+  console.log('PASS full screen request, landscape lock failure prompt, rotation release and right bomb')
 } finally {
   await b.close()
 }

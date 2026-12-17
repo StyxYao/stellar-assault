@@ -134,7 +134,7 @@ export function equip(m, flare, color) {
   }
 }
 export function animateShip(m, p, t, opt) {
-  const flare = p.cast > 0 ? 1 : 0,
+  const flare = p.cloak > 0 ? 1 : 0,
     thrust = sat(p.dash),
     damage = sat(1 - (1.6 * p.hp) / p.max)
   for (const o of m.children) {

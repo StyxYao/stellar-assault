@@ -13,7 +13,7 @@ for (let code = 0; code < 9; code++) {
   const a = g.actors[0]
   run(g, 212, { tx: a.x, ty: a.y })
   assert.equal(g.lesson.step, 2)
-  for (const k of ['roll', 'dash', 'focus', 'skill']) {
+  for (const k of ['roll', 'dash', 'focus', 'bomb']) {
     run(g, 1, { [k]: true })
     run(g, k === 'focus' ? 150 : 100)
   }
@@ -94,7 +94,7 @@ assert.equal(g.medals.length, 1)
 for (const difficulty of [0, 1, 2]) {
   const a = new Flight({ codes: [0, 1], difficulty, stage: 4 })
   assemble(a, true)
-  a.step(1 / 60, [{ skill: true }, { skill: true }])
+  a.step(1 / 60, [{ bomb: true }, { bomb: true }])
   assert.equal(a.boss.guard, 5)
 }
 console.log('PASS depth hold, time rupture, shield, no duplicated points on retry and ending')

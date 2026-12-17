@@ -16,13 +16,26 @@ p.coil = 1
 g.focus = 0
 p.reheat = 2
 for (const a of g.actors.slice(0, 5)) g.hit(a, 300)
-assert.equal(events.filter((k) => k === 'overdrive').length, 1)
-assert.equal(g.surge, 2.45)
+assert.equal(p.od, 12, 'five-chain feeds the pilot OD gauge')
+assert.equal(events.filter((k) => k === 'overdrive').length, 0)
+assert.equal(g.surge, undefined, 'the old shared combo surge is gone')
 assert.ok(g.focus > 20 && p.reheat < 2)
-g.step(1 / 60, [{ x: 1 }])
-assert.ok(p.fire <= 0.083 && p.x > 0)
-for (let i = 0; i < 150; i++) g.step(1 / 60)
-assert.equal(g.surge, 0)
+p.od = 95
+g.gainOd(p, 12)
+assert.equal(events.filter((k) => k === 'overdrive').length, 1)
+assert.equal(p.od, 0)
+assert.equal(p.odT, 5)
+{
+  const h = new Flight({ codes: [0] }),
+    q = h.team[0]
+  q.od = 95
+  h.gainOd(q, 12)
+  h.step(1 / 60, [{ x: 1 }])
+  assert.ok(q.fire <= 0.083 && q.x > 0, 'OD raises fire rate for its owner')
+  for (let i = 0; i < 320; i++) h.step(1 / 60)
+  assert.equal(q.odT, 0, 'OD expires after its five second window')
+  assert.equal(h.surge, undefined)
+}
 g.begin(2)
 for (let i = 0; i < 3; i++) g.addWave()
 assert.ok(g.actors.some((a) => a.scout))

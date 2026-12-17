@@ -26,6 +26,7 @@ import {
 } from './models.js'
 import { chase, resetRig } from './chase.js'
 import { scaleAt, colours, wingCount, wingOffset } from './sim.js'
+import { forceShieldMax } from './arsenal.js'
 const tau = Math.PI * 2,
   R = Math.random,
   world = new T.Scene(),
@@ -103,6 +104,38 @@ function model(name, create) {
 }
 function ship(code) {
   return model('player' + code, () => makeShip(code))
+}
+// Player and clone ships get their own material instances so PHANTOM cloak and
+// clone translucency can be animated without tinting every ship using the skin.
+function ghostShip(code) {
+  const m = ship(code)
+  m.traverse((o) => {
+    if (!o.material) return
+    const mats = Array.isArray(o.material) ? o.material : [o.material]
+    for (const mat of mats) {
+      mat.userData.__transparent = !!mat.transparent
+      mat.userData.__opacity = mat.opacity
+    }
+    o.material = Array.isArray(o.material) ? mats.map((mat) => mat.clone()) : mats[0].clone()
+    for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
+      mat.userData.__transparent = mat.userData.__transparent ?? false
+      mat.userData.__opacity = mat.userData.__opacity ?? 1
+    }
+  })
+  return m
+}
+function setOpacity(m, v) {
+  m.traverse((o) => {
+    if (!o.material) return
+    for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
+      const clear = v < 0.999 || !!mat.userData.__transparent
+      if (mat.transparent !== clear) {
+        mat.transparent = clear
+        mat.needsUpdate = true
+      }
+      mat.opacity = v * (mat.userData.__opacity ?? 1)
+    }
+  })
 }
 function makeShip(code) {
   let a = jet(code),
@@ -460,9 +493,9 @@ export function impulse(k, o, settings) {
   signatures.launch(k, o)
   debrisFX.add(k, o, settings)
   if (k === 'explode') wreck.add(o, settings)
-  if (['impact', 'explode', 'perfect', 'pickup', 'skill', 'dash', 'pass'].includes(k))
+  if (['impact', 'explode', 'perfect', 'pickup', 'bomb', 'force', 'phase', 'dash', 'pass'].includes(k))
     plume.burst(k, o.z === undefined ? { ...o, z: 0 } : o, settings.calm ? 0 : settings.quality)
-  if (k === 'hurt' || k === 'roll' || k === 'skill' || k === 'explode')
+  if (k === 'hurt' || k === 'roll' || k === 'bomb' || k === 'force' || k === 'phase' || k === 'explode')
     shaking = Math.max(
       shaking,
       settings.shake && !settings.calm
@@ -473,12 +506,36 @@ export function impulse(k, o, settings) {
             : 0.16
         : 0,
     )
-  if (k === 'explode' || k === 'skill' || k === 'lance' || k === 'pickup') {
-    let power = o.big ? 3 : k === 'skill' ? 2.3 : 0.85,
+  if (
+    k === 'explode' ||
+    k === 'bomb' ||
+    k === 'force' ||
+    k === 'phase' ||
+    k === 'lance' ||
+    k === 'pickup'
+  ) {
+    let power = o.big
+        ? 3
+        : k === 'bomb'
+          ? 2.3
+          : k === 'force'
+            ? 2
+            : k === 'phase'
+              ? 1.6
+              : 0.85,
       z = o.z || 0,
       f = scaleAt(z)
     const pos = new T.Vector3(o.x * f, o.y * f, -z)
-    const col = k === 'explode' ? 0xff7418 : k === 'pickup' ? 0x47ffca : colours[o.type]
+    const col =
+      k === 'explode'
+        ? 0xff7418
+        : k === 'pickup'
+          ? 0x47ffca
+          : k === 'force'
+            ? 0x74f4ff
+            : k === 'phase'
+              ? 0xd28bff
+              : colours[o.type]
     let light = flare(col, 1)
     light.position.copy(pos)
     world.add(light)
@@ -820,7 +877,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       if (game.entry > 0) continue
       if (p.hp <= 0) continue
       const shipAt = (key, dx, sc) => {
-        let m = entity(key, () => ship(p.code))
+        let m = entity(key, () => ghostShip(p.code))
         const f = scaleAt(p.z)
         m.position.set(
           (p.x + dx) * f,
@@ -848,7 +905,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
             o.scale.setScalar(
               settings.calm
                 ? 0.05
-                : Math.min(1.6, 0.095 + Math.max(0, p.fire - (game.surge ? 0.05 : 0.095)) * 12),
+                : Math.min(1.6, 0.095 + Math.max(0, p.fire - (p.odT > 0 ? 0.05 : 0.095)) * 12),
             )
           if (o.name === 'foil')
             o.rotation.x = 0.11 + Math.min(0.46, Math.abs(p.vy) * 0.028) + o.position.x * p.vx * 0.013
@@ -859,12 +916,13 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
             o.position.z = 1.62 + 0.85 * o.scale.y
           }
         animateShip(m, p, t, settings)
+        setOpacity(m, p.cloak > 0 ? 0.35 : 1)
         if (game.phase === 'rift') m.rotation.z += Math.PI * 2 * Math.min(1, game.warp / 3.25)
         if (dx === 0 && game.phase !== 'rift') {
           m.updateMatrix()
           for (let j = 0; j < 2; j++) tails.follow(p.slot * 2 + j, p, m, game, camera, dt)
         }
-        if (game.timer > 2.1 && p.grace > 0 && !p.cast && !p.roll)
+        if (game.timer > 2.1 && p.grace > 0 && !p.cloak && !p.roll)
           m.scale.multiplyScalar(0.94 + 0.06 * Math.sin(t * 34))
       }
       shipAt('player' + p.slot + '-' + p.code, 0, game.team.length > 1 ? 0.68 : 0.88)
@@ -872,14 +930,36 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       const count = wingCount(p)
       for (let j = 0; j < count; j++)
         shipAt('copy' + p.slot + '-' + p.code + '-' + j, wingOffset(j), p.type === 2 ? 0.38 : 0.26)
-      if (
-        (p.type === 1 && p.barrier > 0 && !p.cast) ||
-        p.roll > 0 ||
-        (p.grace > 0 && !p.cast && game.timer > 2.1)
-      ) {
+      const forceUp = p.type === 1 && p.force !== 'broken' && p.shield > 0
+      if (forceUp) {
+        const s = entity(
+          p.force === 'attached' ? 'shield' + p.slot : 'force' + p.slot,
+          () => shield.clone(),
+        )
+        if (p.force === 'attached') {
+          s.position.set(p.x * scaleAt(p.z), p.y * scaleAt(p.z), -p.z)
+          s.scale.setScalar(0.76 + 0.22 * Math.min(1, p.shield / forceShieldMax(p)))
+        } else {
+          const fz = scaleAt(p.forceZ || p.z)
+          s.position.set(p.forceX * fz, p.forceY * fz, -(p.forceZ || p.z))
+          s.scale.setScalar(0.9)
+        }
+        s.rotation.y = t * 1.6
+      } else if (p.roll > 0 || (p.grace > 0 && !p.cloak && game.timer > 2.1)) {
         let s = entity('shield' + p.slot, () => shield.clone())
         s.position.set(p.x * scaleAt(p.z), p.y * scaleAt(p.z), -p.z)
         s.rotation.y = t * 1.6
+      }
+      for (const c of p.clones || []) {
+        const m = entity('clone' + p.slot + '-' + c.id, () => ghostShip(p.code))
+        const f = scaleAt(c.z)
+        m.position.set(c.x * f, c.y * f, -c.z)
+        m.rotation.set(0.04, -0.05 * c.x, 0.04 * Math.sin(t * 2 + c.id))
+        m.scale.setScalar(f * (c.od ? 0.66 : 0.52))
+        setOpacity(m, c.od ? 0.84 : 0.72)
+        const aura = entity('cloneAura' + p.slot + '-' + c.id, () => flare(c.od ? 0xffd36b : 0x8ff4ff, 1))
+        aura.position.copy(m.position)
+        aura.scale.setScalar((c.od ? 4.2 : 1.7) * f)
       }
     }
     for (const ally of game.allies || []) {
@@ -1065,8 +1145,9 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       f.ring.material.dispose()
       return false
     }
-    f.light.scale.setScalar((f.k === 'skill' ? 4 : 9) * f.f * f.power * (1 - u) ** 2)
-    f.ring.material.opacity = (1 - u) ** 2 * (f.k === 'explode' ? 0.13 : f.k === 'skill' ? 0.32 : 1)
+    f.light.scale.setScalar((['bomb', 'force', 'phase'].includes(f.k) ? 4 : 9) * f.f * f.power * (1 - u) ** 2)
+    f.ring.material.opacity =
+      (1 - u) ** 2 * (f.k === 'explode' ? 0.13 : ['bomb', 'force', 'phase'].includes(f.k) ? 0.32 : 1)
     if (f.k !== 'lance') f.ring.scale.setScalar(f.f * f.power * 4 * Math.sqrt(u))
     return true
   })
@@ -1075,8 +1156,10 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
   camera.updateMatrixWorld()
   const focus = beyond.tick(game, camera, q)
   if (stage === 4 && game && focus) alignSky4(focus)
-  const flash = fx.findLast((f) => f.k === 'explode' || f.k === 'skill' || f.k === 'lance')
-  if (game?.surge > 0 && game.phase === 'run' && !game.slow) {
+  const flash = fx.findLast(
+    (f) => f.k === 'explode' || ['bomb', 'force', 'phase'].includes(f.k) || f.k === 'lance',
+  )
+  if (game?.team.some((p) => p.odT > 0) && game.phase === 'run' && !game.slow) {
     back.color.set(0xff9d28)
     back.intensity = 4.5
   } else if (game?.slow > 0 && !menu) {

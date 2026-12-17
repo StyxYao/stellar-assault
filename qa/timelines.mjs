@@ -15,7 +15,7 @@ for (const code of [0, 3, 6]) {
       point = gap(aperture(b), 1)
     assert.ok(b.crystal)
     assert.equal(pickup, 0)
-    p.energy = 0
+    p.od = 0
     p.fire = 100
     for (let step = 0; step < 5 * fps; step++) g.step(1 / fps, [{ tx: point.x, ty: point.y }])
     assert.equal(pickup, 1)

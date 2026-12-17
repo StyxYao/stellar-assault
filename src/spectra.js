@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { adjust } from './rosette.js'
 import { scaleAt } from './sim.js'
+import { forceShieldMax } from './arsenal.js'
 // Beam strips face the eye, but depth-test at the two real endpoints. All friendly tracers share one draw.
 const V = () => new T.Vector3(),
   pi = Math.PI,
@@ -135,18 +136,19 @@ export function spectra(world) {
     ribbons = strips(root),
     a = V(),
     b = V(),
-    origin = V()
+    origin = V(),
+    forcePos = V()
   const shells = [shell(), shell()],
     bursts = []
   world.add(root)
   root.add(...shells)
   function launch(k, o) {
-    if (o.orbit || !['skill', 'lance', 'impact'].includes(k)) return
+    if (o.orbit || !['bomb', 'force', 'phase', 'lance', 'impact'].includes(k)) return
     if (k === 'impact' && (o.round === undefined || o.guarded)) return
     const z = o.z || 0,
       f = scaleAt(z)
     bursts.push({
-      k,
+      k: k === 'bomb' || k === 'force' || k === 'phase' ? 'skill' : k,
       x: o.x * f,
       y: o.y * f,
       z: -z,
@@ -222,8 +224,17 @@ export function spectra(world) {
             }
           }
           if (p.type === 1) {
-            if (p.cast > 0)
-              field(p.slot, origin, 2.6 + 0.07 * sin(t * 5), 1, amp * Math.min(1, p.cast * 3), t)
+            if (p.force !== 'broken' && p.shield > 0) {
+              const ratio = Math.min(1, p.shield / forceShieldMax(p))
+              if (p.force === 'attached') {
+                field(p.slot, origin, 1.72 + 0.24 * ratio, 0, amp * ratio, t)
+              } else {
+                const ff = scaleAt(p.forceZ || p.z)
+                forcePos.set((p.forceX ?? p.x) * ff, (p.forceY ?? p.y) * ff, -(p.forceZ || p.z))
+                field(p.slot, forcePos, 1.95, 0, amp, t)
+                line(origin, forcePos, 0.22, 0, 0, amp * 0.38)
+              }
+            }
             if (p.charge > 0.21) {
               const u = p.charge
               for (let j = 0; j < 3; j++)
@@ -234,8 +245,9 @@ export function spectra(world) {
                 })
             }
           }
-          if (p.type === 2 && p.cast > 0) {
-            const fade = Math.min(1, p.cast * 3, (4 - p.cast) * 5)
+          if (p.type === 2 && p.cloak > 0) {
+            const cloakMax = p.variant === 1 ? 4 : 3
+            const fade = Math.min(1, p.cloak * 3, (cloakMax - p.cloak) * 5)
             for (let side of [-1, 1])
               for (let j = 0; j < 3; j++)
                 curve(dense ? 28 : 14, 0.14 - j * 0.019, 2, fade * amp * 0.91, (v, q) => {
@@ -247,6 +259,25 @@ export function spectra(world) {
                   )
                 })
           }
+          for (const c of p.clones || []) {
+            const cf = scaleAt(c.z)
+            origin.set(c.x * cf, c.y * cf, -c.z)
+            if (c.od) wave(origin, 1.52, 1, amp * 0.52, t)
+            if (c.beam) {
+              const ef = scaleAt(c.beam.tz)
+              a.set(c.x * cf, c.y * cf, -c.z)
+              b.set(c.beam.tx * ef, c.beam.ty * ef, -c.beam.tz)
+              line(a, b, 0.52 * cf, p.type + 9, 0, amp * 0.85)
+            }
+          }
+          if (p.odLinks)
+            for (const l of p.odLinks) {
+              const f1 = scaleAt(l.z1),
+                f2 = scaleAt(l.z2)
+              a.set(l.x1 * f1, l.y1 * f1, -l.z1)
+              b.set(l.x2 * f2, l.y2 * f2, -l.z2)
+              line(a, b, 0.16, 2, 0, amp * 0.55)
+            }
         }
       for (let j = bursts.length - 1; j >= 0; j--) {
         const e = bursts[j],

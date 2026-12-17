@@ -178,7 +178,7 @@ try {
                 }
                 let a = ai(g, p)
                 if (mode === 4 || mode === 1) {
-                  a.skill = false
+                  a.bomb = false
                   if (mode === 4 && i >= 62 && i < 168 && g.boss?.crystal) {
                     a.tx = 5.7
                     a.ty = 0
@@ -190,7 +190,7 @@ try {
                       a.ty = target.y
                     }
                   }
-                  if (mode === 4 && i === 783) a.skill = true
+                  if (mode === 4 && i === 783) a.bomb = true
                   if (mode === 1 && i === 154) a.roll = true
                 }
                 if (j) {
@@ -205,7 +205,7 @@ try {
                   }
                 }
                 if (!mode) {
-                  a.skill = i === (j ? 93 : 62)
+                  a.bomb = i === (j ? 93 : 62)
                   if (stage === 2) a.charge = i < 98
                 }
                 if (i === 116 && !j && !mode) a.dash = true

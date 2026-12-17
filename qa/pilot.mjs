@@ -16,7 +16,7 @@ export function steer(g, gate = 102) {
     y: bound(y * 3),
     trim: d < 14 || Math.abs(x) > 0.88 ? -1 : d > 65 ? 1 : 0,
     dash: d > 125 && Math.abs(x) + Math.abs(y) < 0.22,
-    skill: o.mobs.filter((a) => a.hp > 0 && a.pos.distanceTo(o.pos) < 40).length > 1 && p.energy >= 100,
+    bomb: o.mobs.filter((a) => a.hp > 0 && a.pos.distanceTo(o.pos) < 40).length > 1 && o.energy >= 100,
     roll: o.bolts.some((a) => a.enemy && a.pos.distanceTo(o.pos) < 7) && d > 25,
   }
 }

@@ -1,5 +1,6 @@
 // Independent inertial flight pocket. Local -Z is the nose. All targets live in a fixed 3-D frame.
 import * as T from 'three'
+import { FORCE_BREAK_TIME, FORCE_REGEN, FORCE_REGEN_DELAY, FORCE_SHIELD_COST, forceShieldMax } from './arsenal.js'
 const { sin, cos, hypot } = Math,
   V = (...a) => new T.Vector3(...a),
   cap = (v, l, h) => Math.min(h, Math.max(l, v))
@@ -10,7 +11,6 @@ export function distance3(a, b) {
 export function beginOrbit(g) {
   const p = g.team[0]
   p.hp = p.max
-  p.energy = 100
   g.orbit = {
     pos: V(0, 3, 75),
     yaw: 0,
@@ -31,6 +31,7 @@ export function beginOrbit(g) {
     trail: [],
     time: 0,
     best: 0,
+    energy: 100,
     wind: 0,
     notice: '',
     hold: 0,
@@ -90,7 +91,7 @@ export function flyOrbit(g, real, i = {}) {
       ...extra,
     }
     g.event(k, ev)
-    if (['explode', 'impact', 'pickup', 'skill', 'perfect'].includes(k))
+    if (['explode', 'impact', 'pickup', 'pulse', 'perfect'].includes(k))
       o.fx.push({ k, pos: at.clone(), age: 0 })
   }
   o.time += real
@@ -99,7 +100,21 @@ export function flyOrbit(g, real, i = {}) {
   for (const key of ['drive', 'blink', 'pulse', 'hold', 'flash']) o[key] = Math.max(0, o[key] - real)
   for (const key of ['fire', 'grace', 'reheat', 'cool', 'roll']) p[key] = Math.max(0, p[key] - real)
   g.focus = Math.min(100, g.focus + real * 4)
-  p.energy = Math.min(100, p.energy + real * 6)
+  o.energy = Math.min(100, o.energy + real * 6)
+  if (p.type === 1) {
+    if (p.force === 'broken') {
+      p.forceT = Math.max(0, p.forceT - real)
+      if (p.forceT <= 0) {
+        p.force = 'attached'
+        p.shield = Math.max(20, Math.round(forceShieldMax(p) * 0.5))
+        p.grace = Math.max(p.grace, 1.2)
+        emit('shieldRestore')
+      }
+    } else if (p.force === 'attached' && p.shield < forceShieldMax(p)) {
+      if (p.regen > 0) p.regen = Math.max(0, p.regen - real)
+      else p.shield = Math.min(forceShieldMax(p), p.shield + FORCE_REGEN * real)
+    }
+  }
   if (i.focus && g.focus >= 100) {
     g.slow = 2.35
     g.focus = 0
@@ -129,7 +144,7 @@ export function flyOrbit(g, real, i = {}) {
     emit('roll')
     if (o.bolts.some((b) => b.enemy && b.pos.distanceTo(o.pos) < 10)) {
       g.score += 450
-      p.energy = 100
+      o.energy = 100
       emit('perfect')
       note(o, '完美规避　+450')
     }
@@ -151,9 +166,15 @@ export function flyOrbit(g, real, i = {}) {
     if (p.grace > 0) return
     p.grace = 1.7
     o.flash = 0.46
-    if (p.barrier > 0) {
-      p.barrier--
+    if (p.type === 1 && p.force === 'attached' && p.shield > 0) {
+      p.shield = Math.max(0, p.shield - FORCE_SHIELD_COST)
+      p.regen = FORCE_REGEN_DELAY
       emit('shieldHit')
+      if (p.shield <= 0) {
+        p.force = 'broken'
+        p.forceT = FORCE_BREAK_TIME
+        emit('shieldBreak')
+      }
     } else {
       p.hp--
       g.damage++
@@ -178,11 +199,11 @@ export function flyOrbit(g, real, i = {}) {
       note(o, '追兵击破　+650')
     }
   }
-  if (i.skill && p.energy === 100) {
-    p.energy = 0
+  if (i.bomb && o.energy === 100) {
+    o.energy = 0
     o.pulse = 0.85
     p.grace = 1.4
-    emit('skill')
+    emit('pulse')
     o.bolts = o.bolts.filter((b) => !b.enemy)
     for (const a of o.mobs) if (a.pos.distanceTo(o.pos) < 49) damage(a, 9)
   }
@@ -270,7 +291,7 @@ export function flyOrbit(g, real, i = {}) {
           g.score += 1800
           emit('pickup', b.pos, { kind: 'ring' })
           p.hp = Math.min(p.max, p.hp + 1)
-          p.energy = 100
+          o.energy = 100
           note(o, b.name + ' 已同步　+1800')
           if (o.collected === 3) {
             o.mode = 1

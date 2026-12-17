@@ -32,6 +32,15 @@ export function synth(ctx, k, obj, volume, at = ctx?.currentTime) {
     boss: [1.7, 90, 1050, 0.3],
     lance: [0.58, 5800, 330, 0.34],
     skill: [0.88, 110, 2970, 0.3],
+    bomb: [0.8, 120, 2600, 0.38],
+    force: [0.72, 900, 1500, 0.26],
+    phase: [0.86, 240, 1800, 0.26],
+    pulse: [0.88, 110, 2970, 0.3],
+    shieldBreak: [0.68, 800, 120, 0.42],
+    shieldRestore: [0.56, 1500, 300, 0.2],
+    clone: [0.2, 2600, 500, 0.1],
+    cloneDown: [0.3, 900, 180, 0.18],
+    odEnd: [0.4, 320, 80, 0.16],
     break: [1.02, 6500, 89, 0.53],
   }
   if (k === 'explode' && !obj.big && obj.silentTail) return

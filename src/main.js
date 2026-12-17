@@ -26,7 +26,7 @@ import { samples, engine, master, hush } from './score.js'
 import { assemble } from './encounters.js'
 import { synth } from './audio.js'
 import { views } from './chase.js'
-import { Flight, skill, skins, chapters, sectors, boostNames } from './sim.js'
+import { Flight, bombNames, bombShort, skins, chapters, sectors, boostNames } from './sim.js'
 import { render, impulse, clearTransient, diagnostics, project, rotateJet } from './world.js'
 import { hud, say, hurt } from './hud.js'
 import { connect, hosting, guest, transmit } from './link.js'
@@ -60,7 +60,11 @@ function pads() {
   if (!navigator.maxTouchPoints) return ''
   const both = game.team.length === 2 && !hosting && !guest
   if (!both && !store.dragOnly)
-    return thumbMarkup(game.orbit, !game.orbit && (game.team[guest ? 1 : 0].type === 1 || game.opts.range))
+    return thumbMarkup(
+      game.orbit,
+      !game.orbit && (game.team[guest ? 1 : 0].type === 1 || game.opts.range),
+      game.orbit ? '脉冲' : bombShort[game.team[guest ? 1 : 0].type],
+    )
   const build = (i) => {
     const who = i ? ' data-p2="1"' : ''
     const side = both ? (i ? ' dual padRight' : ' dual padLeft') : ''
@@ -79,7 +83,7 @@ function pads() {
       tap('focus', '折时') +
       tap('dash', '突进') +
       tap('roll', '翻滚') +
-      tap('skill', '技能') +
+      tap('bomb', bombShort[game.team[guest ? 1 : i].type]) +
       '</div>'
     )
   }
@@ -384,7 +388,7 @@ function show(next) {
   }
   if (guest && next !== 'play') {
     ui.innerHTML =
-      '<div class="wait"><strong>STELLAR ASSAULT</strong><p>P2　/　局域网协作</p><p>WASD 移动　·　空格 技能　·　Shift 翻滚</p>' +
+      '<div class="wait"><strong>STELLAR ASSAULT</strong><p>P2　/　局域网协作</p><p>WASD 移动　·　空格 炸弹　·　Shift 翻滚</p>' +
       btn('soundOn', '启用音频', 'circle') +
       '</div>'
     return
@@ -577,7 +581,7 @@ function show(next) {
     } else if (next === 'guide') {
       title = '操作指南'
       h =
-        '<p>对准敌人，出现橙色锁定框后自动追踪射击。红圈显示近处来弹的落点，避开弹幕与标记的场景危险，擦弹能回充技能。穿过金环可短时加速开火。</p><p>完成本章支线可得 4000 分，存活队员各修复一格并补满折时。Q 或手柄 Y 开启折时，短暂减慢敌军和弹幕。双人共用充能，P2 用逗号键。</p><p>V 切换视角。按住 R / F 前移或后撤，松开保持深度。P2 用 PageUp / PageDown，手柄用双肩键。E 突进至 36 米处，短时增强火力。来弹或场景危险命中前 0.26 秒内翻滚可触发完美规避，恢复能量并强化 2.1 秒反击。</p><p>各章依次避开漂移残骸、晶柱放电、陨群、旋翼和回放航迹。机体外圈倒计时表示当前航迹有危险。终战先打碎连线的五个回响。</p><p>P1　WASD 或拖动移动　 /　空格释放技能　 /　Shift 翻滚　 /　Esc 暂停</p><p>P2　方向键移动　 /　Enter 技能　 /　右 Shift 翻滚　 /　斜杠保留蓄力　 /　句点突进。手柄用左摇杆、A、B 和 X。</p><p>鼠标左键拖动，右键翻滚，中键技能，滚轮调纵深。触屏左摇杆移动，右边直接点按或从圆心滑向技能后松手，滑回圆心取消。同屏双人分别拖动左右半区。设置的操控与辅助可切回拖动飞行。</p><p>VECTOR 随升级获取僚机。AEGIS 自动蓄力，按住 C 可保留满蓄力，松开释放。PHANTOM 潜行期间获得分身。</p><p>P　提升火力　　 +　修复机体　　 ⚡　快速射击</p>' +
+        '<p>对准敌人，出现橙色锁定框后自动追踪射击。红圈显示近处来弹的落点，避开弹幕与标记的场景危险。擦弹、五连击、完美规避和拾取会累积 OD；满槽自动进入 5 秒 OVERDRIVE：期间无敌、伤害 ×1.2、射速提升。穿过金环可短时加速开火。</p><p>完成本章支线可得 4000 分，存活队员各修复一格并补满折时。Q 或手柄 Y 开启折时，短暂减慢敌军和弹幕。双人共用充能，P2 用逗号键。</p><p>V 切换视角。按住 R / F 前移或后撤，松开保持深度。P2 用 PageUp / PageDown，手柄用双肩键。E 突进至 36 米处，短时增强火力。来弹或场景危险命中前 0.26 秒内翻滚可触发完美规避，恢复 OD 并强化 2.1 秒反击。</p><p>各章依次避开漂移残骸、晶柱放电、陨群、旋翼和回放航迹。机体外圈倒计时表示当前航迹有危险。终战先打碎连线的五个回响。</p><p>P1　WASD 或拖动移动　 /　空格释放炸弹 / Force / 相位　 /　Shift 翻滚　 /　Esc 暂停</p><p>P2　方向键移动　 /　Enter 炸弹 / Force / 相位　 /　右 Shift 翻滚　 /　斜杠蓄力　 /　句点突进。手柄用左摇杆、A、B 和 X。</p><p>鼠标左键拖动，右键翻滚，中键炸弹 / 相位，滚轮调纵深。触屏左摇杆移动，右边直接点按或从圆心滑向炸弹 / 相位后松手，滑回圆心取消。同屏双人分别拖动左右半区。设置的操控与辅助可切回拖动飞行。</p><p>VECTOR 随升级获取僚机；空格消耗炸弹清空敌弹与敌方光束，初始 3 枚、上限 5。AEGIS 按 C 蓄力（满蓄力自动释放，再按可提前释放），空格按 Force 状态恢复 / 发射 / 回收；Force 护盾 60×变体，受击 −8，1.2 秒后每秒回充 14，破盾 7.5 秒。PHANTOM 空格消耗相位充能潜行并生成分身，初始 3、上限 6；OD 期间追加 5 个无敌分身。</p><p>P　提升火力　　 +　修复机体　　 充能核心补充炸弹 / Force / 相位与 OD</p>' +
         pair(btn('back', '返回'))
     } else if (next === 'pause') {
       title = '已暂停'
@@ -691,7 +695,7 @@ function show(next) {
                 [
                   game.team.every((p) => p.level >= 8) ? '伤害增幅 +12%' : '火力 +1，满级改为增伤',
                   '恢复并提升机体上限',
-                  '技能充能加快',
+                  'OD 充能加快',
                   '每五连击折时 +7，突进冷却 −0.5 秒',
                 ][i],
               ),
@@ -743,6 +747,14 @@ function event(k, o) {
       'laserCharge',
       'silentTail',
       'fractal',
+      'od',
+      'odT',
+      'bombs',
+      'shield',
+      'force',
+      'cloak',
+      'cloneHp',
+      'manual',
     ])
       if (o[name] !== undefined) payload[name] = o[name]
     relayEvents.push([++relayNumber, k, payload])
@@ -782,7 +794,7 @@ function event(k, o) {
   if (k === 'explode') {
     if (o.big) say('', 0)
   }
-  if (k === 'resonate') say('穿过脉冲　/　技能 +25　·　火力强化', 1.2)
+  if (k === 'resonate') say('穿过脉冲　/　OD +25　·　火力强化', 1.2)
   if (k === 'brief') say(o.text, 2.6)
   if (k === 'reward') {
     say('支线达成　+4000　 /　 机体修复', 2.25)
@@ -829,14 +841,32 @@ function event(k, o) {
         pod: '逃生舱已接回',
         power: '火力提升',
         repair: '机体修复',
-        flux: '超频射击',
+        flux: '充能核心',
         ring: '穿环加速',
       }[o.kind],
     )
   }
-  if (k === 'skill' || k === 'lance') {
-    if (k === 'skill' && !o.orbit) say(skill[o.type])
+  if (k === 'lance') {
+    if (!o.orbit) say('蓄力炮', 0.8)
   }
+  if (k === 'bomb') {
+    if (!o.orbit) say('屏幕炸弹', 1.05)
+  }
+  if (k === 'force') {
+    if (!o.orbit)
+      say(
+        o.force === 'detached' ? 'Force 发射' : o.force === 'returning' ? 'Force 回收' : 'Force 恢复',
+        1.05,
+      )
+  }
+  if (k === 'phase') {
+    if (!o.orbit) say('相位潜行', 1.05)
+  }
+  if (k === 'overdrive') {
+    say('OVERDRIVE　/　火力与射速提升', 1.1)
+  }
+  if (k === 'shieldBreak') say('Force 破裂')
+  if (k === 'shieldRestore') say('Force 恢复')
   if (['lost', 'clear', 'won'].includes(k)) {
     if (game.orbit && k === 'won') {
       store.orbitBest = Math.max(game.score, store.orbitBest || 0)
@@ -877,7 +907,7 @@ function act(id) {
   }
   if (id === 'share' && publishable) return shareGame()
   if (id.startsWith('p2') && state === 'play' && game.team.length === 2 && !hosting && !guest) {
-    taps[{ p2skill: 'second', p2roll: 'flip', p2dash: 'dash2', p2focus: 'focus2' }[id]] = true
+    taps[{ p2bomb: 'second', p2roll: 'flip', p2dash: 'dash2', p2focus: 'focus2' }[id]] = true
     return
   }
   if (id === 'film') {
@@ -895,7 +925,7 @@ function act(id) {
           },
     )
   }
-  if (guest && !['skill', 'roll', 'view', 'focus', 'dash'].includes(id)) {
+  if (guest && !['bomb', 'roll', 'view', 'focus', 'dash'].includes(id)) {
     unlock()
     if (id === 'soundOn') ui.querySelector('button').textContent = '音频已启用'
     return
@@ -971,7 +1001,7 @@ function act(id) {
       { ...opts(), codes: [store.code], mode: 0, stage: 0, practice: true, range: true },
       event,
     )
-    say('数字键换机　 /　 ' + keyName(store.binds, 'Space') + ' 释放技能', 2.15)
+    say('数字键换机　 /　 ' + keyName(store.binds, 'Space') + ' 释放炸弹 / Force / 相位', 2.15)
     return show('play')
   }
   if (game?.opts.range && state === 'play' && id === 'ammo') {
@@ -987,7 +1017,7 @@ function act(id) {
     game.swapPilot(+id.at(-1))
     for (const b of ui.querySelectorAll('.switchers button'))
       b.classList.toggle('active', b.dataset.do === id)
-    say(modes[game.team[0].type] + '   /   ' + skill[game.team[0].type], 1.2)
+    say(modes[game.team[0].type] + '   /   ' + bombNames[game.team[0].type], 1.2)
     return
   }
   if (id === 'campaign') {
@@ -1040,7 +1070,7 @@ function act(id) {
     save()
     return show('options')
   }
-  if (id === 'focus' || id === 'dash' || id === 'roll' || id === 'skill') {
+  if (id === 'focus' || id === 'dash' || id === 'roll' || id === 'bomb') {
     taps[id] = true
     return
   }
@@ -1138,7 +1168,7 @@ ui.onpointerdown = (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) {
     e.preventDefault()
     if (e.button === 2) taps.roll = true
-    if (e.button === 1) taps.skill = true
+    if (e.button === 1) taps.bomb = true
     if (e.button === 3) taps.dash = true
     return
   }
@@ -1155,7 +1185,7 @@ ui.onpointerdown = (e) => {
   e.target.setPointerCapture(e.pointerId)
   drag[e.pointerId] = { slot, x: e.clientX, y: e.clientY, px: p.x, py: p.y }
   if (!ui.querySelector('#stick') && e.pointerType !== 'mouse' && t - lastTouch[slot] < 0.28)
-    taps[slot ? 'second' : 'skill'] = true
+    taps[slot ? 'second' : 'bomb'] = true
   lastTouch[slot] = t
 }
 ui.onpointermove = (e) => {
@@ -1291,7 +1321,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'Period') taps.dash2 = true
   if (k === 'KeyV') return act('view')
   keys[k] = true
-  if (k === 'Space' || (k === 'KeyZ' && !Object.values(store.binds).includes('KeyZ'))) taps.skill = true
+  if (k === 'Space' || (k === 'KeyZ' && !Object.values(store.binds).includes('KeyZ'))) taps.bomb = true
   if (k === 'Enter') taps.second = true
   if (k === 'ShiftLeft' || (k === 'ShiftRight' && game.team.length === 1)) taps.roll = true
   if (k === 'ShiftRight') taps.flip = true
@@ -1342,7 +1372,7 @@ function input() {
       dash: taps.dash,
       charge: chargeTouch[0] || keys.KeyC,
       roll: taps.roll,
-      skill: taps.skill,
+      bomb: taps.bomb,
       ...touch[0],
     },
     {
@@ -1351,7 +1381,7 @@ function input() {
       focus: taps.focus2,
       dash: taps.dash2,
       charge: chargeTouch[1] || keys.Slash,
-      skill: taps.second,
+      bomb: taps.second,
       roll: taps.flip,
       ...touch[1],
       ...remote,
@@ -1370,7 +1400,7 @@ function input() {
     if (now[6]) a[j].charge = true
     if (now[3] && !padPrev[j]?.[3]) a[j].focus = true
     if (now[2] && !padPrev[j]?.[2]) a[j].dash = true
-    if (now[0] && !padPrev[j]?.[0]) a[j].skill = true
+    if (now[0] && !padPrev[j]?.[0]) a[j].bomb = true
     if (now[1] && !padPrev[j]?.[1]) a[j].roll = true
     if (now[9] && !padPrev[j]?.[9]) pause()
     padPrev[j] = now
@@ -1379,7 +1409,7 @@ function input() {
   delete remote.focus
   delete remote.dash
   delete remote.roll
-  delete remote.skill
+  delete remote.bomb
   return a
 }
 // Keep the authoritative 60 Hz simulation and network payload untouched.
@@ -1475,7 +1505,7 @@ connect(
         focus: d.focus || remote.focus,
         dash: d.dash || remote.dash,
         roll: d.roll || remote.roll,
-        skill: d.skill || remote.skill,
+        bomb: d.bomb || remote.bomb,
       }
       return
     }

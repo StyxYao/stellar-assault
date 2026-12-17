@@ -9,7 +9,7 @@ export const keysFor = {
   KeyE: '突进',
   ShiftLeft: '翻滚',
   KeyQ: '折时',
-  Space: '技能',
+  Space: '炸弹 / 相位',
   KeyC: '保留蓄力',
   KeyV: '切换视角',
 }
@@ -56,7 +56,7 @@ export function remember(g, force = false) {
   const point = (o) => [o.x, o.y, o.z]
   frames.push({
     time: g.time,
-    team: g.team.map((p) => [...point(p), p.hp, p.roll, p.barrier]),
+    team: g.team.map((p) => [...point(p), p.hp, p.roll, p.shield]),
     shots: g.shots.filter((a) => a.hostile && a.z < 33).map(point),
     foes: g.actors.filter((a) => a.z < 40).map(point),
     danger: g.beams.filter((b) => b.t < 1.4).map((b) => ({ ...b, ...pose(b), angle: pose(b).a })),

@@ -51,7 +51,7 @@ try {
     const [left, right, flick, roll, dash, focus, front, back, hold] = await Promise.all(
       [
         '#stick',
-        '[data-do=skill]',
+        '[data-do=bomb]',
         '#flick',
         '[data-do=roll]',
         '[data-do=dash]',
@@ -66,7 +66,7 @@ try {
     await fire('Move', move)
     await until(() => qa.game.team[0].vx > 5)
     await fire('Start', move, right)
-    await until(() => ev.includes('skill'))
+    await until(() => ev.includes('force'))
     if (w === 844 || w === 390 || w === 1024)
       await p.screenshot({ path: 'qa/control-' + w + '.jpg', quality: 95 })
     await fire('End', right)
@@ -75,7 +75,7 @@ try {
       await p.evaluate(
         () =>
           document.querySelector('#stick').classList.contains('engaged') &&
-          !document.querySelector('[data-do=skill]').classList.contains('engaged'),
+          !document.querySelector('[data-do=bomb]').classList.contains('engaged'),
       ),
       true,
     )
@@ -91,10 +91,10 @@ try {
     await fire('Move', rev, flick)
     await fire('End', flick)
     await wait(65)
-    assert.deepEqual(await p.evaluate(() => ev.filter((k) => ['skill', 'dash', 'roll'].includes(k))), [
-      'skill',
-      'roll',
-    ])
+    assert.deepEqual(
+      await p.evaluate(() => ev.filter((k) => ['bomb', 'force', 'phase', 'dash', 'roll'].includes(k))),
+      ['force', 'roll'],
+    )
     await fire('Start', rev, front)
     await until(() => qa.game.team[0].depth > 0.1)
     await fire('Cancel')

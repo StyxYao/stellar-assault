@@ -65,7 +65,7 @@ try {
   await snap('boss')
   await p.keyboard.press('Enter')
   await wait(140)
-  assert.ok(await p.evaluate(() => qa.game.team[1].cast > 0))
+  assert.ok(await p.evaluate(() => qa.game.team[1].manual > 0))
   assert.equal(await p.evaluate(() => qa.game.team.length), 2)
   await click('pause')
   await click('exit')

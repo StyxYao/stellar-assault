@@ -139,6 +139,11 @@ export function effects(ctx, k, o, v, t) {
     voice(73, 38, 0.45, 0.47)
   }
   if (k === 'perfect') sample('body11', 0.22, 0.73)
+  if (k === 'shieldBreak') sample('extra-boom', 0.58, 0.82)
+  if (k === 'shieldRestore') sample('body30', 0.3, 1.2)
+  if (k === 'clone') sample('draw', 0.18, 3.2)
+  if (k === 'cloneDown') sample('extra-e_hit', 0.2, 0.7)
+  if (k === 'odEnd') sample('body30', 0.3, 0.7)
   if (k === 'shieldHit') sample('body32', 0.36, 0.92)
   if (k === 'crack') {
     sample('body2' + take, 0.7, 1.05)
@@ -155,7 +160,7 @@ export function effects(ctx, k, o, v, t) {
     sample('body1' + take, 0.23, 0.61, 0.069)
   }
   if (k === 'lance') sample('aegis-cannon', 0.45, 1.03)
-  if (k === 'skill') {
+  if (k === 'bomb' || k === 'force' || k === 'phase' || k === 'pulse') {
     if (o.type === 0) {
       sample('heavy-missile-a', 0.44, 1.08)
       for (let i = 0; i < 4; i++) voice(385 + i * 138, 64, 0.3, 0.18, i * 0.061, 'triangle')

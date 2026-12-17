@@ -19,25 +19,56 @@ import {
 import { radioTick } from './story.js'
 import { beginOrbit, flyOrbit } from './orbit.js'
 import { SHIP_SKINS, BOSSES, clamp, lerp, setRngSeed, rand } from './heritage.js'
+import {
+  OD_MAX,
+  OD_TIME,
+  OD_FIRE,
+  SCREEN_BOMB_DAMAGE,
+  SCREEN_BOMB_GRACE,
+  FORCE_SHIELD_COST,
+  FORCE_REGEN_DELAY,
+  FORCE_REGEN,
+  FORCE_BREAK_TIME,
+  FORCE_DAMAGE,
+  FORCE_SPEED,
+  AEGIS_CHARGE_MAX,
+  AEGIS_AUTO_RELEASE,
+  AEGIS_CHARGE_COOLDOWN,
+  AEGIS_CHARGE_BASE_DAMAGE,
+  AEGIS_CHARGE_PROFILES,
+  CLONE_DAMAGE,
+  CLONE_LIFE,
+  CLONE_INVULN,
+  OD_CLONES,
+  CLONE_FIRE,
+  CLONE_HP_MAX,
+  aoeScale,
+  aegisPower,
+  aegisChargeSeconds,
+  bombCap,
+  cloneCap,
+  cloakDuration,
+  forceShieldMax,
+  forceRadius,
+  pilotDamage,
+  resetPilotCombat,
+} from './arsenal.js'
 export const ships = Object.keys(SHIP_SKINS),
   skins = Object.values(SHIP_SKINS),
   bosses = BOSSES
 export const sectors = ['晨曦轨道', '雷暴星云', '破碎地幔', '天穹圣域', '时间奇点']
 export const chapters = ['DAWNBREAK', 'VIOLET STORM', 'FAULT LINE', 'ELYSIUM', 'EVENT HORIZON']
 export const titles = ['虚空君王', '深渊吞噬者', '星辰巨兽', '炽天之翼', '时钟回响']
-export const skill = ['僚机轰炸', '力场脉冲', '幻影潜行']
-export const boostNames = ['火控升级', '纳米修复', '超频核心']
+export const bombNames = ['屏幕炸弹', 'Force 指令', '相位潜行']
+export const bombShort = ['炸弹', 'Force', '相位']
+export const boostNames = ['火控升级', '纳米修复', '过载核心']
 export const colours = [0x42eaff, 0xffbd4e, 0xe486ff]
 export const scaleAt = (z) => 1 + z * 0.023
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 // Single source for wingmen visibility and their world-space attach points.
 // Both the simulation's firing ports and world.js's models use these helpers.
 export function wingCount(p) {
-  return p.type === 0
-    ? Math.min(4, 2 * Math.floor((p.level + 1) / 3))
-    : p.type === 2 && p.cast > 0
-      ? [2, 1, 4][p.variant]
-      : 0
+  return p.type === 0 ? Math.min(4, 2 * Math.floor((p.level + 1) / 3)) : 0
 }
 export function wingOffset(j) {
   return (j % 2 ? -1 : 1) * (1.93 + Math.floor(j / 2) * 1.16)
@@ -46,7 +77,7 @@ import { introLength, chapter, progress, environment, mission, hunt, finishConvo
 const tau = 2 * Math.PI
 export const meters = 4
 export function targets(game, p) {
-  const cone = [2.4, 1.36, 0.92][game.opts.difficulty] + (p.cast > 0 ? 2 : 0)
+  const cone = [2.4, 1.36, 0.92][game.opts.difficulty] + (p.cloak > 0 ? 2 : 0)
   return game.actors
     .filter(
       (a) =>
@@ -108,7 +139,7 @@ function pilot(slot, code) {
     variant = code % 3,
     skin = skins[type][variant],
     max = type === 0 ? skin.maxHp + 2 : 5
-  return {
+  return resetPilotCombat({
     slot,
     code,
     type,
@@ -120,22 +151,17 @@ function pilot(slot, code) {
     vy: 0,
     hp: max,
     max,
-    armor: 0,
-    barrier: type === 1 ? Math.round(3 * skin.shieldMult) : 0,
-    regen: 7,
     level: 1,
-    energy: 100,
     grace: 1,
     roll: 0,
     cool: 0,
-    cast: 0,
     fire: 0,
-    charge: 0,
     rapid: 0,
     drive: 1,
-    chain: 0,
-    mult: 1,
-  }
+    weapon: 0,
+    beam: null,
+    laserTick: 0,
+  })
 }
 export class Flight {
   constructor(opts, notify = () => {}) {
@@ -155,7 +181,6 @@ export class Flight {
   begin(s, keepWeapon = false) {
     const weapons = keepWeapon ? this.team.map((p) => p.weapon || 0) : null
     this.stage = s
-    this.surge = 0
     this.lastBurst = -1
     this.cause = ''
     this.freeze = 0
@@ -200,7 +225,7 @@ export class Flight {
     this.peak = 0
     this.comboTime = 0
     this.base = [this.score, this.damage, this.kills]
-    this.team.forEach((p, i) =>
+    this.team.forEach((p, i) => {
       Object.assign(p, {
         x: this.team.length === 1 ? 0 : i ? 2 : -2,
         y: 0,
@@ -215,8 +240,6 @@ export class Flight {
         perfect: 0,
         roll: 0,
         cool: 0,
-        cast: 0,
-        energy: 100,
         hp: Math.min(p.max, Math.max(3, p.hp) + (this.rescued && s === 1 ? 1 : 0)),
         lockId: 0,
         lockDelay: 0,
@@ -225,8 +248,9 @@ export class Flight {
         weapon: 0,
         beam: null,
         laserTick: 0,
-      }),
-    )
+      })
+      resetPilotCombat(p)
+    })
     if (weapons) this.team.forEach((p, i) => (p.weapon = weapons[i] || 0))
     if (this.lift) this.drop('flux', 0, 0, 44)
     if (this.opts.range) {
@@ -259,11 +283,14 @@ export class Flight {
       this.shots = []
       this.beams = []
       this.drops = []
-      this.combo = this.surge = this.freeze = 0
+      this.combo = this.freeze = 0
       this.cause = ''
       this.slow = 0
       this.traces = this.team.map(() => [])
-      for (const p of this.team) Object.assign(p, { weapon: 0, beam: null, laserTick: 0 })
+      for (const p of this.team) {
+        Object.assign(p, { weapon: 0 })
+        resetPilotCombat(p)
+      }
       assemble(this, !!this.anchor.fused)
       return
     }
@@ -278,7 +305,6 @@ export class Flight {
         entry: 0,
         phase: 'run',
         combo: 0,
-        surge: 0,
         freeze: 0,
         cause: '',
         slow: 0,
@@ -289,22 +315,20 @@ export class Flight {
         outro: 0,
         traces: this.team.map(() => []),
       })
-      for (const p of this.team)
+      for (const p of this.team) {
         Object.assign(p, {
           hp: Math.max(3, p.hp),
-          energy: 100,
           grace: 3,
           x: 0,
           y: 0,
           z: 0,
           dash: 0,
           roll: 0,
-          cast: 0,
           depth: 0,
           weapon: 0,
-          beam: null,
-          laserTick: 0,
         })
+        resetPilotCombat(p)
+      }
       return
     }
     Object.assign(this, JSON.parse(JSON.stringify(this.checkpoint)))
@@ -470,7 +494,7 @@ export class Flight {
     if (!p) return
     let x = p.x,
       y = p.y
-    if (p.type === 2 && p.cast > 0) x += Math.sin(this.timer * 3) * 4
+    if (p.type === 2 && p.cloak > 0) x += Math.sin(this.timer * 3) * 4
     if (!a.big) {
       if (a.typeId !== undefined) return assault(this, a, { ...p, x, y })
       this.shoot(a, x, y, 17 + s * 1.5)
@@ -514,10 +538,10 @@ export class Flight {
       vx: p.vx,
       vy: p.vy,
       grace: 0,
-      held: false,
       beam: null,
       laserTick: 0,
     })
+    resetPilotCombat(p)
     this.shots = this.shots.filter((s) => s.hostile)
   }
   hurt(p, source = '碰撞') {
@@ -527,22 +551,39 @@ export class Flight {
       p.hp <= 0 ||
       p.grace > 0 ||
       p.roll > 0 ||
-      (p.cast > 0 && p.type !== 0)
+      p.odT > 0 ||
+      p.cloak > 0
     )
       return
-    const shielded = p.barrier > 0
-    if (p.barrier > 0) {
-      p.barrier--
-      p.regen = 6
-    } else {
-      p.hp--
-      this.damage++
+    // D4: AEGIS Force absorbs any direct hit while attached and charged.
+    if (p.type === 1 && p.force === 'attached' && p.shield > 0) {
+      p.shield = Math.max(0, p.shield - FORCE_SHIELD_COST)
+      p.regen = FORCE_REGEN_DELAY
+      p.grace = Math.max(p.grace, 0.18)
+      this.event('shieldHit', p)
+      if (p.shield <= 0) {
+        p.shield = 0
+        p.force = 'broken'
+        p.forceT = FORCE_BREAK_TIME
+        p.grace = Math.max(p.grace, 1.2)
+        this.event('shieldBreak', p)
+      }
+      return
     }
+    p.hp--
+    this.damage++
     p.grace = 1.45
     this.comboTime = 0
     this.combo = 0
     this.cause = source
-    this.event(shielded ? 'shieldHit' : 'hurt', p)
+    this.event('hurt', p)
+    if (p.hp <= 0) {
+      p.clones = []
+      p.odSpawned = false
+      p.cloak = 0
+      p.od = p.odT = 0
+      p.beam = null
+    }
     if (!this.team.some((x) => x.hp > 0)) {
       this.phase = 'lost'
       for (const q of this.team) q.beam = null
@@ -618,15 +659,13 @@ export class Flight {
     a.silentTail = this.timer - this.lastBurst < 0.045
     if (!a.silentTail) this.lastBurst = this.timer
     if (!a.big && !this.lesson && this.combo % 5 === 0) {
-      this.surge = 2.45
       for (const p of this.team) {
-        p.energy = Math.min(100, p.energy + 12)
+        if (p.hp > 0) this.gainOd(p, 12)
         if (p.coil) {
           this.focus = Math.min(100, this.focus + p.coil * 7)
           p.reheat = Math.max(0, p.reheat - 0.5 * p.coil)
         }
       }
-      this.event('overdrive', a)
     }
     if (!a.big && (a.heavy || a.node) && !this.opts.calm) this.freeze = 0.062
     this.event('explode', a)
@@ -658,7 +697,12 @@ export class Flight {
       this.shots = []
       this.beams = []
       this.actors = []
-      for (const p of this.team) p.beam = null
+      for (const p of this.team) {
+        p.beam = null
+        p.clones = []
+        p.odSpawned = false
+        p.cloak = 0
+      }
       return
     }
     if (a.node && this.boss?.hp > 0) {
@@ -683,15 +727,729 @@ export class Flight {
         Math.max(a.z, 24),
       )
   }
+  // D2: OD is per pilot and fills from combo/kill, graze, perfect dodge and pickups.
+  gainOd(p, n) {
+    if (p.hp <= 0 || !n) return false
+    n *= p.drive || 1
+    if (p.odT > 0) {
+      p.odT = Math.min(OD_TIME, p.odT + n * 0.02)
+      return false
+    }
+    p.od = Math.min(OD_MAX, p.od + n)
+    if (p.od >= OD_MAX) {
+      p.od = 0
+      p.odT = OD_TIME
+      this.event('overdrive', p)
+      return true
+    }
+    return false
+  }
+  // D3-D5: the old bomb / Force / phase key. One rising edge is one press.
+  useBomb(p) {
+    if (p.hp <= 0) return false
+    if (p.type === 0) {
+      if (p.bombs <= 0) return false
+      p.bombs--
+      p.manual = (p.manual || 0) + 1
+      p.grace = Math.max(p.grace, SCREEN_BOMB_GRACE)
+      this.shots = this.shots.filter((o) => !o.hostile)
+      this.beams = []
+      for (const a of [...this.actors])
+        this.hit(a, SCREEN_BOMB_DAMAGE * aoeScale(a), {
+          x: a.x,
+          y: a.y,
+          z: a.z,
+          kind: p.type,
+          owner: p.slot,
+          charged: true,
+        })
+      this.event('bomb', p)
+      return true
+    }
+    if (p.type === 1) {
+      if (p.force === 'broken') {
+        if (p.bombs <= 0) return false
+        p.bombs--
+        p.manual = (p.manual || 0) + 1
+        p.force = 'attached'
+        p.shield = forceShieldMax(p)
+        p.forceT = 0
+        p.forceX = p.x
+        p.forceY = p.y
+        p.forceZ = p.z
+        p.grace = Math.max(p.grace, 1.5)
+        this.event('force', p)
+        return true
+      }
+      if (p.force === 'attached') {
+        if (p.bombs <= 0) return false
+        p.bombs--
+        p.manual = (p.manual || 0) + 1
+        p.charging = false
+        p.charge = 0
+        p.chargeAuto = 0
+        p.force = 'detached'
+        p.forceX = p.x
+        p.forceY = p.y
+        p.forceZ = p.z + 2
+        p.forceHits = []
+        this.aegisLaneHit(p)
+        this.event('force', p)
+        return true
+      }
+      if (p.force === 'detached') {
+        p.manual = (p.manual || 0) + 1
+        p.force = 'returning'
+        this.event('force', p)
+        return true
+      }
+      return false
+    }
+    if (p.type === 2) {
+      if (p.bombs <= 0) return false
+      p.bombs--
+      p.manual = (p.manual || 0) + 1
+      const duration = cloakDuration(p)
+      p.cloak = duration
+      p.grace = Math.max(p.grace, duration + 0.2)
+      this.phantomClones(p, p.variant === 2 ? 2 : 1)
+      this.event('phase', p)
+      return true
+    }
+    return false
+  }
+  aegisLaneHit(p) {
+    const lane = forceRadius(p)
+    this.shots = this.shots.filter(
+      (o) => !(o.hostile && o.z > p.z - 1 && Math.abs(o.x - p.x) < lane + o.r),
+    )
+    for (const a of [...this.actors]) {
+      if (a.z <= p.z - 1 || Math.abs(a.x - p.x) > lane + a.r * 0.45) continue
+      this.hit(a, FORCE_DAMAGE * aoeScale(a), {
+        x: a.x,
+        y: a.y,
+        z: a.z,
+        kind: p.type,
+        owner: p.slot,
+        charged: true,
+        weapon: 1,
+      })
+    }
+  }
+  aegisForceCollide(p) {
+    const rad = forceRadius(p)
+    this.shots = this.shots.filter(
+      (o) =>
+        !(
+          o.hostile &&
+          Math.abs(o.z - p.forceZ) < 2.2 &&
+          Math.hypot(o.x - p.forceX, o.y - p.forceY) < rad + o.r
+        ),
+    )
+    for (const a of [...this.actors]) {
+      if (a.hp <= 0 || p.forceHits.includes(a.id)) continue
+      if (Math.hypot(a.x - p.forceX, a.y - p.forceY) > rad + a.r * 0.35) continue
+      if (Math.abs(a.z - p.forceZ) > (a.big ? 4.5 : 2.2)) continue
+      p.forceHits.push(a.id)
+      this.hit(a, FORCE_DAMAGE * aoeScale(a), {
+        x: a.x,
+        y: a.y,
+        z: a.z,
+        kind: p.type,
+        owner: p.slot,
+        charged: true,
+        weapon: 1,
+      })
+    }
+  }
+  updateAegis(p, i, dt) {
+    if (p.force === 'broken') {
+      p.forceT = Math.max(0, p.forceT - dt)
+      if (p.forceT <= 0) {
+        p.force = 'attached'
+        p.shield = Math.max(20, Math.round(forceShieldMax(p) * 0.5))
+        p.forceX = p.x
+        p.forceY = p.y
+        p.forceZ = p.z
+        p.grace = Math.max(p.grace, 1.2)
+        this.event('shieldRestore', p)
+      }
+    } else if (p.force === 'attached') {
+      p.forceX = p.x
+      p.forceY = p.y
+      p.forceZ = p.z
+      const max = forceShieldMax(p)
+      if (p.shield < max && p.regen <= 0) p.shield = Math.min(max, p.shield + FORCE_REGEN * dt)
+      const rad = forceRadius(p) * 0.85
+      let blocked = 0
+      for (const o of this.shots) {
+        if (!o.hostile || o.dead || Math.abs(o.z - p.z) > 1.3) continue
+        if (Math.hypot(o.x - p.x, o.y - p.y) < rad + o.r) {
+          o.dead = true
+          blocked++
+        }
+      }
+      if (blocked > 0 && p.shield > 0) {
+        p.shield = Math.max(0, p.shield - FORCE_SHIELD_COST * blocked)
+        p.regen = FORCE_REGEN_DELAY
+        p.grace = Math.max(p.grace, 0.18)
+        this.event('shieldHit', p)
+        if (p.shield <= 0) {
+          p.shield = 0
+          p.force = 'broken'
+          p.forceT = FORCE_BREAK_TIME
+          p.grace = Math.max(p.grace, 1.2)
+          this.event('shieldBreak', p)
+        }
+      }
+    } else if (p.force === 'detached') {
+      p.forceZ += FORCE_SPEED * dt
+      this.aegisForceCollide(p)
+      if (p.forceZ > 80) p.force = 'returning'
+    } else if (p.force === 'returning') {
+      const dx = p.x - p.forceX,
+        dy = p.y - p.forceY,
+        dz = p.z - p.forceZ,
+        d = Math.hypot(dx, dy, dz)
+      if (d < 0.5) {
+        p.force = 'attached'
+        p.forceX = p.x
+        p.forceY = p.y
+        p.forceZ = p.z
+      } else {
+        const step = Math.min(d, FORCE_SPEED * dt)
+        p.forceX += (dx / d) * step
+        p.forceY += (dy / d) * step
+        p.forceZ += (dz / d) * step
+      }
+    }
+    if (p.aegisCool > 0) p.aegisCool = Math.max(0, p.aegisCool - dt)
+    const pressed = !!i.charge
+    if (p.odT > 0) {
+      if (p.charging) {
+        p.charging = false
+        p.charge = 0
+        p.chargeAuto = 0
+      }
+      p.odShotT = (p.odShotT || 0) - dt
+      if (p.odShotT <= 0) {
+        p.odShotT = 0.5
+        this.aegisAutoCharge(p)
+      }
+    } else {
+      if (pressed && !p.chargeHeld && p.aegisCool <= 0) {
+        if (!p.charging) {
+          p.charging = true
+          p.charge = 0
+          p.chargeAuto = 0
+        } else if (p.charge * aegisChargeSeconds(p) >= 0.35) this.aegisRelease(p)
+        else {
+          p.charging = false
+          p.charge = 0
+          p.chargeAuto = 0
+        }
+      }
+      if (p.charging) {
+        p.charge = Math.min(1, p.charge + dt / aegisChargeSeconds(p))
+        if (p.charge >= 1) {
+          p.chargeAuto += dt
+          if (p.chargeAuto >= AEGIS_AUTO_RELEASE) this.aegisRelease(p)
+        } else p.chargeAuto = 0
+      }
+    }
+    p.chargeHeld = pressed
+    if (p.nBurstLeft > 0) {
+      p.nBurstT -= dt
+      while (p.nBurstT <= 0 && p.nBurstLeft > 0) {
+        p.nBurstLeft--
+        p.nBurstT += 0.03
+        this.aegisFireNBurst(p)
+      }
+    }
+  }
+  aegisNormalDps(p) {
+    const tier = Math.min(3, Math.floor(p.level / 2)),
+      base = 2 + tier,
+      lvl = 1 + p.level * 0.1,
+      mode = p.weapon || 0
+    if (mode === 1) return (base * 1.2 * lvl) / (0.16 * 0.69 * 1.08)
+    if (mode === 2) return (base * 0.455 * lvl * (p.skin?.laserRate?.[tier] || 1)) / 0.08
+    if (mode === 3) return (base * 2.12 * lvl) / (0.16 * 1.67 * 1.08)
+    return (base * lvl) / (0.16 * 1.08)
+  }
+  aegisAutoCharge(p) {
+    const power = aegisPower(p)
+    const baseT = power <= 1 ? 0.35 : power === 2 ? 0.8 : 1.3
+    const sec = Math.max(0.36, baseT * (aegisChargeSeconds(p) / AEGIS_CHARGE_MAX))
+    p.charge = Math.min(1, sec / aegisChargeSeconds(p))
+    this.aegisRelease(p, true)
+  }
+  aegisFireNBurst(p) {
+    const count = Math.max(2, p.nBurstCount || 4),
+      dmg = (p.nBurstDamage || 0) / count,
+      lock = targets(this, p)
+    for (let n = 0; n < count; n++)
+      this.shots.push(
+        this.uidFor({
+          x: p.x + (n - (count - 1) / 2) * 0.32,
+          y: p.y,
+          z: p.z + 1,
+          vx: 0,
+          vy: 0,
+          vz: 115,
+          weapon: 0,
+          kind: p.type,
+          owner: p.slot,
+          charged: true,
+          target: lock.length ? lock[n % lock.length] : null,
+          damage: dmg,
+          r: 0.3,
+        }),
+      )
+  }
+  aegisRelease(p, auto = false) {
+    const prof =
+      AEGIS_CHARGE_PROFILES[['normal', 'spread', 'laser', 'missile'][p.weapon || 0]] ||
+      AEGIS_CHARGE_PROFILES.normal
+    const power = aegisPower(p)
+    const seconds = Math.max(0.35, p.charge * aegisChargeSeconds(p))
+    const total =
+      this.aegisNormalDps(p) *
+      seconds *
+      1.35 *
+      AEGIS_CHARGE_BASE_DAMAGE *
+      (p.skin?.chargeDamageMult || 1) *
+      (p.odT > 0 ? 1.2 : 1)
+    const lock = targets(this, p)
+    if (prof.kind === 'fan') {
+      const count = (3 + power * 2) * 2,
+        per = total / count
+      for (let i = 0; i < count; i++) {
+        const a = (i - (count - 1) / 2) * 0.0475
+        this.shots.push(
+          this.uidFor({
+            x: p.x,
+            y: p.y,
+            z: p.z + 1,
+            vx: Math.sin(a) * 90,
+            vy: 0,
+            vz: Math.cos(a) * 90,
+            weapon: 1,
+            kind: p.type,
+            owner: p.slot,
+            charged: true,
+            target: lock.length ? lock[i % lock.length] : null,
+            damage: per,
+            r: 0.36,
+          }),
+        )
+      }
+    } else if (prof.kind === 'beam') {
+      const half = 1.4 + (power - 1) * 0.25
+      for (const a of [...this.actors]) {
+        if (a.hp <= 0 || a.z <= p.z - 1) continue
+        if (Math.abs(a.x - p.x) > half + a.r * 0.3) continue
+        this.hit(a, total, {
+          x: a.x,
+          y: a.y,
+          z: a.z,
+          kind: p.type,
+          owner: p.slot,
+          charged: true,
+          weapon: 2,
+        })
+      }
+    } else if (prof.kind === 'swarm') {
+      const per = total / 10
+      for (let m = 0; m < 10; m++)
+        this.shots.push(
+          this.uidFor({
+            x: -5.5 + 11 * (m / 9),
+            y: p.y,
+            z: p.z + 1,
+            vx: 0,
+            vy: 0,
+            vz: 62,
+            weapon: 3,
+            kind: p.type,
+            owner: p.slot,
+            charged: true,
+            target: lock.length ? lock[m % lock.length] : null,
+            damage: per,
+            r: 0.54,
+          }),
+        )
+    } else {
+      const baseN = [2, 3, 4, 5][power - 1] || 2
+      p.nBurstLeft = 3
+      p.nBurstT = 0
+      p.nBurstDamage = total / 3
+      p.nBurstCount = baseN * 2
+    }
+    p.charging = false
+    p.charge = 0
+    p.chargeAuto = 0
+    p.aegisCool = auto ? 0 : AEGIS_CHARGE_COOLDOWN
+    this.event('lance', p)
+  }
+  phantomClones(p, n) {
+    const cap = cloneCap(p)
+    const side = p.clones.some((c) => !c.od) ? -1 : 1
+    for (let i = 0; i < n; i++) {
+      const regular = p.clones.filter((c) => !c.od).length
+      if (regular >= cap) break
+      const off = n === 1 ? 1.2 * side : i === 0 ? -0.7 : 0.7,
+        hp = p.cloneHp
+      const c = this.uidFor({
+        od: false,
+        x: clamp(p.x + off, -7.4, 7.4),
+        y: p.y - 0.45,
+        z: p.z + 0.4,
+        hp,
+        maxHp: hp,
+        invuln: 0,
+        weapon: p.weapon,
+        power: p.level,
+        damageMult: CLONE_DAMAGE,
+        fire: 0.12 + rand(0, 0.06),
+        age: 0,
+        life: CLONE_LIFE,
+        slot: regular,
+        spawn: 0.24,
+        targetId: 0,
+        retarget: 0,
+        beam: null,
+        beamT: 0,
+        code: p.code,
+        owner: p.slot,
+      })
+      p.clones.push(c)
+      this.event('clone', c)
+    }
+  }
+  findCloneTarget(p, c) {
+    let best = null,
+      bd = Infinity
+    for (const a of this.actors) {
+      if (!a || a.hp <= 0 || (a.fractal && a.guard) || (a.big && a.z > 60)) continue
+      const dz = a.z - c.z
+      if (dz < -2) continue
+      const d = Math.hypot(a.x - c.x, a.y - c.y, dz)
+      if (d < bd) {
+        bd = d
+        best = a
+      }
+    }
+    return best
+  }
+  fireClone(p, c) {
+    const power = c.power || 1,
+      tier = Math.min(3, Math.floor(power / 2)),
+      base = 2 + tier,
+      mode = c.weapon || 0,
+      target = this.findCloneTarget(p, c),
+      mult = 1 + power * 0.1
+    if (mode === 2) {
+      if (!target) return
+      const dmg = base * 0.455 * (c.damageMult || CLONE_DAMAGE) * mult
+      this.hit(target, dmg * (target.big ? 0.7 : 1), {
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        kind: p.type,
+        owner: p.slot,
+        charged: false,
+        weapon: 2,
+        clone: c.id,
+      })
+      c.beam = { tx: target.x, ty: target.y, tz: target.z }
+      c.beamT = 0.14
+      return
+    }
+    const n = Math.max(1, mode === 1 ? base + 4 : mode === 3 ? Math.ceil(base / 2) : base),
+      shape = [1, 1.2, 0.91, 2.12][mode] || 1,
+      total = base * shape * mult * (c.damageMult || CLONE_DAMAGE),
+      per = total / n
+    for (let j = 0; j < n; j++) {
+      const off = j - (n - 1) / 2
+      this.shots.push(
+        this.uidFor({
+          x: c.x + off * (mode === 3 ? 0.36 : 0.32),
+          y: c.y,
+          z: c.z + 1,
+          vx: mode === 1 ? off * 4.5 : mode === 3 ? off * 4 : 0,
+          vy: mode === 3 ? Math.cos(j * 2.44) * 3 : 0,
+          vz: [91, 83, 144, 62][mode],
+          weapon: mode,
+          kind: p.type,
+          owner: p.slot,
+          charged: false,
+          target,
+          damage: per,
+          r: mode === 3 ? 0.54 : mode === 1 ? 0.36 : 0.24,
+          clone: c.id,
+        }),
+      )
+    }
+  }
+  updateClones(p, dt) {
+    if (p.odT > 0 && !p.odSpawned) {
+      p.odSpawned = true
+      for (let i = 0; i < OD_CLONES; i++) {
+        const c = this.uidFor({
+          od: true,
+          x: -6.4 + i * 3.2,
+          y: clamp(p.y, -3.2, 3.2),
+          z: p.z,
+          hp: 999999,
+          maxHp: 999999,
+          invuln: 0,
+          weapon: Math.floor(rand(0, 4)),
+          power: p.level,
+          damageMult: CLONE_DAMAGE,
+          fire: 0.1 + i * 0.045,
+          age: 0,
+          life: 1e9,
+          slot: i,
+          spawn: 0.3,
+          targetId: 0,
+          retarget: 0,
+          beam: null,
+          beamT: 0,
+          code: p.code,
+          owner: p.slot,
+        })
+        p.clones.push(c)
+      }
+      this.event('odClones', p)
+    } else if (p.odT <= 0 && p.odSpawned) {
+      p.odSpawned = false
+      p.clones = p.clones.filter((c) => !c.od)
+      this.event('odClonesEnd', p)
+    }
+    // A clone shot can kill the boss and run the exit cleanup, which replaces
+    // p.clones while this loop is running. Keep the launched array local.
+    const clones = p.clones
+    for (let i = clones.length - 1; i >= 0; i--) {
+      // Exit/death cleanup may have already replaced the roster pointer.
+      if (p.clones !== clones) break
+      const c = clones[i]
+      if (!c) continue
+      c.age += dt
+      if (c.invuln > 0) c.invuln = Math.max(0, c.invuln - dt)
+      if (c.spawn > 0) c.spawn = Math.max(0, c.spawn - dt)
+      if (c.beamT > 0) {
+        c.beamT -= dt
+        if (c.beamT <= 0) c.beam = null
+      }
+      if (!c.od && (c.hp <= 0 || c.age > c.life)) {
+        clones.splice(i, 1)
+        this.event('cloneDown', c)
+        continue
+      }
+      if (!c.od) {
+        c.retarget -= dt
+        let target = c.targetId
+          ? this.actors.find((a) => a.id === c.targetId && a.hp > 0)
+          : null
+        if (!target || c.retarget <= 0) {
+          target = this.findCloneTarget(p, c)
+          c.targetId = target?.id || 0
+          c.retarget = 0.45
+        }
+        const tx = target ? clamp(target.x, -7.2, 7.2) : clamp(p.x + (c.slot % 2 ? 1.2 : -1.2), -7.2, 7.2),
+          ty = clamp(p.y - 0.45 - c.slot * 0.28, -3.4, 3.4),
+          tz = Math.max(-0.5, p.z + 0.4)
+        const dx = tx - c.x,
+          dy = ty - c.y,
+          dz = tz - c.z
+        c.x += Math.sign(dx) * Math.min(Math.abs(dx), 4.2 * dt)
+        c.y += Math.sign(dy) * Math.min(Math.abs(dy), 2.4 * dt)
+        c.z += Math.sign(dz) * Math.min(Math.abs(dz), 2.4 * dt)
+      }
+      c.fire -= dt
+      if (c.fire <= 0 && c.spawn <= 0) {
+        c.fire = CLONE_FIRE[c.weapon] || CLONE_FIRE[0]
+        this.fireClone(p, c)
+      }
+    }
+  }
+  firePort(p, j, wings, main, mode, unit, lock) {
+    const target = lock.length ? lock[j % lock.length] : undefined
+    let origin, off
+    if (j < wings) {
+      origin = wingOffset(j)
+      off = (j - (wings - 1) * 0.5) * 0.45
+    } else {
+      const k = j - wings
+      off = (k - (main - 1) * 0.5) * 0.45
+      origin = off
+    }
+    this.shots.push(
+      this.uidFor({
+        x: p.x + origin,
+        y: p.y,
+        z: p.z + 1,
+        vx: mode === 1 ? off * 10.2 : mode === 3 ? off * 11 : off * 0.7,
+        vy: mode === 3 ? Math.cos(j * 2.44) * 6 : 0,
+        vz: [91, 83, 144, 62][mode],
+        weapon: mode,
+        delay: mode === 1 ? 0.22 : mode === 3 ? 0.27 : 0,
+        kind: p.type,
+        owner: p.slot,
+        charged: !!(p.riposte || p.odT > 0),
+        target,
+        damage: unit,
+        r: mode === 3 ? 0.54 : mode === 1 ? 0.36 : 0.24,
+      }),
+    )
+  }
+  // VECTOR OD volleys keep the normal wing shots and replace the main guns
+  // with the old 2D special shapes. The main-gun damage budget is preserved
+  // and gets the shared x1.2 OD factor, so the visible shape changes without
+  // silently multiplying the whole volley's damage.
+  vectorOdPattern(p, mode, base, total, main, unit, lock) {
+    const pick = (j) => (lock.length ? lock[j % lock.length] : null)
+    const budget = main * unit
+    const push = (x, y, props) =>
+      this.shots.push(
+        this.uidFor({
+          x,
+          y,
+          z: p.z + 1,
+          kind: p.type,
+          owner: p.slot,
+          charged: true,
+          r: mode === 3 ? 0.54 : mode === 1 ? 0.36 : 0.24,
+          ...props,
+        }),
+      )
+    if (mode === 0) {
+      const sum = 15 + 3,
+        per = budget / sum
+      for (let row = 0; row < 3; row++)
+        for (let i = -2; i <= 2; i++)
+          push(p.x + i * 0.45, p.y - row * 0.28, {
+            vx: 0,
+            vy: 0,
+            vz: 96,
+            weapon: 0,
+            damage: per,
+            target: pick(row * 5 + i + 2),
+          })
+      push(p.x - 1.1, p.y - 0.1, {
+        vx: -10,
+        vy: 0,
+        vz: 90,
+        weapon: 0,
+        damage: per * 1.5,
+        target: pick(0),
+      })
+      push(p.x + 1.1, p.y - 0.1, {
+        vx: 10,
+        vy: 0,
+        vz: 90,
+        weapon: 0,
+        damage: per * 1.5,
+        target: pick(1),
+      })
+    } else if (mode === 1) {
+      const n = 18,
+        per = budget / n
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * tau + this.timer * 0.6
+        push(p.x, p.y, {
+          vx: Math.cos(a) * 16,
+          vy: Math.sin(a) * 11,
+          vz: 86,
+          weapon: 1,
+          damage: per,
+          target: pick(i),
+        })
+      }
+    } else if (mode === 3) {
+      const dirs = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ],
+        per = budget / 12
+      for (let g = 0; g < 4; g++)
+        for (let j = -1; j <= 1; j++) {
+          const d = dirs[g]
+          push(p.x + (d[0] !== 0 ? j * 0.36 : j * 0.2), p.y + (d[1] !== 0 ? j * 0.2 : j * 0.36), {
+            vx: d[0] * 10,
+            vy: d[1] * 10,
+            vz: 62,
+            weapon: 3,
+            damage: per,
+            target: pick(g * 3 + j + 1),
+            delay: 0.08,
+          })
+        }
+    }
+  }
+  laserOdChain(p, primaries, tick) {
+    if (p.type !== 0 || p.odT <= 0) return
+    const seen = new Set(primaries.map((o) => o.actor.id)),
+      links = [],
+      first = []
+    const pick = (src) =>
+      this.actors
+        .filter(
+          (a) =>
+            a.hp > 0 &&
+            !a.big &&
+            !(a.fractal && a.guard) &&
+            !seen.has(a.id) &&
+            Math.hypot(a.x - src.x, a.y - src.y) < 6 &&
+            Math.abs(a.z - src.z) < 10,
+        )
+        .sort(
+          (l, r) =>
+            Math.hypot(l.x - src.x, l.y - src.y) - Math.hypot(r.x - src.x, r.y - src.y),
+        )
+    for (const { actor: src } of primaries.slice(0, 4))
+      for (const a of pick(src).slice(0, 3)) {
+        seen.add(a.id)
+        first.push({ actor: a, from: src })
+        this.hit(a, tick * 0.5, {
+          x: a.x,
+          y: a.y,
+          z: a.z,
+          kind: p.type,
+          owner: p.slot,
+          charged: true,
+          weapon: 2,
+        })
+        links.push({ x1: src.x, y1: src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z })
+      }
+    for (const { actor: src } of first.slice(0, 8))
+      for (const a of pick(src).slice(0, 2)) {
+        seen.add(a.id)
+        this.hit(a, tick * 0.25, {
+          x: a.x,
+          y: a.y,
+          z: a.z,
+          kind: p.type,
+          owner: p.slot,
+          charged: true,
+          weapon: 2,
+        })
+        links.push({ x1: src.x, y1: src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z })
+      }
+    p.odLinks = links
+  }
   updatePilot(p, i, dt) {
     // Beams are rebuilt every update; dropping this here also stops them on death/phase changes.
     p.beam = null
+    p.odLinks = null
     if (p.hp <= 0) return
     for (let k of [
       'roll',
       'cool',
       'grace',
-      'cast',
       'fire',
       'rapid',
       'regen',
@@ -699,8 +1457,16 @@ export class Flight {
       'reheat',
       'riposte',
       'perfect',
+      'cloak',
+      'postOd',
     ])
       p[k] = Math.max(0, p[k] - dt)
+    const wasOd = p.odT > 0
+    p.odT = Math.max(0, p.odT - dt)
+    if (wasOd && p.odT === 0) {
+      if (p.type === 1 && p.skin.postOdBuff) p.postOd = 2
+      this.event('odEnd', p)
+    }
     if (i.dash && !p.reheat && !p.dash) {
       p.dash = 1.8
       p.reheat = 4.5
@@ -730,7 +1496,7 @@ export class Flight {
         p.riposte = 2.1
         p.perfect = 0.52
         p.reheat = 0
-        p.energy = Math.min(100, p.energy + 22)
+        this.gainOd(p, 22)
         this.score += 450
         this.evades++
         this.focus = Math.min(100, this.focus + 30)
@@ -743,35 +1509,17 @@ export class Flight {
     const speed = dt * (p.roll > 0 ? 1.68 : 1)
     p.x = clamp(p.x + p.vx * speed, -7.6, 7.6)
     p.y = clamp(p.y + p.vy * speed, -3.7, 3.7)
-    if (p.type === 1 && p.regen <= 0 && p.barrier < Math.round(3 * p.skin.shieldMult)) {
-      p.barrier++
-      p.regen = 3.8
-    }
-    p.energy = Math.min(100, p.energy + dt * 5.8 * p.drive)
-    if (i.skill && p.energy >= 100) {
-      p.energy = 0
-      p.cast = [1, 3.4, 4][p.type]
-      p.grace = p.cast
-      this.event('skill', p)
-      if (p.type !== 2) {
-        this.shots = this.shots.filter((o) => !o.hostile)
-        for (let a of [...this.actors])
-          this.hit(a, (p.type === 0 ? 55 : 27) * (a.echo === undefined ? 1 : 0.24))
-      }
-    }
+    // D3-D5: the old skill key is now a bomb / Force / phase press.
+    if (i.bomb && !p.bombHeld) this.useBomb(p)
+    p.bombHeld = !!i.bomb
+    if (p.type === 1) this.updateAegis(p, i, dt)
+    if (p.type === 2) this.updateClones(p, dt)
     if (this.phase !== 'run') return
-    if (p.type === 1) {
-      p.charge = clamp(p.charge + dt / (2.2 * p.skin.chargeTimeMult), 0, 1)
-      if (p.charge >= 1 && (!i.charge || !p.held)) {
-        p.charge = 0
-        this.event('lance', p)
-        for (let a of [...this.actors])
-          if (Math.abs(p.x - a.x) < a.r + 1.25 && Math.abs(p.y - a.y) < a.r + 1.25)
-            this.hit(a, 16 * p.skin.chargeDamageMult)
-      }
-      p.held = !!i.charge
+    // Legacy AEGIS held normal fire while charging and during OD auto-cannon.
+    if (p.type === 1 && (p.charging || p.odT > 0)) {
+      p.laserTick = 0
+      return
     }
-    if (this.phase !== 'run') return
     if ((p.weapon || 0) === 2) {
       this.laserFire(p, dt)
       return
@@ -779,9 +1527,9 @@ export class Flight {
     p.laserTick = 0
     if (p.fire > 0) return
     const tier = Math.min(3, Math.floor(p.level / 2)),
-      extra = p.type === 0 ? p.variant : p.type === 2 && p.cast > 0 ? [2, 1, 4][p.variant] : 0
-    const mode = p.weapon || 0,
+      extra = p.type === 0 ? p.variant : 0,
       base = 2 + tier + extra,
+      mode = p.weapon || 0,
       n = mode === 1 ? base + 4 : mode === 2 ? Math.min(base, 3) : mode === 3 ? Math.ceil(base / 2) : base,
       wings = wingCount(p),
       total = Math.max(n, wings + 1),
@@ -793,49 +1541,23 @@ export class Flight {
       p.lockDelay = 0.45
     }
     p.lockId = lock[0]?.id || 0
-    for (let j = 0; j < total; j++) {
-      let target = lock[j % lock.length],
-        origin,
-        off
-      if (j < wings) {
-        // Every visible wingman gets a real firing port in every weapon mode.
-        origin = wingOffset(j)
-        off = (j - (wings - 1) * 0.5) * 0.45
-      } else {
-        // Main guns spread symmetrically around the hull centreline.
-        const k = j - wings
-        off = (k - (main - 1) * 0.5) * 0.45
-        origin = off
-      }
-      this.shots.push(
-        this.uidFor({
-          x: p.x + origin,
-          y: p.y,
-          z: p.z + 1,
-          vx: mode === 1 ? off * 10.2 : mode === 3 ? off * 11 : off * 0.7,
-          vy: mode === 3 ? Math.cos(j * 2.44) * 6 : 0,
-          vz: [91, 83, 144, 62][mode],
-          weapon: mode,
-          delay: mode === 1 ? 0.22 : mode === 3 ? 0.27 : 0,
-          kind: p.type,
-          owner: p.slot,
-          charged: !!(p.riposte || this.surge),
-          target,
-          damage:
-            [base / total, (base / total) * 1.2, (base / total) * 0.91, (base / total) * 2.12][mode] *
-            (p.riposte ? 1.45 : p.dash > 0.86 ? 1.23 : 1) *
-            (1 + p.level * 0.1) *
-            (p.over || 1) *
-            (p.type === 0 ? [1, 0.87, 0.76][p.variant] : 1) *
-            (p.type === 2 && p.cast ? 1 + p.skin.cloakBuff * 0.7 : 1) *
-            (p.type === 0 && p.cast ? 2 : 1),
-          r: mode === 3 ? 0.54 : mode === 1 ? 0.36 : 0.24,
-        }),
-      )
+    const unit =
+      (base / total) *
+      [1, 1.2, 0.91, 2.12][mode] *
+      (p.riposte ? 1.45 : p.dash > 0.86 ? 1.23 : 1) *
+      (1 + p.level * 0.1) *
+      (p.over || 1) *
+      (p.type === 0 ? [1, 0.87, 0.76][p.variant] : 1) *
+      pilotDamage(p)
+    if (p.type === 0 && p.odT > 0) {
+      for (let j = 0; j < wings; j++) this.firePort(p, j, wings, main, mode, unit, lock)
+      this.vectorOdPattern(p, mode, base, total, main, unit, lock)
+    } else {
+      for (let j = 0; j < total; j++) this.firePort(p, j, wings, main, mode, unit, lock)
     }
     p.fire =
       [1, 1, 0.69, 1.67][mode] *
-      (this.surge ? 0.082 : p.rapid || p.riposte ? 0.096 : 0.16) *
+      (p.odT > 0 ? OD_FIRE : p.rapid || p.riposte ? 0.096 : 0.16) *
       [1, 1.08, 1][p.type]
     this.event('shot', p)
   }
@@ -844,7 +1566,7 @@ export class Flight {
   // single ship so wings do not multiply the old 0.91 projectile budget.
   laserFire(p, dt) {
     const tier = Math.min(3, Math.floor(p.level / 2)),
-      extra = p.type === 0 ? p.variant : p.type === 2 && p.cast > 0 ? [2, 1, 4][p.variant] : 0,
+      extra = p.type === 0 ? p.variant : 0,
       base = 2 + tier + extra,
       wings = wingCount(p),
       total = wings + 1,
@@ -882,21 +1604,24 @@ export class Flight {
       (1 + p.level * 0.1) *
       (p.over || 1) *
       (p.type === 0 ? [1, 0.87, 0.76][p.variant] : 1) *
-      (p.type === 2 && p.cast ? 1 + p.skin.cloakBuff * 0.7 : 1) *
-      (p.type === 0 && p.cast ? 2 : 1)
+      pilotDamage(p)
+    const tick = damage / total,
+      primaries = []
     for (let j = 0; j < total; j++) {
       const target = lock.length ? lock[j % lock.length] : null
       if (!target) continue
-      this.hit(target, (damage / total) * (target.big ? 0.7 : 1), {
+      this.hit(target, tick * (target.big ? 0.7 : 1), {
         x: target.x,
         y: target.y,
         z: target.z,
         kind: p.type,
         owner: p.slot,
-        charged: !!(p.riposte || this.surge),
+        charged: !!(p.riposte || p.odT > 0),
         weapon: 2,
       })
+      primaries.push({ actor: target, damage: tick })
     }
+    this.laserOdChain(p, primaries, tick)
     if (lock.length) this.event('shot', p)
   }
   step(dt, inputs = []) {
@@ -949,7 +1674,6 @@ export class Flight {
       this.event('slow')
     }
     const real = dt
-    this.surge = Math.max(0, this.surge - real)
     if (this.freeze > 0) {
       this.freeze = Math.max(0, this.freeze - real)
       dt *= 0.2
@@ -967,8 +1691,8 @@ export class Flight {
     if (this.lesson) {
       academy(this, inputs[0], real)
       if (this.phase !== 'run') return
-      for (const k of ['dash', 'roll', 'focus', 'skill'])
-        if (this.lesson.step !== { dash: 3, roll: 2, focus: 4, skill: 5 }[k] || this.lesson.pause > 0)
+      for (const k of ['dash', 'roll', 'focus', 'bomb'])
+        if (this.lesson.step !== { dash: 3, roll: 2, focus: 4, bomb: 5 }[k] || this.lesson.pause > 0)
           if (inputs[0]) inputs[0] = { ...inputs[0], [k]: false }
     }
     environment(this, dt)
@@ -1078,23 +1802,43 @@ export class Flight {
         o.by = y
       }
       if (o.hostile) {
-        if (o.z < 10)
-          for (let p of this.team) {
-            if (p.hp <= 0 || Math.abs(o.z - p.z) >= 0.68) continue
-            let d = dist(p, o)
-            if (d < o.r + 0.35) {
-              this.hurt(p, o.kind ? '重型能量弹' : '来袭弹幕')
-              o.dead = true
-              break
+        if (o.z < 10) {
+          // PHANTOM regular clones intercept bullets before they reach the pilot.
+          let stopped = false
+          for (const p of this.team) {
+            if (p.hp <= 0) continue
+            for (const c of p.clones || []) {
+              if (c.od || c.invuln > 0 || c.hp <= 0) continue
+              if (Math.abs(o.z - c.z) >= 0.7) continue
+              if (dist(c, o) < o.r + 0.45) {
+                c.hp--
+                c.invuln = CLONE_INVULN
+                o.dead = true
+                this.event('cloneHit', c)
+                stopped = true
+                break
+              }
             }
-            if (d < 1.35 && !o.grazed && p.hp > 0) {
-              o.grazed = true
-              p.energy = Math.min(100, p.energy + 6)
-              this.focus = Math.min(100, this.focus + 9)
-              this.score += 35
-              this.event('graze', p)
-            }
+            if (stopped) break
           }
+          if (!stopped)
+            for (let p of this.team) {
+              if (p.hp <= 0 || Math.abs(o.z - p.z) >= 0.68) continue
+              let d = dist(p, o)
+              if (d < o.r + 0.35) {
+                this.hurt(p, o.kind ? '重型能量弹' : '来袭弹幕')
+                o.dead = true
+                break
+              }
+              if (d < 1.35 && !o.grazed && p.hp > 0) {
+                o.grazed = true
+                this.gainOd(p, 6)
+                this.focus = Math.min(100, this.focus + 9)
+                this.score += 35
+                this.event('graze', p)
+              }
+            }
+        }
       } else
         for (let a of this.actors) {
           if (
@@ -1144,11 +1888,30 @@ export class Flight {
             a.z = -9
             const mount = ['', 'spread', 'laser', 'missile'].indexOf(a.kind)
             if (mount > 0) p.weapon = mount
-            if (a.kind === 'power') p.level = Math.min(8, p.level + 1)
+            if (a.kind === 'power') {
+              if (p.level < 8) p.level++
+              else this.gainOd(p, 25)
+            }
             if (a.kind === 'repair') p.hp = Math.min(p.max, p.hp + 2)
-            if (a.kind === 'flux' || a.kind === 'ring') {
+            if (a.kind === 'flux') {
               p.rapid = 6
-              p.energy = Math.min(100, p.energy + 32)
+              this.gainOd(p, 15)
+              if (p.type === 0) {
+                if (p.bombs < bombCap(p)) p.bombs++
+              } else if (p.type === 1) {
+                if (p.bombs < bombCap(p)) p.bombs++
+                p.shield = Math.min(forceShieldMax(p), p.shield + 20)
+              } else if (p.cloneHp < CLONE_HP_MAX) {
+                p.cloneHp++
+                for (const c of p.clones) if (!c.od) {
+                  c.maxHp = p.cloneHp
+                  c.hp = p.cloneHp
+                }
+              } else if (p.bombs < bombCap(p)) p.bombs++
+            }
+            if (a.kind === 'ring') {
+              p.rapid = 6
+              this.gainOd(p, 25)
             }
             break
           }

@@ -16,10 +16,12 @@ export function ai(g, p) {
       if (b.axis) ty = b.y > 0 ? b.y - 2 : b.y + 2
       else tx = b.x > 0 ? b.x - 2 : b.x + 2
     }
+  const wantBomb = p.bombs > 0 && !!a && (!!g.boss || g.actors.length >= 4 || !!hazard)
   return {
     tx,
     ty,
-    skill: p.energy >= 100 && !!a && (!!g.boss || g.actors.length >= 4 || hazard),
+    bomb: wantBomb && g.timer % 2.2 < 0.05,
+    charge: p.type === 1 && !!a && g.timer % 1.3 < 0.05,
     roll: !!hazard,
   }
 }

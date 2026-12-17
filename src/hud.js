@@ -17,13 +17,45 @@ import {
 } from './encounters.js'
 import { project } from './world.js'
 import { introLength } from './ops.js'
-import { targets, realTime, approach, meters, sectors, chapters, titles, bosses, skill } from './sim.js'
+import { targets, realTime, approach, meters, sectors, chapters, titles, bosses, bombNames } from './sim.js'
+import { BOMB_CAP, cloneCap, forceShieldMax } from './arsenal.js'
 const el = document.querySelector('#hud'),
   c = el.getContext('2d'),
   cyan = '#74f4ff',
   amber = '#ffcb77',
   red = '#ff5461',
   white = '#f4faff'
+function resourceLine(p) {
+  if (p.type === 0) return '炸弹 ' + p.bombs + '/' + BOMB_CAP[0]
+  if (p.type === 1) {
+    const state =
+      p.force === 'broken'
+        ? '破裂 ' + Math.max(0, p.forceT).toFixed(1) + 's'
+        : p.force === 'detached'
+          ? 'Force 发射'
+          : p.force === 'returning'
+            ? 'Force 回收'
+            : 'Force'
+    return state + ' ' + Math.ceil(p.shield) + '/' + forceShieldMax(p) + ' · 炸弹 ' + p.bombs + '/' + BOMB_CAP[1]
+  }
+  const clones = p.clones || [],
+    regular = clones.filter((c) => !c.od).length,
+    od = clones.filter((c) => c.od).length
+  return (
+    '相位 ' +
+    p.bombs +
+    '/' +
+    BOMB_CAP[2] +
+    ' · 分身 ' +
+    regular +
+    '/' +
+    cloneCap(p) +
+    (od ? ' +' + od : '') +
+    ' · HP ' +
+    p.cloneHp +
+    (p.cloak > 0 ? ' · 潜行 ' + p.cloak.toFixed(1) : '')
+  )
+}
 let settings = {},
   shielded = false,
   stamps = [],
@@ -513,7 +545,7 @@ export function hud(game, state, dt, t) {
       line(u + 19 * s, v, u + 7 * s, v, c.strokeStyle, 1.6)
       line(u, v - 18 * s, u, v - 7 * s, c.strokeStyle, 1.6)
       line(u - 1, v, u + 1, v, white, 2.4)
-      if (p.riposte) label('OVERDRIVE', px, py - 64 * s, 12, amber)
+      if (p.riposte) label('反击', px, py - 64 * s, 12, amber)
       if (game.team.length > 1) label('P' + (p.slot + 1), px, py - 46 * s, 12, p.slot ? amber : cyan)
       if (p.type === 1) bar(px - 23 * s, py + 33 * s, 46 * s, p.charge, amber, 2)
     }
@@ -542,13 +574,15 @@ export function hud(game, state, dt, t) {
       c.fillStyle = n < p.hp ? (p.hp < 2 ? red : white) : '#ffffff40'
       c.fillRect(l + (n * edge) / p.max, bot - 37 * s, edge / p.max - 3, 6 * s)
     }
-    bar(l, bot - 24 * s, edge, p.energy / 100, cyan)
+    bar(l, bot - 24 * s, edge, p.odT > 0 ? p.odT / 5 : p.od / 100, p.odT > 0 ? amber : cyan)
     label(
-      skill[p.type] + ' ' + Math.floor(p.energy) + '%' + (p.barrier ? '  ◆' + p.barrier : ''),
+      (p.odT > 0 ? 'OVERDRIVE ' + p.odT.toFixed(1) + 's' : 'OD ' + Math.floor(p.od) + '%') +
+        '   ' +
+        resourceLine(p),
       l,
       bot - 7 * s,
-      13,
-      p.energy >= 100 ? amber : white,
+      12,
+      p.odT > 0 ? amber : white,
       'left',
       'Raj',
       edge,
@@ -581,14 +615,15 @@ export function hud(game, state, dt, t) {
         white,
         'right',
       )
-    label(keyName(settings.binds, 'Space') + '   ' + skill[p.type], w - x, h - 25 * s, 16, amber, 'right')
+    label(keyName(settings.binds, 'Space') + '   ' + bombNames[p.type], w - x, h - 25 * s, 16, amber, 'right')
   }
   hits(dt)
-  if (game.surge > 0 && game.phase === 'run') {
+  const over = game.team.find((p) => p.odT > 0)
+  if (over && game.phase === 'run') {
     const X = 26 * s,
       Y = 144 * s
-    label('超频   /   ' + game.surge.toFixed(1) + ' s', X, Y, 17, amber, 'left')
-    bar(X, Y + 13 * s, 137 * s, game.surge / 2.45, amber, 3)
+    label('OVERDRIVE   /   ' + over.odT.toFixed(1) + ' s', X, Y, 17, amber, 'left')
+    bar(X, Y + 13 * s, 137 * s, over.odT / 5, amber, 3)
   }
   if (game.lesson) {
     const l = game.lesson,
@@ -942,7 +977,12 @@ function orbitHUD(g) {
   const left = 26 * s,
     bottom = h - 24 * s
   label(
-    'P1   /   ' + Math.round(o.speed * 4) + ' M/S   ·   ' + (p.barrier ? '◆ ' + p.barrier : 'HULL'),
+    'P1   /   ' +
+      Math.round(o.speed * 4) +
+      ' M/S   ·   ' +
+      (p.type === 1 && p.force !== 'broken'
+        ? 'Force ' + Math.ceil(p.shield) + '/' + forceShieldMax(p) + (p.force !== 'attached' ? ' ' + p.force : '')
+        : 'HULL'),
     left,
     bottom - 48 * s,
     15,
@@ -951,7 +991,7 @@ function orbitHUD(g) {
   )
   bar(left, bottom - 33 * s, 165 * s, p.hp / p.max, cyan, 6)
   label(
-    '脉冲　' + Math.floor(p.energy) + '%　　折时　' + Math.floor(g.focus) + '%',
+    '脉冲　' + Math.floor(o.energy) + '%　　折时　' + Math.floor(g.focus) + '%',
     left,
     bottom - 9 * s,
     13,

@@ -163,17 +163,25 @@ function flight(code = 0, notify = () => {}) {
   assert.equal(a.hp, a.max, 'death stops the beam before the next tick')
 }
 
-// D7: AEGIS charge/lance stays a separate path while the laser is active.
+// D7 + D4: AEGIS laser is continuous when firing, but the legacy charge
+// state holds normal fire until the charged shot is released.
 {
   const events = [],
     g = flight(3, (k) => events.push(k)),
     p = g.team[0]
   p.weapon = 2
-  p.charge = 0.999
   g.updatePilot(p, { charge: false }, 1 / 60)
-  assert.ok(events.includes('lance'))
+  assert.ok(p.beam, 'AEGIS laser fires continuously when not charging')
+  g.updatePilot(p, { charge: true }, 1 / 60)
+  assert.ok(p.charging, 'a C press starts the charge')
+  assert.equal(p.beam, null, 'charging holds normal fire')
+  p.charge = 0.999
+  for (let i = 0; i < 40; i++) g.updatePilot(p, { charge: true }, 1 / 60)
+  assert.ok(events.includes('lance'), 'the full charge auto-releases')
   assert.equal(p.charge, 0)
-  assert.ok(p.beam)
+  assert.equal(p.charging, false)
+  g.updatePilot(p, { charge: false }, 1 / 60)
+  assert.ok(p.beam, 'the continuous laser resumes after the charged shot')
 }
 
 console.log('PASS permanent weapons, continuous laser beam, tick/boss/depth and reset semantics')

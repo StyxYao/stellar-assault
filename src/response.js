@@ -55,7 +55,13 @@ export function debrisField(world) {
       if (k === 'impact' && a.hp <= 0) return
       const hit = k === 'impact',
         burst = k === 'explode' || k === 'crack',
-        light = k === 'perfect' || k === 'break' || k === 'overdrive' || k === 'shieldHit'
+        light =
+          k === 'perfect' ||
+          k === 'break' ||
+          k === 'overdrive' ||
+          k === 'shieldHit' ||
+          k === 'shieldBreak' ||
+          k === 'shieldRestore'
       if (!hit && !burst && !light) return
       const f = scaleAt(a.z),
         x = a.x * f,

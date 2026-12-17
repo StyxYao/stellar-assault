@@ -1093,7 +1093,7 @@ h1 span {
   left: 0;
   translate: 0 -50%;
 }
-#wheel [data-do='skill'] {
+#wheel [data-do='bomb'] {
   top: 50%;
   right: 0;
   translate: 0 -50%;

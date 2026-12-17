@@ -1,5 +1,5 @@
 // Separate axes and action ownership. Extra fingers never release another pointer's control.
-export function thumbMarkup(orbit, charge) {
+export function thumbMarkup(orbit, charge, label = '炸弹') {
   const labels = orbit ? ['加速', '刹停'] : ['前移', '后撤']
   return (
     '<div class="thumbs">' +
@@ -10,10 +10,10 @@ export function thumbMarkup(orbit, charge) {
       .join('') +
     '</div>' +
     '<div id="wheel">' +
-    '<div id="flick" aria-label="滑向技能后松手"><i></i></div>' +
-    ['dash', 'skill', 'roll', 'focus']
+    '<div id="flick" aria-label="滑向' + label + '后松手"><i></i></div>' +
+    ['dash', 'bomb', 'roll', 'focus']
       .map(
-        (name, i) => '<button data-do="' + name + '">' + ['突进', '技能', '翻滚', '折时'][i] + '</button>',
+        (name, i) => '<button data-do="' + name + '">' + ['突进', label, '翻滚', '折时'][i] + '</button>',
       )
       .join('') +
     '</div></div>'
@@ -63,7 +63,7 @@ export function thumbMove(e, touch) {
   d.el.style.setProperty('--dy', b * z * d.r + 'px')
   if (d.el.id === 'stick') touch[0] = { x: a * k, y: -b * k }
   else {
-    const key = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'skill' : 'focus') : y > 0 ? 'roll' : 'dash'
+    const key = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'bomb' : 'focus') : y > 0 ? 'roll' : 'dash'
     d.selected?.classList.remove('engaged')
     d.selected =
       dist > Math.max(14, d.r * 1.15) ? d.el.parentNode.querySelector('[data-do=' + key + ']') : null

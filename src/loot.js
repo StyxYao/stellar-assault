@@ -3,9 +3,9 @@ import { Kit } from './models.js'
 const items = {
   repair: ['修复', 0x47ff9a],
   power: ['强化', 0x42eaff],
-  flux: ['超频', 0xffdb30],
+  flux: ['充能', 0xffdb30],
   spread: ['散射', 0xff932e],
-  laser: ['贯穿', 0x74fff4],
+  laser: ['光束', 0x74fff4],
   missile: ['追踪', 0xe790ff],
   pod: ['救援', 0x9dffbc],
   ring: ['星门', 0xffbd57],
