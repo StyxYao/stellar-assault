@@ -6,6 +6,31 @@ const clamp = (x) => Math.max(0, Math.min(1, x)),
   smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x)),
   tau = 2 * Math.PI
 const inks = [0xff514d, 0xe78cff, 0xff9240, 0xffdb72, 0x7effff]
+// The rift's 3D collapse point and the background singularity share this anchor.
+export function riftFocus(g) {
+  const b = g.boss
+  if (!b) return null
+  const f = 1 + 0.023 * b.z
+  if (g.phase === 'rift') {
+    const u = smooth((g.warp - 1) / 2.1)
+    return { x: (1 - u) * b.x * f, y: (1 - u) * b.y * f, z: -b.z }
+  }
+  return { x: b.x * f, y: b.y * f, z: -b.z }
+}
+function screenPoint(camera, p) {
+  if (!p) return null
+  const v = new T.Vector3(p.x, p.y, p.z)
+  if (v.clone().applyMatrix4(camera.matrixWorldInverse).z > -0.02) return null
+  v.project(camera)
+  return Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x, y: v.y } : null
+}
+// The point the 3D flight corridor converges on: camera-space direction of world -Z.
+function vanishingPoint(camera) {
+  const v = new T.Vector3(0, 0, -1).applyQuaternion(camera.quaternion.clone().invert())
+  if (v.z > -0.001) return null
+  const t = Math.tan((camera.fov * Math.PI) / 360)
+  return { x: v.x / -v.z / (t * camera.aspect), y: v.y / -v.z / t }
+}
 // A folded log-polar chart with six moving layers and spectral caustics.
 // All animation uses simulation time so the collapse holds still on pause.
 export function horizon() {
@@ -18,6 +43,7 @@ export function horizon() {
     pull: { value: 0 },
     fade: { value: 0 },
     aspect: { value: 1 },
+    center: { value: new T.Vector2(0, 0) },
     hot: { value: 0 },
     low: { value: false },
   }
@@ -31,12 +57,12 @@ export function horizon() {
       vertexShader: 'varying vec2 uv0;void main(){uv0=position.xy;gl_Position=vec4(position.xy,1.,1.);}',
       fragmentShader: `
   uniform float clock,pull,fade,aspect,hot;
+  uniform vec2 center;
   uniform bool low;uniform sampler2D cosmos;
   varying vec2 uv0;
   mat2 R(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}
   void main(){
-   vec2 p=uv0*vec2(aspect,1.);
-   p.y-=.19*(1.-pull);p.x-=.20*(1.-pull);
+   vec2 p=(uv0-center)*vec2(aspect,1.);
    float r=max(.0001,length(p)),a=atan(p.y,p.x),t=clock*.23;
    float z=log(r)-t*.43;
    float f1=abs(mod(a+sin(t*.55)*.13+.065*log(r),1.047198)-.523599);
@@ -77,9 +103,15 @@ export function horizon() {
     mesh: m,
     tick(g, cam, q) {
       m.visible = !!g && (g.phase === 'rift' || g.beyond)
-      if (!m.visible) return
+      let focus = null
+      if (g) {
+        if (m.visible) focus = screenPoint(cam, riftFocus(g))
+        else if (g.stage === 4 && !g.entry) focus = vanishingPoint(cam)
+      }
+      if (!m.visible) return focus
       u.low.value = !q
       u.aspect.value = cam.aspect
+      u.center.value.set(focus?.x ?? 0, focus?.y ?? 0)
       const w = g.warp
       u.fade.value = g.merging ? 1 : smooth((w - 0.7) / 1.48)
       u.clock.value =
@@ -87,6 +119,7 @@ export function horizon() {
         (w + 6 * smooth((w - 1.1) / 4.3) + (g.beyond ? g.timer - g.anchorTime : 0))
       u.pull.value = smooth((w - 0.72) / 1.74) * (1 - smooth((w - 6.9) / 3.1))
       u.hot.value = g.boss?.rage && g.beyond ? 1 : 0
+      return focus
     },
   }
 }
@@ -131,8 +164,9 @@ export function riftShot(g, camera, entity, old, body, flare, settings) {
       new T.Quaternion().setFromEuler(new T.Euler(-0.286, 0.187, 0, 'YXZ')),
       smooth((t - 8.7) / 1.3),
     )
-  const hole = entity('collapse', () => flare(0x97bfff, 1))
-  hole.position.set((1 - u) * b.x * f, (1 - u) * b.y * f, -b.z)
+  const hole = entity('collapse', () => flare(0x97bfff, 1)),
+    anchor = riftFocus(g)
+  hole.position.set(anchor.x, anchor.y, anchor.z)
   hole.scale.setScalar(0.01 + 65 * smooth(t / 2.05) * (1 - smooth((t - 2.06) / 1.25)))
   if (g.merging && t > 0.34 && t < 8.38) {
     const m = entity('stream', () => (copies ??= procession(old)))

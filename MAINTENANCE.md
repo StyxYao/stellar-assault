@@ -88,3 +88,17 @@
 - 怎么验的：文档内容与仓库 docs/MECHANICS_DIFF_2D_3D.md 一致；仅文档/日志，未改玩法；未运行游戏测试
 - 产物：Codex 工作区 docs/STELLAR_ASSAULT_2D_3D_MECHANICS.md、GitHub docs/MECHANICS_DIFF_2D_3D.md
 - 交接：Codex 先看文档第 10–13 节的优先级与 D1–D12 决策表，等用户决定保留/去掉
+
+### 2026-12-16 14:20 ｜ dsh ｜ 计划：恢复 D1–D7 + 视觉修复 + 小Boss场景表演
+- 改了什么：尚未改玩法；计划分四阶段：1) VECTOR 僚机/枪口缺陷、第五关黑洞对齐、第一关能量轨道；2) D6 永久武器 + D7 持续光束；3) D2–D5 旧 OD/炸弹/Force/clone；4) D1 小 Boss + 前后地图/场景表演
+- 为什么：用户明确决定 D1–D5 恢复、D6 永久、D7 持续光束、D8–D9 保留现状，并报告了 VECTOR 4 号僚机/枪口、第五关黑洞和第一关轨道视觉问题
+- 怎么验的：先由只读分析代理核对旧 2D/新 3D 源码；后续每阶段执行 npm run build、npm test 与对应 qa 套件，并由独立审计代理复核
+- 产物：待提交；不改 classic 旧版源码
+- 交接：实现顺序和风险见 docs/MECHANICS_DIFF_2D_3D.md 与代理分析；每个阶段完成后追加结果
+
+### 2026-12-17 15:43 ｜ dsh ｜ 视觉/缺陷修复：僚机发射口、第五关黑洞、第一关能量轨道
+- 改了什么：src/sim.js 抽出 wingCount/wingOffset 单一公式并重写开火分配（所有可见僚机每种武器模式都有炮口、主机炮口按自身中线对称、总伤害预算不变）；src/world.js 复用同一公式，并处理第五关天空黑洞对齐与第一关半透明能量轨道（仅 sector 0）；src/liminal.js 统一 rift/beyond 背景奇点与 3D hole 的投影锚点；新增 qa/ports.mjs 并加入 npm test
+- 为什么：修复 VECTOR 4 号僚机不发射、主机子弹偏右、Stage5 背景黑洞与前进消失点/rift hole 错位、Stage1 实体 deck 遮挡背景
+- 怎么验的：`npm run build` PASS；`npm test` PASS（含新增 qa/ports.mjs、7 套既有 QA、9 code × 2 模式 + coop）；`git diff --check` CLEAN；qa/alpha4/visual/axis 无对应断言可复用，Chrome 视觉 QA 因本会话沙箱拒绝 Chrome profile socket 未能启动（未改其断言）
+- 产物：本地工作区修改，未 commit、未 push；未改 classic/ 与 docs/MECHANICS_DIFF_2D_3D.md
+- 交接：后续 D1–D7 仍按原计划由另一代理处理；qa/reel 的旧背景重建假定固定 1.09 缩放，若继续使用该旧工具需同步 Stage5 新 transform

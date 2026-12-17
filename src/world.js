@@ -25,7 +25,7 @@ import {
   carrier,
 } from './models.js'
 import { chase, resetRig } from './chase.js'
-import { scaleAt, colours } from './sim.js'
+import { scaleAt, colours, wingCount, wingOffset } from './sim.js'
 const tau = Math.PI * 2,
   R = Math.random,
   world = new T.Scene(),
@@ -346,6 +346,37 @@ const deck = new T.Mesh(
     normalScale: new T.Vector2(0.16, 0.16),
   }),
 )
+const deckSolid = deck.material,
+  // Stage 1's deck is an energy track: translucent so the sky remains readable.
+  deckTrack = new T.MeshStandardMaterial({
+    color: 0x103342,
+    metalness: 0.55,
+    roughness: 0.32,
+    normalMap,
+    normalScale: new T.Vector2(0.12, 0.12),
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+    emissive: 0x0a5570,
+    emissiveIntensity: 0.6,
+  }),
+  railPositions = []
+for (const x of [-18.2, -12.1, 12.1, 18.2])
+  for (let y = -92; y < 92; y += 4) railPositions.push(x, y, 0.05, x, y + 2.2, 0.05)
+for (let y = -88; y < 92; y += 12) railPositions.push(-18.2, y, 0.05, 18.2, y, 0.05)
+const rails = new T.LineSegments(
+  new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(railPositions, 3)),
+  new T.LineBasicMaterial({
+    color: 0x62eaff,
+    transparent: true,
+    opacity: 0.5,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  }),
+)
+rails.renderOrder = 1
+rails.visible = false
+deck.add(rails)
 deck.geometry.attributes.uv.array.forEach((v, i, a) => (a[i] *= i % 2 ? 20 : 5))
 deck.rotation.x = -Math.PI / 2
 deck.position.set(0, -10.2, -72)
@@ -505,8 +536,49 @@ export function impulse(k, o, settings) {
   }
 }
 const sky = document.querySelector('#sky')
+// Normalised position of the painted black hole in art/sky4.png.
+const SKY4_HOLE = [0.5012, 0.4264]
+// Shift/zoom only the Stage-5 backdrop so its painted hole sits on the given
+// NDC point (the corridor vanishing point in flight, or the 3D collapse hole).
+function alignSky4(focus) {
+  const img = skies[4]
+  const iw = img.naturalWidth || 1672,
+    ih = img.naturalHeight || 941,
+    W = w,
+    H = h,
+    cover = Math.max(W / iw, H / ih),
+    dw = iw * cover,
+    dh = ih * cover,
+    hx = (W - dw) / 2 + SKY4_HOLE[0] * dw - W / 2,
+    hy = (H - dh) / 2 + SKY4_HOLE[1] * dh - H / 2,
+    tx = (focus.x * W) / 2,
+    ty = (-focus.y * H) / 2,
+    den = [hx + W / 2, W / 2 - hx, hy + H / 2, H / 2 - hy]
+  if (den.some((d) => d <= 0.001)) return false
+  const scale = Math.max(
+    1.09,
+    (tx + W / 2) / den[0],
+    (W / 2 - tx) / den[1],
+    (ty + H / 2) / den[2],
+    (H / 2 - ty) / den[3],
+  )
+  const dx = tx / scale - hx,
+    dy = ty / scale - hy
+  sky.style.transform =
+    'scale(' +
+    scale.toFixed(4) +
+    ') translate(' +
+    ((dx / W) * 100).toFixed(3) +
+    '%,' +
+    ((dy / H) * 100).toFixed(3) +
+    '%)'
+  return true
+}
 function setStage(stage) {
   sector = stage
+  deck.material = stage === 0 ? deckTrack : deckSolid
+  deck.scale.x = stage === 0 ? 0.66 : 1
+  rails.visible = stage === 0
   if (!bay) sky.src = skies[stage].src
   world.fog.color.set([0x263951, 0x372052, 0x522115, 0x8c775d, 0x241945][stage])
   back.color.set([0x69caff, 0xc464ff, 0xff5826, 0xffd069, 0x468eff][stage])
@@ -599,7 +671,6 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     signatures.draw(game, t, dt, settings)
   }
   plume.tick(dt, innerHeight, menu)
-  beyond.tick(game, camera, q)
   if (w !== innerWidth || h !== innerHeight || quality !== q) {
     w = innerWidth
     h = innerHeight
@@ -629,6 +700,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
   if (game?.orbit) {
     corona ??= makeCorona(world, ship, drone, arch, flare, carrier, rocks.geometry)
     deck.visible = false
+    beyond.mesh.visible = false
     field.visible = play.visible = rocks.visible = stars.visible = lines.visible = floor.visible = false
     world.fog.density = 0.0028
     back.color.set(0xffc480)
@@ -797,18 +869,9 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       }
       shipAt('player' + p.slot + '-' + p.code, 0, game.team.length > 1 ? 0.68 : 0.88)
       if (game.phase === 'rift') continue
-      const count =
-        p.type === 0
-          ? Math.min(4, 2 * Math.floor((p.level + 1) / 3))
-          : p.type === 2 && p.cast
-            ? [2, 1, 4][p.variant]
-            : 0
+      const count = wingCount(p)
       for (let j = 0; j < count; j++)
-        shipAt(
-          'copy' + p.slot + '-' + p.code + '-' + j,
-          (j % 2 ? -1 : 1) * (1.93 + Math.floor(j / 2) * 1.16),
-          p.type === 2 ? 0.38 : 0.26,
-        )
+        shipAt('copy' + p.slot + '-' + p.code + '-' + j, wingOffset(j), p.type === 2 ? 0.38 : 0.26)
       if (
         (p.type === 1 && p.barrier > 0 && !p.cast) ||
         p.roll > 0 ||
@@ -1009,6 +1072,9 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
   })
   debrisFX.draw(dt, camera, menu)
   camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  const focus = beyond.tick(game, camera, q)
+  if (stage === 4 && game && focus) alignSky4(focus)
   const flash = fx.findLast((f) => f.k === 'explode' || f.k === 'skill' || f.k === 'lance')
   if (game?.surge > 0 && game.phase === 'run' && !game.slow) {
     back.color.set(0xff9d28)

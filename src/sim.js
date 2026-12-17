@@ -30,6 +30,18 @@ export const boostNames = ['火控升级', '纳米修复', '超频核心']
 export const colours = [0x42eaff, 0xffbd4e, 0xe486ff]
 export const scaleAt = (z) => 1 + z * 0.023
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+// Single source for wingmen visibility and their world-space attach points.
+// Both the simulation's firing ports and world.js's models use these helpers.
+export function wingCount(p) {
+  return p.type === 0
+    ? Math.min(4, 2 * Math.floor((p.level + 1) / 3))
+    : p.type === 2 && p.cast > 0
+      ? [2, 1, 4][p.variant]
+      : 0
+}
+export function wingOffset(j) {
+  return (j % 2 ? -1 : 1) * (1.93 + Math.floor(j / 2) * 1.16)
+}
 import { introLength, chapter, progress, environment, mission, hunt, finishConvoy } from './ops.js'
 const tau = 2 * Math.PI
 export const meters = 4
@@ -752,9 +764,11 @@ export class Flight {
     const tier = Math.min(3, Math.floor(p.level / 2)),
       extra = p.type === 0 ? p.variant : p.type === 2 && p.cast > 0 ? [2, 1, 4][p.variant] : 0
     const mode = p.weapon || 0,
-      base = 2 + tier + extra
-    const n =
-      mode === 1 ? base + 4 : mode === 2 ? Math.min(base, 3) : mode === 3 ? Math.ceil(base / 2) : base
+      base = 2 + tier + extra,
+      n = mode === 1 ? base + 4 : mode === 2 ? Math.min(base, 3) : mode === 3 ? Math.ceil(base / 2) : base,
+      wings = wingCount(p),
+      total = Math.max(n, wings + 1),
+      main = total - wings
     let lock = targets(this, p)
     p.lockDelay = Math.max(0, (p.lockDelay || 0) - 0.16)
     if (lock[0] && p.lockId !== lock[0].id && !p.lockDelay) {
@@ -762,12 +776,20 @@ export class Flight {
       p.lockDelay = 0.45
     }
     p.lockId = lock[0]?.id || 0
-    for (let j = 0; j < n; j++) {
+    for (let j = 0; j < total; j++) {
       let target = lock[j % lock.length],
-        off = (j - (n - 1) * 0.5) * 0.45
-      const wingCount =
-        p.type === 0 ? Math.min(4, 2 * Math.floor((p.level + 1) / 3)) : p.type === 2 && p.cast ? extra : 0
-      const origin = j < wingCount ? (j % 2 ? -1 : 1) * (1.93 + Math.floor(j / 2) * 1.16) : off
+        origin,
+        off
+      if (j < wings) {
+        // Every visible wingman gets a real firing port in every weapon mode.
+        origin = wingOffset(j)
+        off = (j - (wings - 1) * 0.5) * 0.45
+      } else {
+        // Main guns spread symmetrically around the hull centreline.
+        const k = j - wings
+        off = (k - (main - 1) * 0.5) * 0.45
+        origin = off
+      }
       this.shots.push(
         this.uidFor({
           x: p.x + origin,
@@ -783,7 +805,7 @@ export class Flight {
           charged: !!(p.riposte || this.surge),
           target,
           damage:
-            [1, (base / n) * 1.2, (base / n) * 0.91, (base / n) * 2.12][mode] *
+            [base / total, (base / total) * 1.2, (base / total) * 0.91, (base / total) * 2.12][mode] *
             (p.riposte ? 1.45 : p.dash > 0.86 ? 1.23 : 1) *
             (1 + p.level * 0.1) *
             (p.over || 1) *
