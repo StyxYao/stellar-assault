@@ -212,6 +212,15 @@ export function spectra(world) {
             y = p.y * f,
             z = -p.z
           origin.set(x, y, z)
+          if (p.weapon === 2 && p.beam?.segments) {
+            for (const s of p.beam.segments) {
+              const sf = scaleAt(s.z),
+                ef = scaleAt(s.tz)
+              a.set(s.x * sf, s.y * sf, -s.z)
+              b.set(s.tx * ef, s.ty * ef, -s.tz)
+              line(a, b, 0.62 * sf, p.type + 9, 0, amp * 0.9)
+            }
+          }
           if (p.type === 1) {
             if (p.cast > 0)
               field(p.slot, origin, 2.6 + 0.07 * sin(t * 5), 1, amp * Math.min(1, p.cast * 3), t)

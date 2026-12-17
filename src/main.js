@@ -823,9 +823,9 @@ function event(k, o) {
   if (k === 'pickup' && !o.orbit) {
     say(
       {
-        spread: '扇形散射　18 s',
-        laser: '贯穿光束　18 s',
-        missile: '追踪齐射　18 s',
+        spread: '扇形散射',
+        laser: '持续光束',
+        missile: '追踪齐射',
         pod: '逃生舱已接回',
         power: '火力提升',
         repair: '机体修复',
@@ -977,8 +977,9 @@ function act(id) {
   if (game?.opts.range && state === 'play' && id === 'ammo') {
     const p = game.team[0]
     p.weapon = ((p.weapon || 0) + 1) % 4
-    p.ammo = p.weapon ? 18 : 0
-    say(['标准射击', '扇形散射', '贯穿光束', '追踪齐射'][p.weapon], 1.2)
+    p.beam = null
+    p.laserTick = 0
+    say(['标准射击', '扇形散射', '持续光束', '追踪齐射'][p.weapon], 1.2)
     return
   }
   if (game?.opts.range && state === 'play' && /^switch[0-2]$/.test(id)) {
@@ -1064,7 +1065,7 @@ function act(id) {
       store.difficulty = r.opts.difficulty
       game = new Flight({ ...r.opts, cinema: store.cinema, calm: store.calm }, event)
       Object.assign(game, JSON.parse(JSON.stringify(r.snap)))
-      game.begin(r.stage)
+      game.begin(r.stage, true)
     } else game = new Flight(opts(), event)
     say('', 0)
     return screen('play')

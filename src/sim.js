@@ -152,7 +152,8 @@ export class Flight {
     this.begin(this.opts.stage)
     if (this.opts.orbit) beginOrbit(this)
   }
-  begin(s) {
+  begin(s, keepWeapon = false) {
+    const weapons = keepWeapon ? this.team.map((p) => p.weapon || 0) : null
     this.stage = s
     this.surge = 0
     this.lastBurst = -1
@@ -222,9 +223,11 @@ export class Flight {
         fire: 0,
         rapid: 0,
         weapon: 0,
-        ammo: 0,
+        beam: null,
+        laserTick: 0,
       }),
     )
+    if (weapons) this.team.forEach((p, i) => (p.weapon = weapons[i] || 0))
     if (this.lift) this.drop('flux', 0, 0, 44)
     if (this.opts.range) {
       this.task.disabled = true
@@ -260,6 +263,7 @@ export class Flight {
       this.cause = ''
       this.slow = 0
       this.traces = this.team.map(() => [])
+      for (const p of this.team) Object.assign(p, { weapon: 0, beam: null, laserTick: 0 })
       assemble(this, !!this.anchor.fused)
       return
     }
@@ -297,6 +301,9 @@ export class Flight {
           roll: 0,
           cast: 0,
           depth: 0,
+          weapon: 0,
+          beam: null,
+          laserTick: 0,
         })
       return
     }
@@ -314,7 +321,7 @@ export class Flight {
       } else if (n === 3) p.coil = (p.coil || 0) + 1
       else p.drive += 0.33
     }
-    this.begin(this.stage + 1)
+    this.begin(this.stage + 1, true)
   }
   event(k, obj = {}) {
     this.notify(k, obj)
@@ -508,6 +515,8 @@ export class Flight {
       vy: p.vy,
       grace: 0,
       held: false,
+      beam: null,
+      laserTick: 0,
     })
     this.shots = this.shots.filter((s) => s.hostile)
   }
@@ -536,6 +545,7 @@ export class Flight {
     this.event(shielded ? 'shieldHit' : 'hurt', p)
     if (!this.team.some((x) => x.hp > 0)) {
       this.phase = 'lost'
+      for (const q of this.team) q.beam = null
       this.event('lost')
     }
   }
@@ -648,6 +658,7 @@ export class Flight {
       this.shots = []
       this.beams = []
       this.actors = []
+      for (const p of this.team) p.beam = null
       return
     }
     if (a.node && this.boss?.hp > 0) {
@@ -673,8 +684,8 @@ export class Flight {
       )
   }
   updatePilot(p, i, dt) {
-    p.ammo = Math.max(0, (p.ammo || 0) - dt)
-    if (!p.ammo) p.weapon = 0
+    // Beams are rebuilt every update; dropping this here also stops them on death/phase changes.
+    p.beam = null
     if (p.hp <= 0) return
     for (let k of [
       'roll',
@@ -760,7 +771,13 @@ export class Flight {
       }
       p.held = !!i.charge
     }
-    if (this.phase !== 'run' || p.fire > 0) return
+    if (this.phase !== 'run') return
+    if ((p.weapon || 0) === 2) {
+      this.laserFire(p, dt)
+      return
+    }
+    p.laserTick = 0
+    if (p.fire > 0) return
     const tier = Math.min(3, Math.floor(p.level / 2)),
       extra = p.type === 0 ? p.variant : p.type === 2 && p.cast > 0 ? [2, 1, 4][p.variant] : 0
     const mode = p.weapon || 0,
@@ -821,6 +838,66 @@ export class Flight {
       (this.surge ? 0.082 : p.rapid || p.riposte ? 0.096 : 0.16) *
       [1, 1.08, 1][p.type]
     this.event('shot', p)
+  }
+  // D7: weapon 2 is a continuous beam, not a piercing projectile. Each visible
+  // wingman contributes one beam, but the total tick damage stays the same as a
+  // single ship so wings do not multiply the old 0.91 projectile budget.
+  laserFire(p, dt) {
+    const tier = Math.min(3, Math.floor(p.level / 2)),
+      extra = p.type === 0 ? p.variant : p.type === 2 && p.cast > 0 ? [2, 1, 4][p.variant] : 0,
+      base = 2 + tier + extra,
+      wings = wingCount(p),
+      total = wings + 1,
+      lock = targets(this, p),
+      rate = p.skin?.laserRate?.[tier] || 1
+    p.lockDelay = Math.max(0, (p.lockDelay || 0) - 0.16)
+    if (lock[0] && p.lockId !== lock[0].id && !p.lockDelay) {
+      this.event('lock', lock[0])
+      p.lockDelay = 0.45
+    }
+    p.lockId = lock[0]?.id || 0
+    const segments = []
+    for (let j = 0; j < total; j++) {
+      const origin = j < wings ? wingOffset(j) : 0,
+        target = lock.length ? lock[j % lock.length] : null
+      segments.push({
+        x: p.x + origin,
+        y: p.y,
+        z: p.z + 1,
+        tx: target ? target.x : p.x + origin,
+        ty: target ? target.y : p.y,
+        tz: target ? target.z : Math.min(100, p.z + 70),
+        target: target?.id || 0,
+        wing: j < wings,
+      })
+    }
+    p.beam = { segments }
+    p.laserTick = (p.laserTick || 0) - dt
+    if (p.laserTick > 0) return
+    p.laserTick = 0.08 / rate
+    const damage =
+      base *
+      0.455 *
+      (p.riposte ? 1.45 : p.dash > 0.86 ? 1.23 : 1) *
+      (1 + p.level * 0.1) *
+      (p.over || 1) *
+      (p.type === 0 ? [1, 0.87, 0.76][p.variant] : 1) *
+      (p.type === 2 && p.cast ? 1 + p.skin.cloakBuff * 0.7 : 1) *
+      (p.type === 0 && p.cast ? 2 : 1)
+    for (let j = 0; j < total; j++) {
+      const target = lock.length ? lock[j % lock.length] : null
+      if (!target) continue
+      this.hit(target, (damage / total) * (target.big ? 0.7 : 1), {
+        x: target.x,
+        y: target.y,
+        z: target.z,
+        kind: p.type,
+        owner: p.slot,
+        charged: !!(p.riposte || this.surge),
+        weapon: 2,
+      })
+    }
+    if (lock.length) this.event('shot', p)
   }
   step(dt, inputs = []) {
     if (this.orbit) return flyOrbit(this, dt, inputs[0])
@@ -1028,12 +1105,6 @@ export class Flight {
             dist(a, o) < a.r + o.r
           ) {
             this.hit(a, o.damage, o)
-            if (o.weapon === 2 && !a.big && !a.node && !o.pierced) {
-              o.pierced = a.id
-              o.target = null
-              o.damage *= 0.71
-              continue
-            }
             if (o.weapon === 3)
               for (const b of [...this.actors])
                 if (
@@ -1072,10 +1143,7 @@ export class Flight {
             this.event('pickup', { ...a, z: p.z })
             a.z = -9
             const mount = ['', 'spread', 'laser', 'missile'].indexOf(a.kind)
-            if (mount > 0) {
-              p.weapon = mount
-              p.ammo = 18
-            }
+            if (mount > 0) p.weapon = mount
             if (a.kind === 'power') p.level = Math.min(8, p.level + 1)
             if (a.kind === 'repair') p.hp = Math.min(p.max, p.hp + 2)
             if (a.kind === 'flux' || a.kind === 'ring') {

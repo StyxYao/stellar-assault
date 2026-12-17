@@ -525,7 +525,7 @@ export function hud(game, state, dt, t) {
         '   ' +
         (p.hp > 0
           ? (p.weapon
-              ? ['', '散射', '贯穿', '追踪'][p.weapon] + ' ' + Math.ceil(p.ammo) + 's'
+              ? ['', '散射', '光束', '追踪'][p.weapon]
               : ['VECTOR', 'AEGIS', 'PHANTOM'][p.type]) +
             '   LV.0' +
             p.level

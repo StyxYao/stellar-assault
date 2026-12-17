@@ -11,6 +11,12 @@ try{
    else await p.keyboard.press('Digit4')
    assert.equal(await p.evaluate(()=>qa.game.team[0].weapon),i%4)
  }
+ assert.ok(await p.evaluate(()=>{
+  const game=qa.game,p=game.team[0]
+  p.weapon=2;p.fire=0
+  for(let i=0;i<60*22;i++){p.fire=0;game.updatePilot(p,{},1/60)}
+  return p.weapon===2&&p.ammo===undefined
+ }),'range weapon must stay permanent with no ammo timer')
  const report=await p.evaluate(async()=>{
   qa.freeze=true
   qa.act('home');qa.store.open=4;qa.store.cinema=false

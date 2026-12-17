@@ -30,6 +30,14 @@ for(const [j,name] of ['spread','laser','missile'].entries()){
  g=new Flight({codes:[0]});g.drop(name,0,0,1);g.step(1/60)
  assert.equal(g.team[0].weapon,j+1)
  for(let i=0;i<13;i++)g.step(1/60)
- assert.ok(g.shots.some(o=>o.weapon===j+1))
+ if(j+1===2){
+  // Laser is a continuous beam now: no piercing projectile may be emitted.
+  assert.equal(g.shots.filter(o=>!o.hostile&&o.weapon===2).length,0)
+  assert.ok(g.team[0].beam?.segments?.length)
+ }else assert.ok(g.shots.some(o=>o.weapon===j+1))
 }
-console.log('PASS timed pickups and retry rollback')
+// Permanent weapon check: after the old 18 second expiry nothing changes.
+g=new Flight({codes:[0]});g.drop('spread',0,0,1);g.step(1/60)
+for(let i=0;i<60*22;i++){g.team[0].fire=0;g.updatePilot(g.team[0],{},1/60)}
+assert.equal(g.team[0].weapon,1)
+console.log('PASS permanent pickups, beam pickups and retry rollback')

@@ -224,7 +224,8 @@ export function fracture(g) {
   g.beams = []
   g.shots = []
   g.drops = []
-  for (const p of g.team) Object.assign(p, { roll: 0, z: 0, depth: 0, dash: 0, cast: 0, vx: 0, vy: 0 })
+  for (const p of g.team)
+    Object.assign(p, { roll: 0, z: 0, depth: 0, dash: 0, cast: 0, vx: 0, vy: 0, beam: null, laserTick: 0 })
   g.event('rift', g.boss)
   if (g.opts.cinema === false) assemble(g)
 }
@@ -242,6 +243,7 @@ export function assemble(g, fused = !!g.merging) {
   g.phase = 'run'
   g.warp = riftDuration
   g.beyond = true
+  for (const p of g.team) Object.assign(p, { beam: null, laserTick: 0 })
   const f = [0.72, 1, 1.26][g.opts.difficulty] * (g.team.length === 2 ? 1.62 : 1),
     rush = g.opts.mode === 1,
     hp = Math.round((fused ? (rush ? 1950 : 4100) : (rush ? 1050 : 3000)) * f),

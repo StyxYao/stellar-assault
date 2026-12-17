@@ -97,8 +97,8 @@ try {
         if (mode === 0) {
           g.nextWave = 3.6
           g.team[0].level = 4
+          // D6: weapons are permanent, so no ammo timer is seeded here.
           g.team[0].weapon = [0, 1, 2, 3, 1][stage]
-          g.team[0].ammo = 18
         }
         if (mode) {
           g.spawnBoss()
@@ -118,7 +118,6 @@ try {
             g.boss.fire = 0.74
             g.boss.beam = 0.34
             g.team[0].weapon = [0, 3, 2, 1, 0][stage]
-            g.team[0].ammo = 15
           }
         }
         let localT = 0

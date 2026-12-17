@@ -102,3 +102,13 @@
 - 怎么验的：`npm run build` PASS；`npm test` PASS（含新增 qa/ports.mjs、7 套既有 QA、9 code × 2 模式 + coop）；`git diff --check` CLEAN；qa/alpha4/visual/axis 无对应断言可复用，Chrome 视觉 QA 因本会话沙箱拒绝 Chrome profile socket 未能启动（未改其断言）
 - 产物：本地工作区修改，未 commit、未 push；未改 classic/ 与 docs/MECHANICS_DIFF_2D_3D.md
 - 交接：后续 D1–D7 仍按原计划由另一代理处理；qa/reel 的旧背景重建假定固定 1.09 缩放，若继续使用该旧工具需同步 Stage5 新 transform
+
+### 2026-12-17 15:51 ｜ dsh ｜ D6 永久武器 + D7 激光持续光束
+- 改了什么：src/sim.js；src/main.js；src/hud.js；src/spectra.js；src/encounters.js；qa/ports.mjs；qa/balance.mjs；qa/album.mjs；qa/reel.mjs；新增 qa/weapons.mjs 并加入 npm test；package.json（仅追加测试项）
+- 为什么：用户已决定 D6 武器改为永久、D7 激光改为持续光束；本轮只实现 D6+D7，保持 D8–D9 及小 Boss/场景/Force/clone 等现状
+- D6 实现与复位语义：移除 src/sim.js 中 ammo 每帧递减与归零回 standard，拾取武器只设置 p.weapon，不再写 p.ammo；range 切换与 HUD/拾取提示去掉秒数，HUD 显示“散射/光束/追踪”，保留手动四弹种切换。新 Flight/新一轮默认 standard；通关进入下一关保留当前弹种；死亡重试（rally、异空间 anchor、checkpoint 回退）降级回 standard 并清空光束；主菜单 resume 恢复存档中的弹种；range 切换立即清 beam/laserTick
+- D7 实现：src/sim.js 新增 Flight.laserFire，weapon===2 时在 updatePilot 持续选目标并结算 tick，不再生成 weapon===2 的贯穿弹；目标沿用 targets() 的 3D 位置/纵深/60 米首领门限筛选；tick 间隔 0.08/skin.laserRate，laserRate 用 3D level 对应的 tier 索引；每 tick 总伤害 = 3D base × 0.455（沿用 0.91 贯穿倍率并按 0.08s tick 折算）→ 持续 DPS 与标准火力同级，Boss/base 大目标 ×0.7；僚机各出一条光束并按可见炮口分配总伤害；src/spectra.js 渲染 p.beam 的持续光束线段；移除碰撞中的 weapon===2 贯穿分支；切换武器、死亡、离场、fracture/assemble 时清空 beam
+- 怎么验的：`npm run build` PASS（Site HTML 8832373 / Offline build 59.5 MB）；`npm test` PASS（含新增 qa/weapons.mjs、qa/ports.mjs 新光束端口断言、9 code × 2 模式 + coop）；`node qa/balance.mjs` PASS（永久拾取、激光无贯穿弹、retry rollback）；`node --check` 变更 QA 语法 PASS；Node 侧 spectra 光束绘制 smoke PASS；`git diff --check` CLEAN
+- 浏览器 QA 环境：`node qa/album.mjs`、`node qa/reel.mjs` 均在 Puppeteer 启动 Chrome 时失败，Chrome 报 `Failed to create a ProcessSingleton for your profile directory` / `Failed to create socket directory`（本会话沙箱拒绝 Chrome profile socket，与此前记录一致），未进入断言阶段；相关前端逻辑已由 Node QA 覆盖，正常环境需补跑这两套
+- 产物：本地工作区修改，未 commit、未 push；未改 classic/ 与 docs/MECHANICS_DIFF_2D_3D.md；未实现 D2–D5/小 Boss/场景
+- 风险/交接：D7 的 0.455 系数是为 3D 标准火力节奏做的折算，若实机手感偏强/偏弱可只调该系数；光束多目标时僚机按 lock 列表分摊总 tick 伤害；下一关保留弹种是按旧版“新一轮重置、过关继承”处理，如用户想每关重置需改 begin 调用；未做 Chrome 视觉确认
