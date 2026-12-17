@@ -80,6 +80,7 @@ export function createMiniRun(g, previous) {
     schedule,
     cleared: keep ? Math.min(previous.cleared || 0, schedule.length) : 0,
     warned: schedule.map((_, i) => !!(keep && previous.warned?.[i])),
+    warnAt: schedule.map((_, i) => (keep ? previous.warnAt?.[i] ?? -Infinity : -Infinity)),
     dropT: keep ? previous.dropT ?? MINI_DROP_INTERVAL : MINI_DROP_INTERVAL,
   }
 }
@@ -174,9 +175,14 @@ export function updateMiniSchedule(g) {
   if (g.boss || miniAlive(g)) return
   const entry = run.schedule[run.cleared]
   if (!entry) return
+  if (run.warned[entry.group] && g.timer < entry.at - MINI_WARN_LEAD) {
+    run.warned[entry.group] = false
+    run.warnAt[entry.group] = -Infinity
+  }
   if (!run.warned[entry.group]) {
     if (g.timer >= entry.at - MINI_WARN_LEAD) {
       run.warned[entry.group] = true
+      run.warnAt[entry.group] = g.timer
       g.event('miniWarn', {
         stage: g.stage,
         group: entry.group,
@@ -187,7 +193,7 @@ export function updateMiniSchedule(g) {
       })
     }
   }
-  if (g.timer >= entry.at) spawnMiniGroup(g, entry)
+  if (g.timer >= Math.max(entry.at, (run.warnAt?.[entry.group] ?? -Infinity) + MINI_WARN_LEAD)) spawnMiniGroup(g, entry)
 }
 
 export function driveMini(g, a, dt) {

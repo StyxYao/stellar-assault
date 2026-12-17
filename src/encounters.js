@@ -254,6 +254,7 @@ export function assemble(g, fused = !!g.merging) {
     hp = Math.round((fused ? (rush ? 1950 : 4100) : (rush ? 1050 : 3000)) * f),
     shardHP = Math.round((rush ? 52 : 75) * f)
   for (const p of g.team) {
+    const keepCloneHp = p.cloneHp
     Object.assign(p, {
       hp: p.max,
       grace: 2,
@@ -263,6 +264,7 @@ export function assemble(g, fused = !!g.merging) {
       y: 0,
     })
     resetPilotCombat(p)
+    if (keepCloneHp) p.cloneHp = Math.max(p.cloneHp || 0, keepCloneHp)
   }
   g.focus = 100
   for (const p of g.team)

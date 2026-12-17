@@ -150,3 +150,10 @@
 - 浏览器 QA 环境：`node qa/visual.mjs`、`node qa/alpha4.mjs` 均在 Puppeteer 启动 Chrome 时失败，报 `The browser is already running for .../puppeteer_dev_chrome_profile-...`；另用工作区 profile 探测仍报同一错误（本会话沙箱无法创建 Chrome profile socket），未进入断言阶段；本轮未做 Chrome 视觉确认，正常环境需补跑 visual/alpha4/accept/album/reel
 - 产物：本地工作区修改，未 commit、未 push；未改 `classic/` 与 `docs/MECHANICS_DIFF_2D_3D.md`；改动 `src/world.js`、`src/main.js`、`package.json`，新增 `src/scenes.js`、`qa/scene.mjs`
 - 风险/交接：背景坠毁船用当前关卡 `flagship` 模型缩至约 0.72 放在远处侧后方，首次触发会构建该关卡旗舰蓝图（与 Boss 共用缓存，可能有一次构建停顿，需实机确认）；`sky` 侧滑/旋转仅用于 stage 0–3，stage 4 保持原 transform 但 `sky` 的 chase 平移本身仍受既有逻辑影响；世界渲染中的 `applyScene` 每帧写材质/采样参数，未做 Chrome 帧率测量；若实机觉得弯道过大/过小，只调 `src/world.js` 中 `applyScene` 的 0.085/4.2/等系数
+
+### 2026-12-17 16:20 ｜ dsh ｜ 独立审计修正：Force/蓄力/黑洞/回响光束/mini预警/cloneHp/OD链线
+- 改了什么：src/sim.js 的 AEGIS Force lane 改为 x/y 球面判定；蓄力炮补 Temporal postOd 增伤；激光/分身光束/OD 链存 echo 并接入 rosette adjust；OD 链增加 0.12s 寿命；src/liminal.js 在 Stage5 Boss entry 期间按 Boss 投影对齐黑洞；src/miniboss.js 记录 warnAt 并让迟到/回退的 mini 预警重新给出完整 2.4s；qa/mini-boss.mjs 按预警提前量更新；src/encounters.js 终盘保留 cloneHp；src/arsenal.js 重置 OD 链
+- 为什么：独立审计发现 7 项测试未覆盖的真实回归/视觉错位，用户要求子代理互相审计修正
+- 怎么验的：`npm test` 全 PASS；`git diff --check` CLEAN；`node qa/mini-boss.mjs`、`node qa/arsenal.mjs` 通过；Chrome 视觉 QA 仍受本会话 profile/socket 限制
+- 产物：本地工作区修改，未 commit/push；未改 classic/ 与 D8/D9 语义
+- 交接：剩余仅 Chrome 实机视觉确认与 D1 场景截图验收

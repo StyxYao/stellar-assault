@@ -220,6 +220,7 @@ export function spectra(world) {
                 ef = scaleAt(s.tz)
               a.set(s.x * sf, s.y * sf, -s.z)
               b.set(s.tx * ef, s.ty * ef, -s.tz)
+              if (s.echo !== undefined) adjust(b, s.echo, 1)
               line(a, b, 0.62 * sf, p.type + 9, 0, amp * 0.9)
             }
           }
@@ -267,6 +268,7 @@ export function spectra(world) {
               const ef = scaleAt(c.beam.tz)
               a.set(c.x * cf, c.y * cf, -c.z)
               b.set(c.beam.tx * ef, c.beam.ty * ef, -c.beam.tz)
+              if (c.beam.echo !== undefined) adjust(b, c.beam.echo, 1)
               line(a, b, 0.52 * cf, p.type + 9, 0, amp * 0.85)
             }
           }
@@ -276,6 +278,8 @@ export function spectra(world) {
                 f2 = scaleAt(l.z2)
               a.set(l.x1 * f1, l.y1 * f1, -l.z1)
               b.set(l.x2 * f2, l.y2 * f2, -l.z2)
+              if (l.e1 !== undefined) adjust(a, l.e1, 1)
+              if (l.e2 !== undefined) adjust(b, l.e2, 1)
               line(a, b, 0.16, 2, 0, amp * 0.55)
             }
         }

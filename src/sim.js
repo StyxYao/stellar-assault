@@ -863,10 +863,10 @@ export class Flight {
   aegisLaneHit(p) {
     const lane = forceRadius(p)
     this.shots = this.shots.filter(
-      (o) => !(o.hostile && o.z > p.z - 1 && Math.abs(o.x - p.x) < lane + o.r),
+      (o) => !(o.hostile && o.z > p.z - 1 && Math.hypot(o.x - p.x, o.y - p.y) < lane + o.r),
     )
     for (const a of [...this.actors]) {
-      if (a.z <= p.z - 1 || Math.abs(a.x - p.x) > lane + a.r * 0.45) continue
+      if (a.z <= p.z - 1 || Math.hypot(a.x - p.x, a.y - p.y) > lane + a.r * 0.45) continue
       this.hit(a, FORCE_DAMAGE * aoeScale(a), {
         x: a.x,
         y: a.y,
@@ -1061,7 +1061,8 @@ export class Flight {
       1.35 *
       AEGIS_CHARGE_BASE_DAMAGE *
       (p.skin?.chargeDamageMult || 1) *
-      (p.odT > 0 ? 1.2 : 1)
+      (p.odT > 0 ? 1.2 : 1) *
+      (p.postOd > 0 ? 1 + (p.skin?.postOdBuff || 0) : 1)
     const lock = targets(this, p)
     if (prof.kind === 'fan') {
       const count = (3 + power * 2) * 2,
@@ -1204,7 +1205,7 @@ export class Flight {
         weapon: 2,
         clone: c.id,
       })
-      c.beam = { tx: target.x, ty: target.y, tz: target.z }
+      c.beam = { tx: target.x, ty: target.y, tz: target.z, echo: target.echo }
       c.beamT = 0.14
       return
     }
@@ -1465,7 +1466,7 @@ export class Flight {
           charged: true,
           weapon: 2,
         })
-        links.push({ x1: src.x, y1: src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z })
+        links.push({ x1: src.x, y1: src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z, e1: src.echo, e2: a.echo })
       }
     for (const { actor: src } of first.slice(0, 8))
       for (const a of pick(src).slice(0, 2)) {
@@ -1479,14 +1480,16 @@ export class Flight {
           charged: true,
           weapon: 2,
         })
-        links.push({ x1: src.x, y1: src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z })
+        links.push({ x1: src.x, y1: src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z, e1: src.echo, e2: a.echo })
       }
     p.odLinks = links
+    p.odLinkT = 0.12
   }
   updatePilot(p, i, dt) {
     // Beams are rebuilt every update; dropping this here also stops them on death/phase changes.
     p.beam = null
-    p.odLinks = null
+    if (p.odLinkT > 0) p.odLinkT -= dt
+    else p.odLinks = null
     if (p.hp <= 0) return
     for (let k of [
       'roll',
@@ -1632,6 +1635,7 @@ export class Flight {
         ty: target ? target.y : p.y,
         tz: target ? target.z : Math.min(100, p.z + 70),
         target: target?.id || 0,
+        echo: target?.echo,
         wing: j < wings,
       })
     }

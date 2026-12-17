@@ -105,5 +105,7 @@ export function resetPilotCombat(p) {
   p.held = false
   p.beam = null
   p.laserTick = 0
+  p.odLinks = null
+  p.odLinkT = 0
   return p
 }

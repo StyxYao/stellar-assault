@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Flight, targets } from '../src/sim.js'
-import { MINI_NAMES, MINI_SKILLS, MINI_TYPES, miniAttack, miniSchedule } from '../src/miniboss.js'
+import { MINI_NAMES, MINI_SKILLS, MINI_TYPES, MINI_WARN_LEAD, miniAttack, miniSchedule } from '../src/miniboss.js'
 
 function campaign(stage, code = 0, notify = () => {}) {
   const g = new Flight({ codes: [code], stage }, notify)
@@ -13,6 +13,8 @@ function campaign(stage, code = 0, notify = () => {}) {
 function trigger(g) {
   const entry = g.miniRun.schedule[g.miniRun.cleared]
   assert.ok(entry, 'a scheduled mini group must exist')
+  g.timer = entry.at - MINI_WARN_LEAD
+  g.step(1 / 60, [])
   g.timer = entry.at
   g.step(1 / 60, [])
   return g.actors.filter((a) => a.mini && a.hp > 0)
@@ -104,7 +106,7 @@ for (const opts of [{ mode: 1 }, { practice: true }, { range: true }, { training
   const events = []
   const g = campaign(0, 0, (k, o) => events.push([k, o]))
   const at = g.miniRun.schedule[0].at
-  g.timer = at - 0.05
+  g.timer = at - MINI_WARN_LEAD
   g.step(1 / 60, [])
   assert.ok(events.some(([k]) => k === 'miniWarn'))
   assert.equal(g.actors.filter((a) => a.mini).length, 0, 'warning is not the spawn')

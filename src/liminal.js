@@ -106,7 +106,7 @@ export function horizon() {
       let focus = null
       if (g) {
         if (m.visible) focus = screenPoint(cam, riftFocus(g))
-        else if (g.stage === 4 && !g.entry) focus = vanishingPoint(cam)
+        else if (g.stage === 4) focus = g.entry ? screenPoint(cam, riftFocus(g)) : vanishingPoint(cam)
       }
       if (!m.visible) return focus
       u.low.value = !q
