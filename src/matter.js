@@ -1,11 +1,15 @@
+import { bend33, bendUniform33, bendGLSL33 } from './corridor33.js'
+import { sparkVertex, sparkFragment, ionGate } from './impact26.js'
+import { buildStorm, updateStorm } from './storm21.js'
 import * as T from 'three'
 import { pose } from './encounters.js'
 import { scaleAt } from './sim.js'
 const tau = 2 * Math.PI
 const stock = [0xffd78a, 0xc681ff, 0xff6018, 0xffed96, 0x69ecff, 0xff1949, 0xff9735]
-export function obstacle(n, rock, flare) {
+const cannonColors = [0xff1949, 0xff8630, 0xec45ff, 0x865cff, 0xff327e]
+export function obstacle(n, rock, flare, hue = 0) {
   const root = new T.Group(),
-    color = stock[n],
+    color = n === 5 ? cannonColors[hue] : stock[n],
     mat = new T.MeshBasicMaterial({ color })
   function mesh(geo, m, x = 0, y = 0, z = 0) {
     const obj = new T.Mesh(geo, m)
@@ -20,13 +24,13 @@ export function obstacle(n, rock, flare) {
     flatShading: true,
   })
   if (n === 5) {
-    const pipe = new T.CylinderGeometry(1, 1, 1, 12, 1, true)
+    const pipe = new T.CylinderGeometry(1, 1, 1, 12, 24, true)
     for (const [col, opacity] of [
       [0xffebc4, 1],
-      [0xff0831, 0.46],
-      [0xff1747, 0.118],
+      [color, 0.55],
+      [color, 0.135],
     ]) {
-      mesh(
+      const beam = mesh(
         pipe,
         new T.MeshBasicMaterial({
           color: col,
@@ -36,6 +40,21 @@ export function obstacle(n, rock, flare) {
           depthWrite: false,
         }),
       )
+      // Both anchors are already mapped. Add only the deviation from
+      // their chord so the tube intersects beamPoint at every pilot depth.
+      beam.material.onBeforeCompile = (shader) => {
+        shader.uniforms.lane33 = { value: bendUniform33 }
+        shader.vertexShader = bendGLSL33 + "\n" + shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `float u = position.y + .5;
+           float depth = -modelMatrix[1].z;
+           vec4 worldRay = modelMatrix * vec4(transformed, 1.);
+           worldRay.xy += bend33(vec3(0.,0.,-depth*u)).xy
+                        - u*bend33(vec3(0.,0.,-depth)).xy;
+           vec4 mvPosition = viewMatrix * worldRay;
+           gl_Position = projectionMatrix * mvPosition;`
+        )
+      }
     }
     root.add(flare(color, 2.8), flare(color, 2.2))
     mesh(new T.TorusGeometry(1, 0.049, 6, 36), mat)
@@ -83,30 +102,7 @@ export function obstacle(n, rock, flare) {
     s.position.z = -0.72
     root.add(s)
   } else if (n === 1) {
-    for (let sign of [-1, 1]) {
-      const crystal = mesh(new T.OctahedronGeometry(1), metal, 0, sign * 6)
-      crystal.scale.y = 2.44
-      crystal.rotation.y = 0.6
-      const s = flare(color, 3.1)
-      s.position.y = sign * 4.3
-      root.add(s)
-    }
-    for (let j = 0; j < 3; j++) {
-      const geo = new T.BufferGeometry()
-      geo.setAttribute('position', new T.BufferAttribute(new Float32Array(41 * 3), 3))
-      const line = new T.Line(
-        geo,
-        new T.LineBasicMaterial({ color: j ? color : 0xffffff, transparent: true, opacity: j ? 0.7 : 1 }),
-      )
-      line.frustumCulled = false
-      line.name = 'arc'
-      root.add(line)
-    }
-    for (let i = -3; i <= 3; i++) {
-      const s = flare(color, 1.58)
-      s.position.y = i * 1.23
-      root.add(s)
-    }
+    buildStorm(root)
   } else if (n === 3) {
     for (let sign of [-1, 1]) {
       for (let j = 0; j < 12; j++) {
@@ -137,18 +133,18 @@ export function obstacle(n, rock, flare) {
 const origin = new T.Vector3(),
   dir = new T.Vector3(),
   up = new T.Vector3(0, 1, 0)
-export function moveObstacle(b, m) {
+export function moveObstacle(b, m, calm = false) {
   const { x, y, z, a } = pose(b),
     f = scaleAt(z)
-  m.position.set(x * f, y * f, -z)
+  bend33(m.position.set(x * f, y * f, -z))
   m.scale.setScalar(f)
   const t = b.total - b.t
   if (b.type === 5) {
     const [ox, oy, oz] = b.origin,
       k = scaleAt(oz),
       fire = b.t <= 0
-    origin.set(ox * k, oy * k, -oz)
-    dir.copy(origin).sub(m.position)
+    bend33(origin.set(ox * k, oy * k, -oz))
+    dir.copy(origin).sub(m.position).divideScalar(f)
     for (let j = 0; j < 3; j++) {
       const col = m.children[j]
       const r = fire ? b.r * [0.215, 0.53, 1.08][j] : [0.009, 0.036, 0.062][j]
@@ -172,28 +168,20 @@ export function moveObstacle(b, m) {
     m.scale.multiplyScalar(b.r)
     m.rotation.set(t * 0.9, a + t, 1.76 * t)
   } else if (b.type === 1) {
-    m.rotation.z = a
-    let j = 0
-    for (const o of m.children)
-      if (o.name === 'arc') {
-        const p = o.geometry.attributes.position
-        for (let i = 0; i < 41; i++)
-          p.setXYZ(
-            i,
-            0.26 * Math.sin(i * 41 + Math.floor(t * 26) + j * 3.4) + 0.13 * Math.cos(i * 26 + j + t * 5),
-            i * 0.25 - 5,
-            j * 0.17,
-          )
-        p.needsUpdate = true
-        j++
-      }
-  } else if (b.type === 3) m.rotation.z = a
+    m.rotation.z = a + Math.atan2(bendUniform33.w,bendUniform33.z)
+    updateStorm(m, b, calm)
+  } else if (b.type === 3) m.rotation.z = a + Math.atan2(bendUniform33.w,bendUniform33.z)
   else {
     m.scale.multiplyScalar(b.r)
     m.rotation.z = t * 1.67
     for (const o of m.children) if (o.name === 'spiral') o.rotation.y = t * 1.58 + o.rotation.x
   }
 }
+const budgets = [
+  { capital: 170, hull: 36, beam: 0, seeker: 4, round: 4, other: 25 },
+  { capital: 330, hull: 68, beam: 4, seeker: 11, round: 6, other: 56 },
+  { capital: 560, hull: 106, beam: 7, seeker: 17, round: 10, other: 56 },
+]
 // One persistent GPU particle pool, including incandescent ejecta, smoke and ion dust.
 export function ejecta(scene) {
   const N = 4096,
@@ -214,86 +202,128 @@ export function ejecta(scene) {
     transparent: true,
     depthWrite: false,
     blending: T.NormalBlending,
-    vertexShader: `attribute vec3 velocity,ink;attribute vec4 life;uniform float time,size;varying vec4 col;varying float age,smoke;
- void main(){
- float t=time-life.x;age=t/max(life.y,.001);smoke=life.w;
- if(t<0.||age>=1.||life.y==0.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
- vec3 x=position+velocity*(1.-exp(-t*2.3))*.435;
- float spin=t*(3.+fract(life.x*83.)*4.);
- vec2 crosswind=vec2(sin(spin+position.x),cos(spin+position.y));
- x.xy+=t*t*(smoke>.5?vec2(.7,1.8)+crosswind*1.24:crosswind*.83+vec2(0.,-3.2));
- x.z+=t*t*2.6;
- vec4 mv=modelViewMatrix*vec4(x,1.);
- gl_Position=projectionMatrix*mv;
- gl_PointSize=clamp(size*life.z*(smoke>.5?.23+1.2*age:1.-.8*age)/max(1.,-mv.z),1.,214.);
- col=vec4(mix(ink,vec3(1.,.94,.68),pow(1.-age,5.)*.85),1.-age);
- }`,
-    fragmentShader: `varying vec4 col;varying float smoke,age;
- void main(){
- vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;
- if(smoke>.5){
- float w=.68+.23*sin(q.x*17.+sin(q.y*8.+age*6.)*2.)+.09*cos(q.y*23.);
- vec3 c=mix(col.rgb,vec3(.023,.013,.027),smoothstep(.06,.51,age));
- gl_FragColor=vec4(c,col.a*(1.-smoothstep(.0,.92,r))*w*.63);
- }else gl_FragColor=vec4(col.rgb,.96*sqrt(1.-r)*col.a);
- #include <colorspace_fragment>
- }`,
+    vertexShader: sparkVertex,
+    fragmentShader: sparkFragment,
   })
   const plume = new T.Points(geo, mat)
   plume.frustumCulled = false
   plume.renderOrder = 6
   scene.add(plume)
-  let ix = 0,
-    dirty = false
-  const random = Math.random
+  plume.name = 'ejecta26'
+  plume.visible = false
+  geo.setDrawRange(0, 0)
+  const attrs = [p, v, seed, tint]
+  const gate = ionGate(),
+    ink = new T.Color()
+  // Local generator isolates all effects budgets from the game and loot RNG.
+  let state = 0x69240f31,
+    ix = 0,
+    pending = 0,
+    expires = 0
+  function random() {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return state / 4294967296
+  }
   return {
     burst(k, o, quality) {
-      const big = o.big && k === 'explode',
-        hot = k === 'explode' || k === 'impact',
-        mist = k === 'explode'
-      const count = (big ? 690 : mist ? 116 : k === 'impact' ? 10 : 56) * (quality ? 1 : 0.45)
-      const f = scaleAt(o.z),
-        ink = new T.Color(
-          o.guarded
-            ? 0x72efff
+      const hit = k === 'impact',
+        ion = hit && o.ion,
+        missile = hit && o.missile,
+        mist = k === 'explode',
+        big = mist && o.big
+      if (ion && !gate(u.time.value, o, quality)) return
+      const limit = budgets[quality] || budgets[0]
+      let count = limit.other
+      if (mist) count = big ? limit.capital : limit.hull
+      if (hit) count = ion ? limit.beam : missile ? limit.seeker : limit.round
+      if (hit && o.big && quality) count += ion ? 4 : 9
+      const f = scaleAt(o.z)
+      ink.set(
+        o.guarded
+          ? 0x72efff
+          : ion
+            ? o.critical
+              ? 0xbc8aff
+              : 0x50dbff
             : o.critical
               ? 0xffdc70
-              : hot
+              : mist || hit
                 ? 0xff6812
                 : k === 'perfect'
                   ? 0xffeb77
                   : 0x4cceff,
-        )
+      )
+      const axis = random() * tau
       for (let j = 0; j < count; j++) {
         const n = ix++ % N,
-          a = random() * tau,
-          d = 2 * random() - 1,
-          r = Math.sqrt(1 - d * d),
-          sm = mist && j % 5 === 0
-        const gain = f * (big ? 3.05 : k === 'impact' ? 0.32 : 1)
-        const speed = gain * (sm ? 2 + random() * 5 : 3 + random() * 16)
-        p.setXYZ(n, o.x * f, o.y * f, -o.z + (o.big ? 2.45 * f : 0))
+          smoke = mist && j % 5 === 0,
+          halo = ion && j === 0,
+          chip = quality && !o.guarded && !ion && (mist ? j % 7 === 1 : hit && j % 6 === 1),
+          melt = quality && !smoke && !halo && !chip && (hit || (mist && j % 4 === 2)),
+          mode = halo ? 4 : chip ? 3 : melt ? 2 : +smoke
+        const a =
+          hit && quality && !missile && !ion
+            ? axis + (random() - 0.5) * 1.32 + (j % 4 === 0 ? Math.PI : 0)
+            : axis + j * 2.39996 + random() * 0.42
+        const d = hit && quality ? 0.12 + random() * 0.71 : 2 * random() - 1
+        const r = Math.sqrt(1 - d * d)
+        const gain =
+          f * (big ? 3.05 : mist && o.heavy ? 1.34 : hit ? (missile ? 0.67 : ion ? 0.35 : 0.45) : 1)
+        const speed = halo
+          ? 0
+          : gain * (smoke ? 2 + random() * 5 : melt ? 11 + random() * 19 : 3 + random() * 16)
+        const delay = halo ? 0 : random() * (big ? 0.44 : hit ? 0.006 : 0.049)
+        const life = halo
+          ? 0.154
+          : (0.5 + random() * 0.67) * (big ? 1.74 : ion ? 0.16 : hit ? (missile ? 0.38 : 0.26) : 1)
+        const diameter = halo
+          ? f * (o.critical ? 2.78 : 2.12)
+          : gain *
+            (smoke
+              ? 1.2 + random() * 2.6
+              : melt
+                ? 0.54 + random() * 0.64
+                : chip
+                  ? 0.31 + random() * 0.36
+                  : 0.033 + random() * 0.134)
+        p.setXYZ(n, o.x * f, o.y * f, -o.z + f * (o.big ? 2.45 : hit ? 0.68 : 0))
         v.setXYZ(n, r * Math.cos(a) * speed, r * Math.sin(a) * speed, d * speed)
-        seed.setXYZW(
-          n,
-          u.time.value + random() * (big ? 0.44 : k === 'impact' ? 0.006 : 0.049),
-          (0.5 + random() * 0.67) * (big ? 1.74 : k === 'impact' ? 0.35 : 1),
-          gain * (sm ? 1.2 + random() * 2.6 : 0.033 + random() * 0.134),
-          +sm,
-        )
-        tint.setXYZ(n, ink.r, ink.g + random() * 0.3, ink.b)
+        seed.setXYZW(n, u.time.value + delay, life, diameter, mode)
+        tint.setXYZ(n, ink.r, ink.g + random() * (ion ? 0.08 : 0.26), ink.b)
+        expires = Math.max(expires, u.time.value + delay + life)
       }
-      dirty = true
+      pending += count
     },
     tick(dt, h, menu) {
-      if (menu && !plume.visible) return
-      u.time.value += menu ? 5 : dt
+      u.time.value += menu ? (ix ? 5 : 0) : dt
       u.size.value = h
-      plume.visible = !menu
-      if (dirty) {
-        for (const a of [p, v, seed, tint]) a.needsUpdate = true
-        dirty = false
+      if (menu || u.time.value >= expires) {
+        if (ix) {
+          for (const a of attrs) a.clearUpdateRanges()
+          ix = pending = 0
+          geo.setDrawRange(0, 0)
+        }
+        plume.visible = false
+        return
       }
+      plume.visible = true
+      if (!pending) return
+      geo.setDrawRange(0, Math.min(N, ix))
+      // WebGL clears update ranges after uploading. Preserve earlier ranges if
+      // the renderer skipped a frame, including a wrap across the ring buffer.
+      const start = (ix - pending) % N
+      for (const a of attrs) {
+        const d = a.itemSize
+        if (pending >= N || a.updateRanges.length > 8) {
+          a.clearUpdateRanges()
+          a.addUpdateRange(0, N * d)
+        } else {
+          a.addUpdateRange(start * d, Math.min(N - start, pending) * d)
+          if (start + pending > N) a.addUpdateRange(0, (start + pending - N) * d)
+        }
+        a.needsUpdate = true
+      }
+      pending = 0
     },
   }
 }

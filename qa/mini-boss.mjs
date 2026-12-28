@@ -54,14 +54,13 @@ assert.deepEqual(
   ['LATTICE', 'FAN + LANCE', 'RING BARRAGE', 'BOMB ARRAY', 'TWIN SPIRAL', 'MIRROR FAN'],
 )
 
-// D1: stages 1-4 each schedule one mini at the same half-way fraction;
-// stage 5 schedules the three original pairs at .55 / .70 / .85 of the 3D clock.
+// Stages 1–4 share one mid-stage slot. Stage 5 retains all three pairs.
 for (let stage = 0; stage < 4; stage++) {
   const g = campaign(stage),
     s = miniSchedule(g)
   assert.equal(s.length, 1, 'one mini stage ' + (stage + 1))
   assert.deepEqual(s[0].types, [9 + stage])
-  assert.ok(Math.abs(s[0].at / g.spawnTime - 0.5) < 1e-9, 'stage ' + (stage + 1) + ' uses half spawnTime')
+  assert.ok(Math.abs(s[0].at / g.spawnTime - 0.55) < 1e-9, 'stage ' + (stage + 1) + ' uses 55% of spawnTime')
   assert.ok(s[0].at > (g.spawnTime * 2) / 6 && s[0].at < g.spawnTime - 9, 'mini lands in the stage body')
 }
 {
@@ -78,7 +77,7 @@ for (let stage = 0; stage < 4; stage++) {
   )
   assert.deepEqual(
     s.map((e) => +(e.at / g.spawnTime).toFixed(2)),
-    [0.55, 0.7, 0.85],
+    [0.5, 0.55, 0.6],
   )
 }
 
@@ -255,7 +254,7 @@ for (const opts of [{ mode: 1 }, { practice: true }, { range: true }, { training
   p.y = a.y
   p.level = 5
   p.fire = 0
-  assert.ok(targets(g, p).includes(a), 'mini is part of the 3D target list')
+  assert.ok(targets(g, p, 3).includes(a), 'mini is part of the 3D target list')
   p.weapon = 2
   const before = a.hp
   for (let i = 0; i < 30; i++) {
@@ -303,6 +302,7 @@ for (const opts of [{ mode: 1 }, { practice: true }, { range: true }, { training
   g.phantomClones(p, 1)
   const c = p.clones[0]
   assert.ok(c)
+  c.weapon = 3
   assert.equal(g.findCloneTarget(p, c), a, 'clone targets mini')
   c.fire = -1
   g.updateClones(p, 0.3)

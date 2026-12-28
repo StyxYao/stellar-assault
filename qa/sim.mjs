@@ -1,3 +1,4 @@
+import { rollSignal } from '../src/guide27.js'
 import { Flight, dist } from '../src/sim.js'
 import assert from 'node:assert/strict'
 export function ai(g, p) {
@@ -22,7 +23,8 @@ export function ai(g, p) {
     ty,
     bomb: wantBomb && g.timer % 2.2 < 0.05,
     charge: p.type === 1 && !!a && g.timer % 1.3 < 0.05,
-    roll: !!hazard,
+    // React to the same perfect-dodge cue the player sees, including beam forecasts.
+    roll: rollSignal(g, p)?.state === 'now',
   }
 }
 function run(code, mode, duo = false) {

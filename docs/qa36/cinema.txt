@@ -1,0 +1,3 @@
+PASS 960 40 shots
+PASS 390 20 shots
+PASS 568 20 shots

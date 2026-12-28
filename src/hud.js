@@ -1,7 +1,20 @@
+import { tag33 } from './labels33.js'
+import { clearOptics32 } from './optical32.js'
+import { timingCaption, warningLead, rollGate } from './timing28.js'
+import { pilotArc, rollSignal, objectivePanel, rendezvous, bearing } from './guide27.js'
+import { crossingHud25 } from './crossing25.js'
+import { gateStatus, ribbon } from './cues30.js'
+import { star31, gain31 } from './star31.js'
+import { furyOrdnance, furyName, furyFootprint, furyOrder, furyCycle } from './fury29.js'
+import { guest, hosting } from './link.js'
+import { canLock, positionSwitch, pilotLocks } from './switch.js'
+import { canTake, swapsWeapon } from './pickup.js'
+import { RUSH_INTERVAL, RUSH_PACKS } from './arsenal.js'
+import { refrain, voices } from './chorus29.js'
 import { badge } from './loot.js'
 import { movements } from './sortie.js'
 import { keyName, promptKeys } from './pilot.js'
-import { spoken, radioTimes, riftLines, mergeLines, miniLine } from './story.js'
+import { radioPair, callDuration, riftLines, mergeLines, miniLine, debriefDelay } from './story.js'
 import { portrait } from './blackbox.js'
 import {
   incoming,
@@ -10,15 +23,14 @@ import {
   tell,
   signatures,
   specialNames,
+  arrayName,
   names,
   lessons,
   pose,
-  forecast,
-  during,
 } from './encounters.js'
-import { project } from './world.js'
+import { project, pilotProject28, coreProject31 } from './world.js'
 import { introLength, guidance } from './ops.js'
-import { targets, realTime, approach, meters, sectors, chapters, titles, bosses, bombNames } from './sim.js'
+import { flightPoint, realTime, meters, sectors, chapters, titles, bosses, bombNames } from './sim.js'
 import { BOMB_CAP, cloneCap, forceShieldMax } from './arsenal.js'
 const el = document.querySelector('#hud'),
   c = el.getContext('2d'),
@@ -36,18 +48,39 @@ function resources(p, left, width) {
   const stock = ['炸弹', '弹仓', '相位'][p.type] + ' ' + p.bombs + '/' + BOMB_CAP[p.type]
   label(od, left, y, size, active ? amber : white, 'left', 'Raj', width * .46)
   label(stock, left+width, y, size, p.bombs ? white : red, 'right', 'Raj', width * .51)
+  const charge = document.getElementById('charge19-' + p.slot)
+  if (charge) charge.hidden = p.type !== 1 || p.hp <= 0 || active
   if (p.type === 1) {
     const broken = p.force === 'broken'
     const caption = broken ? '破盾' : p.force === 'detached' ? '离舰' : p.force === 'returning' ? '回收' : '护盾'
     const value = broken ? Math.max(0,p.forceT).toFixed(1)+'s' : Math.ceil(p.shield)+'/'+forceShieldMax(p)
-    label(caption + '  ' + value, left, bottom, size, broken ? red : bright, 'left', 'Raj', width)
+    label(caption + '  ' + value, left, bottom, size, broken ? red : bright, 'left', 'Raj', width * .55)
+    const key = p.slot && !guest ? '/' : keyName(settings.binds, 'KeyC')
+    const action = active ? '自动蓄力' : p.charging ? '释放' : p.chargeQueued ? '待发' : '蓄力'
+    const text = (!charge || active || navigator.maxTouchPoints ? '' : key + ' ') + action
+    const x = left + width * .58, w = width * .42, h0 = 17 * s
+    if (charge && !charge.hidden) {
+      const box = [x, bottom, w, h0].join(',')
+      if (charge.dataset.box !== box) {
+        charge.dataset.box = box
+        Object.assign(charge.style, {
+          left: x+'px', top: bottom+'px', width: w+'px', height: Math.max(h0, 20)+'px',
+        })
+      }
+    }
+    c.fillStyle = p.charging ? '#995219ca' : '#294862ba'
+    c.fillRect(x,bottom-h0/2,w,h0)
+    label(text,x+w/2,bottom,size,p.charging||active?amber:white,'center','Raj',w-4*s)
   }
   if (p.type === 2) {
-    let odClones=0
-    for(const clone of p.clones || []) if(clone.od) odClones++
+    let odClones=0, remaining=Infinity
+    for(const clone of p.clones || []) {
+      if(clone.od) odClones++
+      else remaining=Math.min(remaining,clone.life-clone.age)
+    }
     const n=(p.clones?.length || 0) - odClones
     const count='分身 '+n+'/'+cloneCap(p)+(odClones ? '+'+odClones : '')
-    const detail=p.cloak>0?'潜行 '+p.cloak.toFixed(1)+'s':'HP '+p.cloneHp
+    const detail=p.cloak>0?'潜行 '+p.cloak.toFixed(1)+'s':n?'余 '+Math.max(0,remaining).toFixed(1)+'s':'HP '+p.cloneHp
     label(count, left, bottom, size, bright, 'left', 'Raj', width * .53)
     label(detail, left+width, bottom, size, p.cloak>0 ? amber : white, 'right', 'Raj', width * .45)
   }
@@ -60,7 +93,9 @@ let settings = {},
 export function setupHUD(options) {
   settings = options
 }
+const received = [null, null]
 export function clearHits() {
+  received.fill(null)
   stamps = []
   flash = 0
   left = 0
@@ -68,7 +103,18 @@ export function clearHits() {
   lastBoss = null
 }
 export function feedback(k, o) {
-  if (o.orbit || !['impact', 'explode', 'perfect', 'crack', 'break'].includes(k)) return
+  if (k === 'pickup' && !o.orbit && (o.slot === 0 || o.slot === 1)) {
+    const message = {
+      power: o.capped ? '满级补能' : '火力提升',
+      rail: '磁轨弹', spread: '散射', laser: '光束', missile: '追踪',
+      repair: '维修', flux: '充能', ring: '穿环加速', pod: '接回逃生舱',
+    }[o.kind]
+    if (message) received[o.slot] = {
+      text: message + (['rail','laser','spread','missile','power'].includes(o.kind) ? '  LV.0' + o.level : ''),
+      ttl: 1.35,
+    }
+  }
+  if (o.orbit || !['impact', 'explode', 'crack', 'break'].includes(k)) return
   if (k === 'impact' && o.hp <= 0) return
   if (k === 'explode' && o.big) return
   stamps.push({
@@ -99,10 +145,10 @@ function hits(dt) {
         for (const j of [-1, 1])
           line(x + r * i, y + r * j, x + r * i * 1.7, y + r * j * 1.7, a.bonus ? amber : col, 2.1)
     }
-    if (a.bonus || a.k === 'crack' || a.k === 'perfect') {
+    if (a.bonus || a.k === 'crack') {
       const lift = (27 + (settings.calm ? 0 : 27 * u)) * s
       label(
-        a.bonus ? '+' + a.bonus : a.k === 'crack' ? '破甲' : '完美',
+        a.bonus ? '+' + a.bonus : '破甲',
         x + 18 * s,
         y - lift,
         a.bonus ? 15 : 17,
@@ -153,6 +199,73 @@ function bar(x, y, width, val, col, ht = 4) {
   c.fillStyle = col
   c.fillRect(x, y, width * Math.max(0, Math.min(1, val)), ht * s)
 }
+// The next telegraph can already be live when a wave arrives. Keep
+// the outgoing pair for a brief afterimage independently from the new one.
+// Angles survive LAN snapshot replacement, unlike boss object identity.
+let gatePair, gateAsh
+function gateTransition(angle, t) {
+  if (t < (gatePair?.start ?? 0) || t < (gateAsh?.start ?? 0))
+    gatePair = gateAsh = undefined
+  if (angle !== gatePair?.angle) {
+    if (gatePair) gateAsh = { angle: gatePair.angle, start: t }
+    gatePair = angle == null ? undefined : { angle, start: t }
+  }
+  if (gateAsh && t - gateAsh.start >= .33) gateAsh = undefined
+}
+function nullZone(ctx,x,y,r,u,t,inside,calm,age,outgoing=false) {
+  if (!(r>0) || !Number.isFinite(r)) return
+  const f=Math.min(1,Math.max(0,age/(outgoing ? .33 : .27)))
+  const flash=(1-f)**2*(calm ? .21 : 1)
+  const alpha=outgoing?(1-f)**1.5:1
+  const tau=2*Math.PI
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(calm?0:.39*t)
+  ctx.globalCompositeOperation='lighter'
+  ctx.globalAlpha=alpha
+  // White core on the exact collision radius. The warm corona is hollow
+  // so bullets and the pilot silhouette stay readable through the field.
+  const glow=ctx.createRadialGradient(0,0,.61*r,0,0,1.39*r)
+  glow.addColorStop(0,'#ffb37100')
+  glow.addColorStop(.36,inside?'#fffbb86e':'#ffc97936')
+  glow.addColorStop(.5,inside?'#fcffffe8':'#fff7c8b0')
+  glow.addColorStop(.68,'#ffbb6634')
+  glow.addColorStop(1,'#f5965200')
+  ctx.fillStyle=glow
+  ctx.fillRect(-1.4*r,-1.4*r,2.8*r,2.8*r)
+  function arc(radius,a,b,width,color){
+    ctx.beginPath()
+    ctx.arc(0,0,radius,a,b)
+    ctx.strokeStyle=color
+    ctx.lineWidth=width
+    ctx.stroke()
+  }
+  arc(r,0,tau,Math.max(1.4,s*((inside?2.8:1.65)+flash*4)),'#ffffff')
+  if(!outgoing) for(let i=0;i<4;i++) {
+    const a=i*tau/4+(calm?0:u*1.27)
+    arc(r*(1+.31*u),a,a+1.1,1.4*s,'#fff9d8cc')
+  }
+  const count=calm?24:68
+  for(let i=0;i<count;i++) {
+    const seed=i*.618033989%1
+    const life=(seed+(calm?0:t*(.46+(i%7)*.094)))%1
+    const a=i*2.39996+(calm?0:(i%2?1:-1)*life*.69)
+    const fade=Math.sin(Math.PI*life)
+    const travel=(outgoing ? f*f : -((1-f)**2))*(.3+seed*.53)
+    const dist=r*(.98+.19*life*life+(calm?0:travel))
+    const size=Math.max(.65,s*(.7+seed*1.5+flash*1.5))
+    const dx=Math.cos(a), dy=Math.sin(a)
+    ctx.globalAlpha=alpha*(.22+.78*fade)
+    ctx.strokeStyle=i%3?'#fffef0':'#ffcf84'
+    ctx.lineWidth=size
+    ctx.beginPath()
+    ctx.moveTo(dist*dx,dist*dy)
+    const tail=(calm?0:r*.22*(outgoing?f:flash))
+    ctx.lineTo((dist+tail)*dx-size*dy,(dist+tail)*dy+size*dx)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
 function lock(x, y, r, color) {
   for (let i of [-1, 1])
     for (let j of [-1, 1]) {
@@ -160,7 +273,11 @@ function lock(x, y, r, color) {
       line(x + i * r, y + j * r, x + i * r, y + j * r * 0.55, color, 1.6)
     }
 }
+// Keep a prompt on the same side through the roll, including LAN snapshots.
+const promptSide = [0, 0]
 export function hud(game, state, dt, t) {
+  if (!game || state !== 'play') promptSide.fill(0)
+  clearOptics32()
   let ratio = Math.min(devicePixelRatio, 1.65)
   w = innerWidth
   h = innerHeight
@@ -172,6 +289,20 @@ export function hud(game, state, dt, t) {
   }
   c.setTransform(ratio, 0, 0, ratio, 0, 0)
   c.clearRect(0, 0, w, h)
+  const touchSignals = []
+  if (navigator.maxTouchPoints) {
+    const active = state==='play' && game?.phase==='run' && !game.orbit && !game.entry && !game.shift25 && !game.cross25
+    for(const btn of document.querySelectorAll('[data-do="roll"],[data-do="p2roll"]')){
+      const i=guest||btn.dataset.do==='p2roll'?1:0
+      const ship=game?.team?.[i]
+      const signal=active&&ship?rollSignal(game,ship):null
+      touchSignals[i]=signal
+      const stateName=signal?.state||''
+      if(btn.dataset.evasion!==stateName)btn.dataset.evasion=stateName
+      const tone=signal?.warning && stateName==='track' ? String(ship.type) : ''
+      if(btn.dataset.chime!==tone)btn.dataset.chime=tone
+    }
+  }
   if (!game || state !== 'play') return
   c.shadowColor = '#000b'
   c.shadowBlur = 4
@@ -189,28 +320,47 @@ export function hud(game, state, dt, t) {
     riftHUD(game)
     return
   }
-  if (game.entry > 0) {
-    const u = 1 - game.entry / introLength
-    c.fillStyle = '#02040b'
-    c.fillRect(0, 0, w, h * 0.09)
-    c.fillRect(0, h * 0.91, w, h * 0.09)
-    const grad = c.createLinearGradient(0, 0, w * 0.65, 0)
-    grad.addColorStop(0, '#000615d4')
-    grad.addColorStop(1, '#02040d00')
-    c.fillStyle = grad
-    c.fillRect(0, h * 0.09, w, h * 0.82)
-    c.globalAlpha = Math.min(1, u * 5, game.entry * 4)
-    const X = w * (0.062 + 0.015 * (1 - u))
-    line(X, h * 0.6, X + 55 * s, h * 0.6, red, 3)
-    label('CONTACT   /   0' + (game.stage + 1), X, h * 0.566, 14, red, 'left', 'Orbit')
-    label(titles[game.stage], X, h * 0.69, 52, white, 'left', 'Raj', w * 0.7)
-    label(bosses[game.stage].name, X, h * 0.782, 20, cyan, 'left', 'Orbit', w * 0.8)
-    label(navigator.maxTouchPoints ? '轻触跳过' : 'ENTER    跳过', w * 0.94, h * 0.952, 13, white, 'right')
-    c.globalAlpha = 1
-    if (game.entry < 0.26) {
-      c.fillStyle = 'rgba(6,14,32,' + (1 - game.entry / 0.26) + ')'
-      c.fillRect(0, 0, w, h)
+  if (game.cross25 > 0) return crossingHud25(c, w, h, game, s, !guest && !game.album)
+  if (game.entry || game.shift25) {
+    const i = game.stage, shift = !!game.shift25
+    const left = shift ? game.shift25 : game.entry
+    const age = (shift ? 2.8 : introLength) - left
+    const ramp = x => Math.min(1, Math.max(0, x))
+    const edge = ramp(Math.min(age, left) / 0.38)
+    const accent = [amber, '#e5a4ff', '#ff915d', '#8afaff', '#ffdb8b'][i]
+    const bar = h * 0.09 * edge
+    c.save()
+    c.fillStyle = '#02050c'
+    c.fillRect(0, 0, w, bar)
+    c.fillRect(0, h - bar, w, bar)
+    c.globalAlpha = edge
+    label((shift ? 'OVERLOAD' : 'CONTACT') + '    /    0' + (i + 1), w * 0.052, h * 0.046, 14, accent, 'left', 'Orbit')
+    if (!guest && !game.album) label(navigator.maxTouchPoints ? '轻触跳过' : 'ENTER    跳过', w * 0.96 - Math.max(68,58*s), h * 0.046, 14, white, 'right')
+    const signal = [
+      '陆遥　绿舱还挂在站上。看，两侧的炮口转过来了。',
+      '沈砚　晶体的电流全汇到那架机体上了。',
+      '零七　记录舰下方有东西。它张嘴了。',
+      '陆遥　那对光翼挡在救援艇前面。零七，交给你了。',
+      '零七　我听见了两次钟响。指针只走了一格。',
+    ][i]
+    const order = furyOrder(i, furyCycle(b))
+    c.globalAlpha = edge * (shift ? 1 : ramp((3.64 - age) / 0.31))
+    label(shift ? order : signal, w * 0.5, h * 0.956, 20, white, 'center', 'Raj', w * 0.93)
+    const reveal = shift ? age - 0.43 : age - 3.54
+    const alpha = ramp(reveal / 0.45) * ramp((left - (shift ? 0.35 : 0.99)) / 0.44)
+    const X = w * (0.055 + 0.018 * (1 - alpha))
+    c.globalAlpha = alpha
+    if (alpha) {
+      const grad = c.createLinearGradient(0, 0, w * 0.52, 0)
+      grad.addColorStop(0, '#000516ef')
+      grad.addColorStop(1, '#02040d00')
+      c.fillStyle = grad
+      c.fillRect(0, bar, w * 0.52, h - bar * 2)
+      label(shift ? 'PHASE    /    II' : bosses[i].name, X, h * 0.592, 16, accent, 'left', 'Orbit', w * 0.6)
+      line(X, h * 0.637, X + (36 + 72 * ramp(reveal)) * s, h * 0.637, accent, 2)
+      label(shift ? furyName(i, furyCycle(b)) : titles[i], X, h * 0.715, shift ? 39 : 54, white, 'left', 'Raj', w * 0.52)
     }
+    c.restore()
     return
   }
   if (game.slow > 0) {
@@ -220,6 +370,12 @@ export function hud(game, state, dt, t) {
     c.fillStyle = radial
     c.fillRect(0, 0, w, h)
   }
+  const localSlot = guest ? 1 : hosting ? 0 : undefined
+  const uiScale = Math.max(s,.76)
+  // Draw the optical elements under the readouts, and cut their luminance out
+  // of the bottom shading only. The vignette can no longer grey out a flare.
+  c.save()
+  c.shadowBlur=0
   const shadow = c.createLinearGradient(0, 0, 0, h)
   shadow.addColorStop(0, '#000919c9')
   shadow.addColorStop(0.21, '#0000')
@@ -227,9 +383,27 @@ export function hud(game, state, dt, t) {
   shadow.addColorStop(1, '#000919e8')
   c.fillStyle = shadow
   c.fillRect(0, 0, w, h)
+  if (!game.opts.range) {
+    for(const ship of game.team){
+      if(ship.hp<=0 || (localSlot!=null && localSlot!==ship.slot))continue
+      const signal=touchSignals[ship.slot]??=rollSignal(game,ship)
+      if(!(signal?.warning || signal?.state==='perfect'))continue
+      const [cx,cy]=coreProject31(ship)
+      const radius=uiScale*(settings.calm?62:138)
+      const clear=c.createRadialGradient(cx,cy,0,cx,cy,radius)
+      clear.addColorStop(0,'#fff')
+      clear.addColorStop(.35,'#fffffff0')
+      clear.addColorStop(1,'#ffffff00')
+      c.globalCompositeOperation='destination-out'
+      c.globalAlpha=signal.state==='perfect'?Math.min(1,ship.perfect/.38):1
+      c.fillStyle=clear
+      c.fillRect(cx-radius,cy-radius,radius*2,radius*2)
+    }
+  }
+  c.restore()
   label(
     game.opts.range
-      ? '06   /   光痕试飞'
+      ? (game.rangeTargets ? '命中靶数  /  1 秒' : '06   /   光痕试飞')
       : game.lesson
         ? '00   /   试飞场'
         : game.beyond
@@ -241,8 +415,25 @@ export function hud(game, state, dt, t) {
     cyan,
     'left',
   )
-  label(String(game.score).padStart(8, '0'), x, y + 26 * s, 21, white, 'left', 'Orbit')
+  const scoreText = game.rangeTargets
+    ? game.actors.filter(a => a.calibration && game.timer - a.lastHit <= 1).length + ' / 11'
+    : String(game.score).padStart(8, '0')
+  label(scoreText, x, y + 26 * s, 21, white, 'left', 'Orbit')
   if (game.combo > 1) label('× ' + game.combo + '   CHAIN', x, y + 53 * s, 17, amber, 'left')
+  if (game.rush && b?.hp > 0 && b.deliveries && b.deliveries < RUSH_PACKS && !(narrow && game.allies?.length)) {
+    const next = Math.max(0, b.deliveries * RUSH_INTERVAL - b.t)
+    const offset = (game.combo > 1 ? 1 : 0) + (game.allies?.length ? 1 : 0)
+    const eta = realTime(next,game.slow)
+    const bay = y + (54 + offset * 23)*s
+    const col = eta < 1 ? amber : cyan
+    label('空投   ' + eta.toFixed(1) + ' s',x,bay,Math.max(14,10/s),col,'left','Raj',118*s)
+    bar(x,bay+11*s,95*s,1-next/RUSH_INTERVAL,col,2)
+  }
+  const small = narrow || h < 520
+  const cueWidth = narrow ? w*.94 : w*.55
+  const onAir=radioLive(game)
+  const comms=onAir && radioBounds(minis.length)
+  let warningBottom = 0
   if (b && b.hp > 0) {
     const yy = narrow ? 104 * s : 28 * s,
       ww = Math.min(w * 0.47, 435 * s)
@@ -272,42 +463,61 @@ export function hud(game, state, dt, t) {
       if (wind > 0) {
         const num = incoming(game, b),
           time = b.crystal ? b.fire : b.beam
-        const y = yy + (b.guard ? 56 : 39) * s
-        const txt = b.crystal
-          ? '脉冲星环　·　进青框充能'
+        const txt = b.fractal ? refrain(game,b)
+          : !b.fractal && b.rage ? furyName(num, furyCycle(b))
           : !b.fractal && !(b.special % 2)
-            ? specialNames[num]
+            ? num === 0 ? arrayName(b.arrayMask) : specialNames[num]
             : signatures[num]
-        label(
-          '⚠　' + txt + '   ' + time.toFixed(1) + ' s',
-          w / 2,
-          y,
-          15,
-          wind > 0.7 ? red : amber,
-          'center',
-          'Raj',
-          ww,
-        )
+        if (!b.crystal) {
+          const lineY = yy + (b.guard ? 37*s + 24*uiScale : 42*uiScale)
+          ribbon(c,w/2,lineY,cueWidth,txt,realTime(time,game.slow),1-wind,
+            wind > .7 && !settings.contrast ? '#ff8e88' : amber,s)
+          warningBottom=lineY+14*uiScale
+        }
       }
     }
-    if (b.crystal) {
-      const current = b.windows?.[0]
-      if (current || tell(b) > 0)
-        for (const dir of [-1, 1]) {
-          const point = gap(current?.angle ?? aperture(b), dir)
-          const [px, py] = project(point.x, point.y, 0)
-          const u = current ? Math.max(0, current.eta / 2) : 1
-          lock(px, py, (16 + 11 * u) * s, cyan)
-          if (current) label(current.eta.toFixed(1) + ' s', px, py - 32 * s, 13, cyan)
+    const gating=b.crystal && (b.windows?.length || tell(b)>0)
+    gateTransition(gating ? (b.windows?.[0]?.angle ?? aperture(b)) : undefined,game.timer)
+    if (gateAsh) for(const side of [-1,1]){
+      const q=gap(gateAsh.angle,side)
+      const [x,y]=project(q.x,q.y,0)
+      const r=Math.abs(project(q.x+1.12,q.y,0)[0]-x)
+      nullZone(c,x,y,r,0,game.timer,false,settings.calm,game.timer-gateAsh.start,true)
+    }
+    if (gating) {
+      const current=b.windows?.[0]
+      const points=[-1,1].map(dir=>gap(current?.angle??aperture(b),dir))
+      const u=current ? Math.min(1,current.eta*19/b.z) : 1
+      for (const q of points) {
+        const [px,py]=project(q.x,q.y,0)
+        const radius=Math.abs(project(q.x+1.12,q.y,0)[0]-px)
+        const occupants=game.team.filter(p=>p.hp>0 && p.z<1.5 && Math.hypot(p.x-q.x,p.y-q.y)<1.12)
+        nullZone(c,px,py,radius,u,game.timer,occupants.length>0,settings.calm,game.timer-gatePair.start)
+        for (const p of occupants) {
+          const a=p.slot?0:Math.PI
+          c.beginPath()
+          c.arc(px,py,radius+4*s,a-.98,a+.98)
+          c.lineWidth=3*uiScale
+          c.strokeStyle=p.slot?amber:cyan
+          c.stroke()
         }
+      }
+      const primary=gateStatus(game.team,localSlot,points)
+      const msg=current?primary:'相消带　·　任一光环充能'
+      const lineY=yy+42*uiScale
+      ribbon(c,w/2,lineY,cueWidth,msg,realTime(current?.eta??b.fire,game.slow),
+        current?u:1-tell(b),msg.includes('退回')?amber:cyan,s)
+      warningBottom=lineY+14*uiScale
     }
     if (b.guard || b.stun > 0)
       label(
         b.guard
           ? b.fractal
-            ? '先击碎回响　' + b.guard + ' / 5'
-            : '护盾核心　' + b.guard + ' / 2'
-          : '破盾增伤　' + b.stun.toFixed(1) + ' s',
+            ? game.timer - b.cutAt28 < 1.24
+              ? '打断成功　·　友机接入'
+              : '击碎回响　' + b.guard + ' / 5'
+            : (b.arrayMask !== undefined ? '激光阵列　' : '护盾核心　') + b.guard + ' / 2'
+          : (b.fractal ? '第七秒　全队增伤 +45%　' : b.arrayMask === 0 ? '增伤 +45%　' : '破盾增伤　') + b.stun.toFixed(1) + ' s',
         w * 0.5,
         yy + 37 * s,
         14,
@@ -338,7 +548,7 @@ export function hud(game, state, dt, t) {
     !narrow &&
     !game.lesson &&
     !game.opts.range && !(game.drill>=0) &&
-    !radioLive(game)
+    !onAir
   ) {
     const remain = Math.max(0, Math.ceil(game.spawnTime - game.timer))
     label(
@@ -356,59 +566,25 @@ export function hud(game, state, dt, t) {
     )
     bar(w / 2 - 100 * s, y + 16 * s, 200 * s, game.timer / game.spawnTime, cyan, 2)
   }
-  const m = game.task
-  const approachGuide = game.timer > 1.55 && game.phase === 'run' ? guidance(game) : null
-  if (m && !m.disabled && !b && game.timer > 1.55) {
-    const Y = y + 85 * s
-    label(
-      (m.done ? '✓  ' : m.failed ? '×  ' : '') +
-        m.name +
-        '    ' +
-        (game.convoy ? '◆ ' + game.convoy.hp + ' / 4' : m.value + ' / ' + m.goal),
-      x,
-      Y,
-      14,
-      m.done ? '#75ffce' : m.failed ? red : cyan,
-      'left',
-    )
-    bar(x, Y + 12 * s, 137 * s, game.convoy ? game.convoy.hp / 4 : m.value / m.goal, '#65e5c5', 2)
-  }
-  if (approachGuide) {
-    for (const [index,guide] of approachGuide.pilots.entries()) {
-      const yy=y+(120+index*28)*s, xx=x+13*s
-      const ink=guide.aligned?'#92ffbc':guide.slot?amber:cyan
-      c.save()
-      c.translate(xx,yy)
-      c.scale(s,s)
-      c.fillStyle='#031020dc'
-      c.fillRect(-13,-12,137,24)
-      c.strokeStyle=ink
-      c.lineWidth=2.3
-      c.beginPath()
-      if(guide.aligned){
-        c.moveTo(-6,-1)
-        c.lineTo(-1,4)
-        c.lineTo(6,-5)
-      }else{
-        c.rotate(guide.angle)
-        c.moveTo(-7,0)
-        c.lineTo(7,0)
-        c.moveTo(1,-6)
-        c.lineTo(7,0)
-        c.lineTo(1,6)
-      }
-      c.stroke()
-      c.restore()
-      const caption=(game.team.length>1?'P'+(guide.slot+1)+'  ':'')+(guide.aligned?'对准':'修正')
-      label(caption,xx+14*s,yy,15,ink,'left')
-      label(Math.round(guide.gap*meters)+' m',xx+116*s,yy,15,white,'right')
-    }
+  const noticeY = game.opts.range
+    ? (narrow ? Math.max(h * .085, 57) + 81 : Math.max(w <= 580 ? 66 : 46, h * .135))
+    : Math.max(warningBottom+15*uiScale, h*(game.timer<1.55&&!b ? .136 : .185),
+          comms && !narrow ? comms.y+comms.halfH+17*uiScale : 0)
+  const tagCeiling = Math.max(54*s,warningBottom,left>0 ? noticeY+12*uiScale : 0)
+  const charging28 = b?.fractal && b.guard && tell(b) > 0 ? voices(game,b) : []
+  const showObjective = game.task && !game.task.disabled && game.phase === 'run' && game.timer > 1.55 &&
+    (!b || (game.stage === 4 && !game.task.done && !game.beyond && !narrow))
+  const approachGuide = showObjective ? guidance(game,localSlot) : null
+  let odLine = 144*s
+  if (showObjective) {
+    const top = y + (narrow && minis.length ? 183 : 72)*s
+    odLine = Math.max(odLine,objectivePanel(c,game,approachGuide,x,top,s,settings.calm))
   }
   if (game.convoy) {
     const a = game.convoy,
       [u, v] = project(a.x, a.y, a.z, a.echo)
     label('运输舰', u, v - 53 * s, 12, a.flash ? red : '#66fede')
-    bar(u - 27 * s, v - 44 * s, 54 * s, a.hp / 4, cyan, 2)
+    bar(u - 27 * s, v - 44 * s, 54 * s, a.hp / (a.max || 4), cyan, 2)
   }
   if (game.phase === 'run') {
     const X = w * 0.5,
@@ -427,7 +603,14 @@ export function hud(game, state, dt, t) {
     )
     bar(X - 58 * s, Y + 7 * s, 116 * s, game.slow ? game.slow / 2.35 : game.focus / 100, '#cf90ff', 3)
   }
-  const locks = game.team.map((p) => (p.hp > 0 ? targets(game, p) : []))
+  // Show committed tracks, not the entire seeker field. The LAN guest receives IDs.
+  const tracks = game.team.map(() => new Map())
+  for (const m of game.shots) {
+    if (m.weapon !== 3 || m.hostile || !m.target || m.dead) continue
+    const id = m.target.id ?? m.target, map = tracks[m.owner]
+    if (map) map.set(id, (map.get(id) || 0) + 1)
+  }
+  const locks = tracks.map((map) => game.actors.filter(a => map.has(a.id)))
   for (let a of game.actors) {
     if (a.flank && a.t < 0.95) {
       let sign = a.flank,
@@ -445,11 +628,36 @@ export function hud(game, state, dt, t) {
       r = Math.abs(project(a.x + a.r, a.y, a.z, a.echo)[0] - u)
     if (a.echo !== undefined) {
       const col = ['#ff9578', '#ddabff', '#ffb668', '#ffdf88', '#92f8ff'][a.echo]
-      const sy = Math.max(90 * s, v - r - 21 * s)
-      c.fillStyle = '#050919de'
-      c.fillRect(u - 37 * s, sy - 8 * s, 74 * s, 16 * s)
-      label(titles[a.echo], u, sy, 12, col)
-      if (!locks.some((l) => l.includes(a))) bar(u - 16 * s, v - r - 10 * s, 32 * s, a.hp / a.max, col, 2)
+      const winding = charging28.includes(a.echo)
+      const radius = Math.max(14*s, r + 6*s)
+      const top = v - radius - 15*s
+      const ceiling = Math.max(warningBottom+12*uiScale,(narrow ? 178 : 108)*s)
+      const sy = top < ceiling ? v + radius + 16*s : top
+      const sx = Math.min(w-40*s,Math.max(40*s,u))
+      if (winding) {
+        c.save()
+        c.lineCap='round'
+        for (const [end,width,tint] of [[1,5,'#200e0ee6'],[b.beam/1.55,3,'#ffd25c']]) {
+          c.beginPath()
+          c.arc(u,v,radius,-Math.PI/2,(2*end-.5)*Math.PI)
+          c.strokeStyle=tint
+          c.lineWidth=width*s
+          c.stroke()
+        }
+        c.restore()
+      }
+      // Keep quiet seals unlabelled during a call. Gold numerals match the
+      // order of attacks in the ribbon, and either seal interrupts the duet.
+      const condensed=small || charging28.length>0
+      const tag=winding ? (charging28.length>1?(charging28.indexOf(a.echo)+1)+' ':'')+'打断' : titles[a.echo]
+      if (winding || !condensed) {
+        const unit=winding?uiScale:s, half=(winding?25:40)*unit
+        const anchor=Math.min(w-half-3,Math.max(half+3,sx))
+        c.fillStyle=winding?'#562304f5':'#050919de'
+        c.fillRect(anchor-half,sy-9*unit,half*2,18*unit)
+        label(tag,anchor,sy,13*unit/s,winding?'#fff4b4':col,'center','Raj',2*half-4*unit)
+      }
+      if (!locks.some((l)=>l.includes(a))) bar(sx-16*s,condensed&&!winding?v+radius+3*s:sy+9*uiScale,32*s,a.hp/a.max,col,2)
     }
     if (!a.big && a.fire > 0 && a.fire < 0.44 && a.z > 12 && a.z < 75 && !a.dummy && !a.node) {
       c.beginPath()
@@ -458,19 +666,90 @@ export function hud(game, state, dt, t) {
       c.lineWidth = 2.3 * s
       c.stroke()
     }
+    // A split reticle tracks only live laser emitters. Dropped mines
+    // cannot be cancelled, so their floor countdown is the only marking.
+    if (a.raid && a.i < 2 && a.hp > 0) {
+      const ray = game.beams.find(b => b.source === a.id && b.type === 5 && b.t > 0)
+      if (ray) {
+        const progress = 1 - ray.t / ray.total
+        const R = Math.max(14*s, r + 5*s) + (1-progress)*6*s
+        const tint = settings.contrast ? '#fff354' : '#ffc270'
+        c.save()
+        c.lineWidth = 2.35*s
+        c.strokeStyle = tint
+        c.shadowColor = '#271205'
+        c.shadowBlur = 3*s
+        for (const side of [0,Math.PI]) {
+          const d = .22 + .95*progress
+          c.beginPath()
+          c.arc(u,v,R,side-d,side+d)
+          c.stroke()
+        }
+        const yy = v-R-10*s
+        if (yy>75*s && !a.marked && !a.hunter) {
+          c.fillStyle = '#130f1aca'
+          c.fillRect(u-25*s,yy-8*s,50*s,16*s)
+          label('可打断',u,yy,12,tint)
+        }
+        c.restore()
+      }
+    }
     if (a.scout && a.z < 55 && !a.marked)
       line(u - 7 * s, v + r + 5 * s, u + 7 * s, v + r + 5 * s, '#cb8aff', 2)
-    if (a.dummy) label('训练靶', u, v - r - 22 * s, 16, cyan)
-    if (a.hunter || a.marked) {
-      const col = a.hunter ? '#fb79ff' : amber
+    if (a.dummy && !a.calibration) label('训练靶', u, v - r - 22 * s, 16, cyan)
+    if ((a.hunter && game.convoy) || (a.marked && !game.task?.done)) {
+      const gap = a.hunter && game.convoy ? a.z - game.convoy.z : Infinity
+      const col = a.hunter ? (gap < 13 ? red : '#fb79ff') : amber
+      if (a.hp > 0 && !game.task?.failed && !game.task?.done && a.z > 1 &&
+          ((gap > 1 && gap < 72) || (a.marked && a.z < 82))) {
+        const y = a.hunter ? Math.min(v - r - 22*s, v - 78*s) : v - r - 25*s
+        if (y > Math.max(76*s,tagCeiling+13*s) && u > 46*s && u < w-46*s &&
+            !(comms && Math.abs(y-comms.y)<comms.halfH+13*s && Math.abs(u-w/2)<comms.halfW+46*s)) {
+          c.fillStyle='#080c18df'
+          c.fillRect(u-44*s,y-11*s,88*s,22*s)
+          label(a.hunter ? '拦截  ' + Math.round(gap * meters) + ' m' : '支线  /  重舰',
+            u,y,14,col,'center','Raj',83*s)
+          bar(u-44*s,y+10*s,88*s,a.hp/a.max,col,2)
+        }
+      }
       for (let j of [-1, 1])
         for (let k of [-1, 1]) line(u + j * (r + 8 * s), v, u, v + k * (r + 8 * s), col, 1.65)
     }
-    let focus = locks.some((list) => list.includes(a))
-    if (focus) {
+    // A launched seeker keeps its track even when its pilot changes course or ammo.
+    const count = (tracks[0].get(a.id) || 0) + (tracks[1]?.get(a.id) || 0)
+    const focus = count > 0 || locks.some((list) => list.includes(a))
+    if (focus && !a.arrayGun) {
+      if (count) {
+        const radius = Math.max(15*s,r*1.13), n = Math.min(count,4)
+        // Up to four short, inward ticks under the target leave its silhouette clear.
+        const bottom = v + radius + 4*s
+        for (let j=0; j<n; j++) {
+          const left = u + (j-(n-1)/2)*5*s
+          line(left-s,bottom+3*s,left+s,bottom,cyan,2*s)
+        }
+      }
+    }
+    if (a.arrayGun) {
+      const beam = game.beams.find(o => o.source === a.id && o.type === 5)
+      const rad = Math.max(16*s, r*1.16), col = beam ? red : focus ? amber : cyan
+      lock(u, v, rad, col)
+      const y = v-rad-4*s
+      c.fillStyle = '#020816d9'
+      c.fillRect(u-21*s, y-18*s, 42*s, 22*s)
+      bar(u-20*s, y, 40*s, a.hp/a.max, col, 3)
+      const side = a.side < 0 ? 'L' : 'R'
+      label(beam ? side + ' ' + Math.max(0,beam.t).toFixed(1) : side, u, y-9*s, 13, col)
+      if (beam && beam.t > 0) {
+        c.beginPath()
+        c.arc(u,v,rad+4*s,-Math.PI/2, Math.PI*(1.5-2*beam.t/beam.total))
+        c.strokeStyle = col
+        c.lineWidth = 2*s
+        c.stroke()
+      }
+    } else if (focus) {
       lock(u, v, Math.max(15 * s, r * 1.13), amber)
-      if (!a.big) bar(u - 15 * s, v - r - 7 * s, 30 * s, a.hp / a.max, amber, 2)
-    } else if (a.node) {
+      if (!a.big && !a.calibration) bar(u - 15 * s, v - r - 7 * s, 30 * s, a.hp / a.max, amber, 2)
+    } else if (a.node && a.echo == null) {
       lock(u, v, Math.max(16 * s, r * 1.2), cyan)
     } else if (!a.big) {
       line(u - 4 * s, v - r - 6 * s, u, v - r - 2 * s, red, 2)
@@ -479,47 +758,14 @@ export function hud(game, state, dt, t) {
   }
   const primary = locks[0]?.[0] || locks[1]?.[0]
   if (!narrow && game.phase === 'run') depthGauge(game, primary)
-  for (let p of game.team) {
-    if (p.hp <= 0) continue
-    let imminent = null
-    for (let o of game.shots) {
-      if (!o.hostile || o.z > p.z + 24) continue
-      let a = approach(p, o, game.slow)
-      if (!a || a.t > 0.82 || a.d > 1.6 || a.t >= (imminent?.t ?? 1)) continue
-      imminent = a
-    }
-    if (imminent) {
-      const a = imminent,
-        [u, v] = project(a.x, a.y, a.z, a.echo),
-        danger = a.t < 0.26,
-        col = danger ? amber : red
-      c.strokeStyle = col
-      c.lineWidth = 2 * s
-      c.beginPath()
-      c.arc(u, v, (13 + a.t * 28) * s, 0, Math.PI * 2)
-      c.stroke()
-      c.beginPath()
-      c.arc(u, v, (18 + a.t * 28) * s, -Math.PI / 2, -Math.PI / 2 + a.t * 7.66)
-      c.stroke()
-      label(danger ? '翻滚' : a.t.toFixed(2) + ' s', u, v - (32 + a.t * 28) * s, 12, col)
-    }
-  }
   for (const b of game.beams) {
     const pos = pose(b),
       [u, v] = project(pos.x, pos.y, pos.z)
     const col = ['#ffdb94', '#e4aaff', '#ffad67', '#ffe991', '#88faff', '#ff4874', '#ffc062'][b.type]
-    for (const p of game.team) {
-      if (p.hp <= 0) continue
-      const eta = realTime(during(b, p), game.slow)
-      if (eta <= 0 || eta > 1.5 || !forecast(b, p)) continue
-      const [px, py] = project(p.x, p.y, p.z)
-      const a = eta < 0.26 ? amber : col
-      c.strokeStyle = a
-      c.lineWidth = 2 * s
-      c.beginPath()
-      c.arc(px, py, 42 * s, -Math.PI * 0.5, -Math.PI * 0.5 + (eta / 1.5) * Math.PI * 2)
-      c.stroke()
-      label(eta < 0.26 ? '翻滚' : names[b.type] + '  ' + eta.toFixed(1) + ' s', px, py - 56 * s, 13, a)
+    if (b.fury29 && b.type >= 5) {
+      const z = (guest || hosting || game.team.length === 1) ? (game.team[guest ? 1 : 0]?.z || 0) : 0
+      furyOrdnance(c,project,z,b,col,s,settings.calm)
+      continue
     }
     if (b.type >= 5) {
       const [cx, cy] = project(b.x, b.y, 0),
@@ -542,7 +788,10 @@ export function hud(game, state, dt, t) {
       c.restore()
       continue
     }
-    if (b.t > 1.03 && (b.type !== 2 || b.angle === 2) && (b.type !== 4 || !b.angle)) {
+    if (b.fury29) {
+      const z = (guest || hosting || game.team.length === 1) ? game.team[guest ? 1 : 0]?.z || 0 : 0
+      furyFootprint(c, project, pose(b, z / 23), b, col, s, settings.calm)
+    } else if (b.t > 1.03 && (b.type !== 2 || b.angle === 2) && (b.type !== 4 || !b.angle)) {
       label(names[b.type], u, v - 33 * s, 12, col)
     }
   }
@@ -550,34 +799,49 @@ export function hud(game, state, dt, t) {
     let [u, v] = project(a.x, a.y, a.z, a.echo)
     const top = project(a.x, a.y + (a.kind === 'ring' ? 2.1 : 0.92), a.z)[1]
     if (a === approachGuide?.target) {
-      const col=approachGuide.pilots.some(p=>p.aligned)?'#92ffbc':a.kind==='ring'?amber:cyan
-      const r=Math.max(Math.abs(top-v)+6*s,19*s)
-      for(const side of [-1,1]){
-        line(u+side*r,v,u+side*(r+6*s),v-6*s,col,2)
-        line(u+side*r,v,u+side*(r+6*s),v+6*s,col,2)
-      }
+      const aligned=approachGuide.pilots.some(p=>p.aligned)
+      const pod=a.kind==='pod'
+      rendezvous(c,u,v,Math.abs(top-v),s,aligned,pod,settings.calm,t)
+      const tag=tag33(u,v,Math.abs(top-v),s,w,h,tagCeiling,comms,odLine)
+      if(!tag)continue
+      const [px,py]=tag
+      c.fillStyle='#021322eb'
+      c.fillRect(px-45*s,py-10*s,90*s,21*s)
+      label(pod?'支线  /  救援':'支线  /  星门',px,py,14,aligned||pod?'#97ffca':amber,'center','Raj',84*s)
+      continue
     }
-    badge(c, a.kind, u, v, a.z, s, narrow, settings.calm ? 0 : t, Math.abs(top - v))
+    const local = game.team[guest ? 1 : 0]
+    const both = !guest && !hosting && game.team.length === 2
+    const blocked = both ? game.team.every(p => !canTake(p,a)) : !canTake(local,a)
+    const owner = game.team.length > 1 && a.supplySlot != null ? 'P' + (a.supplySlot + 1) + ' ' : ''
+    badge(c, a.kind, u, v, a.z, s, narrow, settings.calm ? 0 : t, Math.abs(top - v),
+      owner, blocked, !both && !blocked && swapsWeapon(local,a))
   }
   for (const a of game.allies || []) {
     if (game.phase !== 'run') continue
-    const [x, y] = project(a.x, a.y, a.z, a.echo)
-    const r = Math.max(12 * s, Math.abs(y - project(a.x, a.y + 0.64, a.z)[1]))
+    const [x, y] = pilotProject28(a)
+    const r = Math.max(12 * s, Math.abs(y - pilotProject28(a, .64)[1]))
     line(x - 6 * s, y - r - 6 * s, x, y - r, cyan, 2)
     line(x, y - r, x + 6 * s, y - r - 6 * s, cyan, 2)
-    if (!narrow || a.age < 2)
+    if (a.block > 2.39 && a.intercept)
+      label('拦截', x, y-r-16*s, 13, '#aaffcf')
+    else if (!small && !warningBottom && a.age > .21)
       label('07 · ' + ['α', 'β', 'γ', 'δ', 'ε'][a.echo], x, y - r - 16 * s, 12, cyan)
   }
   if (game.allies?.length) {
     label('友机  ' + game.allies.length + ' / 5', x, y + (game.combo > 1 ? 76 : 54) * s, 14, cyan, 'left')
   }
+  const duo = game.team.length===2 && game.team.every(p=>p.hp>0)
+  const locations=duo?game.team.map(p=>project(p.x,p.y,p.z)):[]
+  const overlap=duo && Math.abs(locations[0][0]-locations[1][0])<142*uiScale &&
+    Math.abs(locations[0][1]-locations[1][1])<96*uiScale
+  const together=overlap && localSlot==null
   for (let p of game.team) {
     if (p.hp > 0) {
       const target = locks[p.slot][0],
-        z =
-          target?.z ??
-          Math.max(p.z + 9, Math.min(55, ...game.actors.filter((a) => a.z > p.z + 2).map((a) => a.z)))
-      let [u, v] = project(p.x, p.y, z),
+        z = (b?.fractal && b.guard ? b.z - 8 : target?.z) ?? (p.beam?.segments?.find(seg => !seg.wing && seg.targetId)?.tz || 48)
+      const aim = flightPoint(game, p, z)
+      let [u, v] = project(aim.x, aim.y, z, 'lane'),
         [px, py] = project(p.x, p.y, p.z)
       if (target) {
         const [x0, y0] = project(target.x, target.y, target.z, target.echo)
@@ -585,7 +849,7 @@ export function hud(game, state, dt, t) {
         const dir = x0 > w * 0.74 ? -1 : 1,
           bx = x0 + dir * (r + 18 * s),
           by = y0 - r * 0.64 - 10 * s
-        if (target === primary && (!p.slot || !locks[0]?.[0])) {
+        if (target === primary && !charging28.length && (!p.slot || !locks[0]?.[0])) {
           line(x0 + dir * r, y0 - r * 0.64, bx, by, amber, 1)
           line(bx, by, bx + dir * 49 * s, by, amber, 1)
           label(Math.round((z - p.z) * meters) + ' M', bx + dir * 24 * s, by - 9 * s, 13, amber)
@@ -594,7 +858,8 @@ export function hud(game, state, dt, t) {
       if (!narrow) {
         for (let i = 0; i < 3; i++) {
           const q = p.z + (z - p.z) * (0.14 + 0.16 * i)
-          const [x, y] = project(p.x, p.y, q)
+          const d = flightPoint(game, p, q)
+          const [x, y] = project(d.x, d.y, q, 'lane')
           c.fillStyle = p.slot ? '#ffd08c99' : '#91f5ff9c'
           c.fillRect(x - s, y - s, 2 * s, 2 * s)
         }
@@ -608,8 +873,54 @@ export function hud(game, state, dt, t) {
       line(u + 19 * s, v, u + 7 * s, v, c.strokeStyle, 1.6)
       line(u, v - 18 * s, u, v - 7 * s, c.strokeStyle, 1.6)
       line(u - 1, v, u + 1, v, white, 2.4)
-      if (p.riposte) label('反击', px, py - 64 * s, 12, amber)
-      if (game.team.length > 1) label('P' + (p.slot + 1), px, py - 46 * s, 12, p.slot ? amber : cyan)
+      const signal=localSlot==null || localSlot===p.slot ? (touchSignals[p.slot] ?? rollSignal(game,p)) : null
+      if (signal) {
+        const key=signal.state!=='now'||navigator.maxTouchPoints?'':navigator.getGamepads?.()[p.slot]?'B':
+          p.slot&&!guest?'右 SHIFT':keyName(settings.binds,'ShiftLeft')
+        if(approachGuide && !signal.threat && (signal.state==='ready'||signal.state==='cool')) {
+          const pilot=approachGuide.pilots.find(q=>q.slot===p.slot)
+          bearing(c,px,py,s,pilot,approachGuide.target.kind==='pod',settings.calm,t)
+        }
+        if((signal.warning || p.perfect) && !game.entry && !game.shift25 && !game.cross25 && !game.opts?.range) {
+          const [cx,cy]=coreProject31(p)
+          star31(c,cx,cy,uiScale,p,signal,settings.calm,together)
+        }
+        if (together) {
+          const urgent=signal.state==='now'
+          const title=urgent?(key?key+' ':'')+'翻滚':signal.state==='perfect'?'完美规避':
+            signal.guarded?'无敌 '+(Math.ceil(p.cool*10)/10).toFixed(1)+'s':signal.state==='cool'?(p.riposte&&!signal.threat?'反击 '+p.riposte.toFixed(1)+'s':'冷却 '+p.cool.toFixed(1)):signal.warning?'准备翻滚':signal.threat?'来袭':''
+          const half=56*uiScale
+          const mid=Math.max(2*half+5,Math.min(w-2*half-5,(locations[0][0]+locations[1][0])/2))
+          // Place identifiers above the corresponding ship even after crossing.
+          const left = locations[0][0] <= locations[1][0] ? 0 : 1
+          const dx=mid+(p.slot===left?-1:1)*(half+2)
+          const dy=Math.max(14*uiScale,Math.min(...locations.map(q=>q[1]))-66*uiScale)
+          c.fillStyle=urgent?'#0742acfa':'#020c1ce8'
+          if (title) {
+            c.fillRect(dx-half,dy-11*uiScale,2*half,22*uiScale)
+            // At crossing distances the wing arcs would merge. Give each
+            // pilot an independent pair of converging rails under their key.
+            if (signal.warning || signal.state==='perfect') {
+              const ratio=urgent ? signal.threat.contact/rollGate :
+                signal.warning ? (warningLead-signal.threat.contact)/(warningLead-rollGate) : p.perfect/.52
+              const span=half * (settings.calm ? 1 : Math.min(1,Math.max(.08,ratio)))
+              c.fillStyle=signal.state==='perfect'?'#86ffd7':urgent?white:p.slot?amber:cyan
+              const edge=signal.warning&&!urgent?half-span:0
+              c.fillRect(dx-edge-span,dy+10*uiScale,span,2.5*uiScale)
+              c.fillRect(dx+edge,dy+10*uiScale,span,2.5*uiScale)
+            }
+          }
+          label('P'+(p.slot+1)+' '+title,dx,dy,15*uiScale/s,urgent?white:p.slot?amber:cyan,'center','Raj',2*half-6)
+        } else {
+          if (!signal.threat && signal.state!=='perfect') promptSide[p.slot]=0
+          const side = duo || settings.calm || (!signal.threat && signal.state!=='perfect') ? 0 :
+            (promptSide[p.slot] ||= (px < 158*uiScale ? 1 : px > w-158*uiScale ? -1 : u > px ? -1 : 1))
+          pilotArc(c,px,py,uiScale,p,signal,key,settings.calm,w,side)
+        }
+      }
+      if (!together && p.riposte && (!signal || (signal.state==='cool' && !signal.threat) || signal.state==='ready'))
+        gain31(c,px,py,uiScale,p,w)
+      if (game.team.length > 1 && !together && (!overlap || localSlot===p.slot)) label('P' + (p.slot + 1), px, py - 46 * s, 12, p.slot ? amber : cyan)
       if (p.type === 1 && p.charge > 0) {
         const loaded=p.charge>=1
         bar(px-29*s,py+36*s,58*s,p.charge,loaded?white:amber,4)
@@ -618,25 +929,49 @@ export function hud(game, state, dt, t) {
     }
     let l = p.slot && (narrow || navigator.maxTouchPoints) ? w - x - edge : x + p.slot * (edge + 30 * s),
       bot = h - 25 * s
-    label(
-      'P' +
-        (p.slot + 1) +
-        '   ' +
-        (p.hp > 0
-          ? (p.weapon
-              ? ['', '散射', '光束', '追踪'][p.weapon]
-              : ['VECTOR', 'AEGIS', 'PHANTOM'][p.type]) +
-            '   LV.0' +
-            p.level
-          : '离线'),
-      l,
-      bot - 51 * s,
-      15,
-      p.slot ? amber : cyan,
-      'left',
-      'Raj',
-      edge,
-    )
+    const local = guest ? p.slot === 1 : !hosting || !p.slot
+    const locked = local ? pilotLocks[guest ? 0 : p.slot] : p.weaponLock
+    const size = Math.max(15, 10.5 / s)
+    const ready = canLock(game) && p.hp > 0
+    const color = p.slot ? amber : cyan
+    const compact = edge < 134
+    const key = p.slot && !guest ? '；' : keyName(settings.binds,'KeyX')
+    const hint = !ready ? '' : locked ? '已锁' : !local ? '' : navigator.maxTouchPoints ? '锁弹' : key + ' 锁弹'
+    const plate = hint ? Math.min(edge * .34, (compact || navigator.maxTouchPoints || locked ? 42 : 55)*s) : 0
+    const cy = bot - 53*s
+    const mode = ['磁轨', '散射', '光束', '追踪'][p.weapon] || (compact ? '标准' : ['VECTOR', 'AEGIS', 'PHANTOM'][p.type])
+    const range = edge - plate - 4*s
+    const receipt = received[p.slot]
+    if (receipt && (receipt.ttl -= dt) > 0 && p.hp > 0) {
+      c.save()
+      c.globalAlpha=Math.min(1,receipt.ttl*3.5)
+      const rise = settings.calm ? 0 : 6*s*Math.min(1,(1.35-receipt.ttl)*6)
+      const y0 = cy-23*s-rise
+      const start = l
+      c.fillStyle='#02141ede'
+      c.fillRect(start,y0-11*s,edge,22*s)
+      c.fillStyle=color
+      c.fillRect(start,y0-11*s,2*s,22*s)
+      label(receipt.text,start+6*s,y0,size,white,'left','Raj',edge-9*s)
+      c.restore()
+    }
+    if (local && canLock(game)) positionSwitch(p.slot,l,cy,edge,s)
+    if (ready) {
+      c.fillStyle='#03111dbc'
+      c.fillRect(l,cy-15*s,edge,27*s)
+      for(let i=0;i<8;i++){
+        c.fillStyle = i<p.level ? color : '#55708777'
+        c.fillRect(l+i*range/8, cy+8*s, range/8-2*s, 2.5*s)
+      }
+      if (hint) {
+        const start = l + edge - plate
+        c.fillStyle = locked ? color : '#2e536999'
+        c.fillRect(start,cy-14*s,plate,25*s)
+        label(hint,start+plate/2,cy-s,size*.95,locked?'#001220':white,'center','Raj',plate-3*s)
+      }
+    }
+    label('P'+(p.slot+1)+'  '+(p.hp>0 ? mode+'   LV.0'+p.level : '离线'),
+      l+2*s,cy-3*s,size,color,'left','Raj',range-4*s)
     for (let n = 0; n < p.max; n++) {
       c.fillStyle = n < p.hp ? (p.hp < 2 ? red : white) : '#ffffff40'
       c.fillRect(l + (n * edge) / p.max, bot - 37 * s, edge / p.max - 3, 6 * s)
@@ -645,7 +980,7 @@ export function hud(game, state, dt, t) {
     resources(p, l, edge)
   }
   if (!narrow && navigator.maxTouchPoints === 0) {
-    let p = game.team[0]
+    let p = game.team[guest ? 1 : 0]
     label(
       keyName(settings.binds, 'KeyE') + '   ' + (p.reheat ? '突进  ' + p.reheat.toFixed(1) : '突进就绪'),
       w - x,
@@ -677,14 +1012,18 @@ export function hud(game, state, dt, t) {
   const over = game.team.find((p) => p.odT > 0)
   if (over && game.phase === 'run') {
     const X = 26 * s,
-      Y = 144 * s
+      Y = odLine
     label('OVERDRIVE   /   ' + over.odT.toFixed(1) + ' s', X, Y, 17, amber, 'left')
     bar(X, Y + 13 * s, 137 * s, over.odT / 5, amber, 3)
   }
   if (game.lesson) {
     const l = game.lesson,
       q = lessons[l.step]
-    if (q)
+    if (l.timing) {
+      const key = navigator.maxTouchPoints ? '「翻滚」' :
+        Array.from(navigator.getGamepads?.() || []).some(Boolean) ? ' B' : ' '+keyName(settings.binds,'ShiftLeft')
+      caption(...timingCaption(l,key),h*.194,1)
+    } else if (q)
       caption(
         '0' + (l.step + 1) + '  /  06     ' + q[0],
         l.pause > 0
@@ -699,7 +1038,7 @@ export function hud(game, state, dt, t) {
         h * 0.188,
         1,
       )
-  } else if (!game.opts.mode && !game.opts.practice && !b && game.phase === 'run') radio(game)
+  } else if (onAir) radio(game,comms.y)
   if (game.drill>=0) {
     label('SIM  0'+(game.drill+1)+'   /   '+game.drillTime.toFixed(2)+' s',x,y+87*s,15,amber,'left')
   } else if (!game.opts.range && !game.lesson && game.timer < 1.55 && !b) {
@@ -711,7 +1050,7 @@ export function hud(game, state, dt, t) {
     label(
       notice,
       w * 0.5,
-      h * (game.timer < 1.55 && !b ? 0.136 : 0.185),
+      noticeY,
       19,
       amber,
       'center',
@@ -807,7 +1146,7 @@ function transmission(by, text, y, alpha, age, duration) {
   const role = portrait(by)
   const col = ['#63edff', '#ffcc86', '#d3abff', '#ff996b'][role]
   const unit = Math.min(Math.max(s, .78), w / 502),
-    box = unit * (settings.large ? 492 : 462),
+    box = Math.min(w*.96,unit * (settings.large ? 578 : 514)),
     height = unit * 78
   c.save()
   c.globalAlpha *= Math.max(0, alpha)
@@ -846,7 +1185,13 @@ function transmission(by, text, y, alpha, age, duration) {
   const x = height + 13 * unit,
     ratio = unit / s
   label(by, x, 22 * unit, 14 * ratio, col, 'left', 'Raj', box * 0.45)
-  label(text, x, 51 * unit, (settings.large ? 21 : 17) * ratio, white, 'left', 'Raj', box - x - 11 * unit)
+  const limit = box-x-11*unit
+  const px=(settings.large?21:17)*unit
+  const split=text.length*px>limit*1.055
+  const mid=Math.ceil(text.length/2)
+  const i=split?Array.from(text).reduce((best,ch,j)=>'？。，！。'.includes(ch)&&Math.abs(j+1-mid)<Math.abs(best-mid)&&j>=mid-4&&j<mid+4?j+1:best,0)||mid:0
+  if(i)label(text.slice(0,i),x,41*unit, (settings.large?19:16)*ratio,white,'left','Raj',limit)
+  label(text.slice(i),x,(i?60:51)*unit,(i?(settings.large?19:16):(settings.large?21:17))*ratio,white,'left','Raj',limit)
   label(
     ['CONTROL', 'PILOT 07', 'ECHO', 'ARK'][role],
     box - 46 * unit,
@@ -862,9 +1207,9 @@ function transmission(by, text, y, alpha, age, duration) {
   c.restore()
 }
 function debrief(g) {
-  const cue=g.sceneCue
+  const cue=g.miniRun?.lastClear ?? g.sceneCue
   if (cue?.kind !== 'miniClear' || cue.stage!==g.stage) return null
-  const age=g.timer-cue.at-.65
+  const age=g.timer-cue.at-debriefDelay(cue.group)
   return age>=0 && age<4.1 ? [age,miniLine(g.stage,cue.group)] : null
 }
 function radioLive(g) {
@@ -874,22 +1219,22 @@ function radioLive(g) {
     !g.opts.practice &&
     !g.boss &&
     g.phase === 'run' &&
-    (debrief(g) || radioTimes(g).some((at) => g.timer > at && g.timer < at + 4.1))
+    (debrief(g) || radioPair(g))
   )
 }
-function radio(g) {
-  const cue = radioTimes(g)
-  const rx=debrief(g)
-  const y=w<h ? h*.73 : g.actors.some(a=>a.mini && a.hp>0) ? 102*s : 47*s
-  if (rx && !cue.some(at=>g.timer>at && g.timer<at+4.1)) {
-    const [d,row]=rx
-    return transmission(...row,y,Math.min(1,d*5,(4.1-d)*5),d,4.1)
-  }
-  cue.forEach((at, i) => {
-    const d = g.timer - at
-    if (d > 0 && d < 4.1)
-      transmission(...spoken(g, i), y, Math.min(1, d * 5, (4.1 - d) * 5), d, 4.1)
-  })
+function radioBounds(minis) {
+  const y=w<h ? h*.73 : minis ? 109*s : Math.max(49*s,34)
+  if (!settings.faces || !cast.naturalWidth) return {y,halfW:Math.min(w*.43,262.5*s),halfH:31*s}
+  const unit=Math.min(Math.max(s,.78),w/502)
+  return {y,halfW:Math.min(w*.48,unit*(settings.large?289:257))+16*unit,halfH:39*unit}
+}
+function radio(g,y) {
+  const pair=radioPair(g)
+  const rx=pair || debrief(g)
+  if (!rx) return
+  const [age,line]=rx
+  const span=pair?callDuration:4.1
+  transmission(...line,y,Math.min(1,age*7,(span-age)*7),age,span)
 }
 function riftHUD(g) {
   const t = g.warp,
@@ -935,7 +1280,7 @@ function riftHUD(g) {
     )
     label(g.merging ? '分形畸体' : '时空晶核', X, h * 0.71, 53, white, 'left', 'Raj', w * 0.7)
     label(
-      g.merging ? '解开五重花环，让另一条航线的你归队' : '它在注视你　 /　 回到零纵深，穿过青框充能',
+      g.merging ? '击碎蓄能中的金色封印　 /　 打断合奏，救回友机' : '两股脉冲在光环内抵消　 /　 回到零纵深吸收余能',
       X,
       h * 0.806,
       16,

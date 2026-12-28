@@ -42,7 +42,7 @@ const hp = b.hp
 g.hit(b, 100)
 assert.equal(hp - b.hp, 24)
 p.x = n[0].x
-assert.equal(targets(g, p)[0], n[0])
+assert.equal(targets(g, p, 3)[0], n[0])
 g.beams.push({ axis: 0, x: p.x, t: 0.9, life: 0.48 })
 g.shots.push(incoming(6))
 for (let a of n) g.hit(a, 100)

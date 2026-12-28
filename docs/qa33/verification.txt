@@ -1,0 +1,297 @@
+Alpha 33 · 2026-12-28 · 本机 Chrome / macOS，横竖屏模拟，未测手机真机。
+npm run build 后 npm test 共 68 条命令。下列为构建与浏览器测试记录。
+formation33 读取渲染对象及 instanced buffer 的世界坐标，比较机头朝向和航道数值导数。maxAngle 为单位方向向量差的长度。
+baseline 为本轮修改来弹轮廓前采样。contrast33 按 5 个场景、2 个深度、15 个弹体、8 个方位采样弹头亮带和分隔线的亮度差。背景亮度 >=125 计入 bright，粒子随机，分组计数会有波动。
+Energy33.mp3 为 Web Audio 单独渲染的测试音轨。0.2 秒晶体，1.2 秒普通分身，2.2 秒过载分身，3.6 秒双人并发压力测试。最后一组不是常规响度。
+Preview 为固定输入及场景调度的实机剪辑，720p60，30 秒，分段录制和离线混音。0 秒晶体，6 秒星门，11 秒导弹，16 秒完美闪避，21 秒分身，26 秒奇点。
+
+---- test-final ----
+
+> stellar-assault-3d@2.0.0-alpha.33 test
+> node qa/corridor33.mjs && node qa/labels33.mjs && node qa/camera33.mjs && node qa/guard33.mjs && node qa/contact32.mjs && node qa/gyro31.mjs && node qa/dash31.mjs && node qa/star31.mjs && node qa/riposte31.mjs && node qa/ordnance31.mjs && node qa/rosette30.mjs && node qa/lens30.mjs && node qa/strata30.mjs && node qa/retry30.mjs && node qa/debris30.mjs && node qa/recovery29.mjs && node qa/herald29.mjs && node qa/chorus29.mjs && node qa/fury29.mjs && node qa/warning29.mjs && node qa/phase29.mjs && node qa/timing28.mjs && node qa/cut28.mjs && node qa/gate28.mjs && node qa/strike27.mjs && node qa/guide27.mjs && node qa/story27.mjs && node qa/nozzle26.mjs && node qa/impact26.mjs && node qa/free.mjs && node qa/response.mjs && node qa/finale.mjs && node qa/timelines.mjs && node qa/ops.mjs && node qa/depth.mjs && node qa/ports.mjs && node qa/arsenal.mjs && node qa/sim.mjs && node qa/weapons.mjs && node qa/mini-boss.mjs && node qa/scene.mjs && node qa/sentinel.mjs && node qa/flight15.mjs && node qa/blackbox15.mjs && node qa/drill15.mjs && node qa/progress15.mjs && node qa/rush16.mjs && node qa/pickup16.mjs && node qa/station17.mjs && node qa/vector18.mjs && node qa/pacing19.mjs && node qa/weapon19.mjs && node qa/material19.mjs && node qa/route19.mjs && node qa/guidance20.mjs && node qa/power20.mjs && node qa/range20.mjs && node qa/audio21.mjs && node qa/storm21.mjs && node qa/trajectory21.mjs && node qa/contacts22.mjs && node qa/fleet22.mjs && node qa/rescue22.mjs && node qa/aperture23.mjs && node qa/fleet24.mjs && node qa/duel25.mjs && node qa/crossing25.mjs && node qa/beats25.mjs
+
+Corridor33 20160 lane poses, 25 beam/hostile anchors and neutral resets passed
+Side labels 1280 35803 37920
+Side labels 844 13273 13728
+Side labels 667 10211 10584
+Side labels 390 12800 13536
+Side labels 1024 30734 32256
+PASS routed solo and co-op framing, pursuit and braking, quiet and special modes, six-minute continuity
+PASS 54 guard runs, shield, cooldown recovery, co-op, 9 formation collapses
+PASS hull entry, late map crossing, gate, protected volleys and swept shots { caught: 91, safe: 125, error: 0.0033829896860463338 }
+PASS gyro. Nine hulls with embedded sockets, articulated projection, calm, fallback and shared mesh
+{ caught: 324, safe: 652, active: 75 }
+PASS 54 directional star, gate, release and recovery sequences
+PASS nine airframes, wingtip anchoring, four shared batches, private uniforms and recovery
+PASS ordnance31 { contours: 6540, escaped: 2160, receded: 1332 }
+Folded cards, 5 finishes, 720 iris states, compact and exposed.
+5 reveals + 5 shifts across 3 aspects, focused frames 8715 min focus depth 33.50533376114691 max rad/s 0.8795223179561794
+Strata 30, route-relative clearance before field translation 11.355294459228077 near passes 15640 peak [ 8, 22, 22 ]
+PASS 90 phase entries, 120 casts, checkpoint, rally, co-op targeting, herald, practice and stage reset
+PASS five hit profiles, burst rate limit, pause reset and idle
+{
+  centre: { rings: 0, seconds: 535.2 },
+  collect: { rings: 4, seconds: 202.5 }
+}
+herald29 ok 3720 frames
+PASS 9 rail pickup and penetration paths, 480 final boss casts including 190 pairs
+PASS 15 named moves, 45 timed phase-II launches, 540 single and 2160 paired escape checks, 90288 footprint points
+PASS 216 half-second hull/audio cues, 9 ships/3 rates, sweep, focus, 16-shot salvo, LAN replacement and mute
+PASS 96 PHANTOM loadouts, all beam tiers, exact impact anchors, piercing contacts and six simultaneous arrivals/exits
+PASS timing school, 45 sequences / 360 rolls
+Five charge interrupts, same launch points, next casts and last release OK
+PASS apertures 144 min clearance 0.7214741179470012 100 unfreeze positions
+PASS boss armour hit sampling, transformation gate, pooled corona, nested crystal geometry and centre
+PASS 45 blue gate checks, cooldown, rescue tractor radius, retries, LAN target depth
+PASS 126 takes, branch scripts, knock timing and postflight evidence
+PASS 9 engines + fallback, two LOD meshes, axis lock, material sharing and iris stops, max tris 17520
+PASS 3 quality levels, sustained ion limits, buffer wrap, overflow, idle and teardown
+0 101 won 22.799999999999986 近地撤离 7 13350
+4 101 won 22.799999999999986 近地撤离 7 13350
+8 101 won 22.799999999999986 近地撤离 7 13350
+0 102 won 25.533333333333164 穿越日冕 10 18300
+4 102 won 25.533333333333164 穿越日冕 10 18300
+8 102 won 25.533333333333164 穿越日冕 10 18300
+PASS five-chain, burst, sustained response, remap, four endings, support and radio cues
+PASS 9 interactive tutorial runs
+PASS map hits, safe spaces, near miss timing and trace history
+PASS depth hold, time rupture, shield, no duplicated points on retry and ending
+PASS 30/60/120 Hz, charge gates, skip, non-sequential release, parry, assists and reset
+PASS objectives, payout, retry, convoy loss, shared focus, timing, entrance and flanking
+PASS simultaneous input shares one resource
+PASS thrust, pickups, moving collisions, defenses, timed counters, lock order and stun
+PASS wing firing ports, symmetric main guns, damage budget and laser beam ports
+PASS OD, VECTOR bombs, AEGIS Force/charge and PHANTOM clones
+0 [ 'won', 5, 2064, 1416087, 2123, 15 ] [ 'won', 5, 21, 90278, 273, 1 ]
+1 [ 'won', 5, 2090, 1489616, 2079, 7 ] [ 'won', 5, 21, 83633, 267, 3 ]
+2 [ 'won', 5, 2092, 1482129, 2084, 8 ] [ 'won', 5, 21, 90258, 250, 0 ]
+3 [ 'won', 5, 1912, 1496970, 2128, 3 ] [ 'won', 5, 21, 84424, 226, 1 ]
+4 [ 'won', 5, 1797, 1493739, 2009, 3 ] [ 'won', 5, 21, 87463, 223, 0 ]
+5 [ 'won', 5, 1945, 1581970, 2188, 4 ] [ 'won', 5, 21, 89873, 248, 1 ]
+6 [ 'won', 5, 2062, 1608602, 2078, 3 ] [ 'won', 5, 21, 88513, 216, 0 ]
+7 [ 'won', 5, 1989, 1564695, 2044, 7 ] [ 'won', 5, 21, 83798, 201, 0 ]
+8 [ 'won', 5, 2033, 1554524, 2028, 6 ] [ 'won', 5, 21, 85418, 196, 0 ]
+coop [ 'won', 5, 2509, 2041512, 2115, 1 ]
+PASS permanent weapons, continuous laser beam, tick/boss/depth and reset semantics
+PASS D1 mini bosses: schedule, mode gates, events, blocking, six patterns, retry and shared damage
+PASS scenery cue state machine
+9 2658 [ '3.16', '2.65', '1.67' ]
+10 2462 [ '3.29', '1.81', '2.37' ]
+11 2488 [ '2.71', '2.91', '1.99' ]
+12 2248 [ '2.90', '3.12', '1.95' ]
+13 1568 [ '2.92', '3.16', '2.02' ]
+14 2048 [ '3.07', '2.97', '1.94' ]
+PASS encounter pacing, continuous approach, immediate kills, clone slots, unguided beams, guard break
+PASS archive 4 routes × 39 transmissions, replay isolation and chapter filters
+drill 0 23.3
+drill 1 25.0
+drill 2 23.4
+drill 3 27.3
+drill 4 16.8
+drill 5 19.0
+drill 6 19.6
+PASS 36 two-player chapter transfers, upgrades, route, file limits and malformed progress
+PASS rush supply and checkpoints, all 9 loadouts, cross-weapon damage, co-op and bomb tally
+PASS 72 pickup paths, crossing, lock, team reservations, rebinding
+PASS station arrays, laser interruption, early shield bypass, standard fire, retry, co-op and isolation
+PASS VECTOR web geometry 7 10248 [ -2.2065999507904053, -0.3158000111579895, -2.9763998985290527 ] [ 2.2065999507904053, 0.9296000003814697, 1.7549999952316284 ]
+PASS locked engine roots and boost recovery
+Stage 1 94 waves, mini seconds [ 16.48 ]
+Stage 2 95 waves, mini seconds [ 11.8 ]
+Stage 3 93 waves, mini seconds [ 19.6 ]
+Stage 4 93 waves, mini seconds [ 20.18 ]
+Stage 5 63 waves, mini seconds [ 24.7, 23.8, 17.22 ]
+PASS six-minute chapters, dialogue, hazards, interceptors, co-op snapshots and boss entrance
+PASS 9 ships × 8 missile ranks, 3-hop damage, charge controls, 3D lane, shield and clone expiry
+PASS Carbon19 on nine jets, 15 raiders, six sentinels, five flagships, cores and emplacements. Flight triangles: 10524, 11832, 11468, 13148, 15780, 16564, 11040, 11244, 11544
+PASS campaign route speed integral, choreography, quiet mode and isolated modes
+PASS 4 camera views × 4 aspect ratios × 5 sectors, boundary positions and full thrust
+PASS 780 missiles, 8 beam tiers, exact moving refraction junctions and idle exhaust
+ship 0 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 1 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 2 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 3 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 4 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 5 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 6 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 7 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 8 ticks 24 OD ticks 13 missile/gun DPS 0.883
+PASS Alpha 20 rack cadence, split locks, reacquisition, co-op, clones and fan divergence
+PASS distinct moving-target hits: 1584 in 144 single salvos
+PASS hangar 500×, unchanged combat and reduced motion, 9 airframes, OD, skills, quality and recovery
+PASS range, all nine variants, 11 separate hits, OD relay and clean wave restart
+PASS 9 sustained beams, 8 stage cues, 5 boss cues, mix ceiling, reference pickup and rays, matching ion hits
+PASS storm21 • both slopes, 160 collision edges, two draw calls, calm and cloned strikes
+PASS 40 flight axes and frozen volleys, 54 non-missile firing modes, beam range and pickup lock
+PASS 90 raids, 5 cancellation paths, convoy and radio spacing, 30 boss barrages
+PASS 15 independent wing actuators, 6 articulated sentries, 5 charge and damage palettes. Max raider and sentry triangles 1636 2658
+PASS fusion LOD triangles per capital [ 12698, 3973, 6262, 10073, 25184 ]
+PASS 32 campaign paths, 4 outcomes, paired radio, retry rewards, 50 gates
+PASS relay bridge, 1200 windows, 5 routes, calm and quality, seek, TAA depth
+PASS 9 aircraft plus VECTOR fallback, packed normals, index ranges and visor clones
+Five hulls, dual aspect and calm presets, entry, shift and persistent deployment passed.
+crossing25: five inserts, sightlines, replay, reduced motion, skip and teardown OK
+Five stages, two pilots, timed holds, skip, damage, retry and disabled cinematics passed.
+
+---- network-final ----
+PASS perfect roll slot, sweep direction and sound suppression flag
+PASS ion and missile guest impact relay
+PASS guest touch charge and host lance snapshot
+P2 [ 1, -0.7499999865473851 ]
+P2 cue relay OK 34
+PASS two fingers on LAN guest
+PASS LAN guest sees five independent missile locks
+PASS guest guard, cooldown and clone owner/slot
+PASS both pilots Lv.1 to Lv.2 in same crystal gap, reflected in guest
+LAN PASS incl. tablet reconnect, touch, five shards and end credits
+
+---- formation33-final ----
+1280 {
+  frames: 90,
+  n: 585,
+  turns: 50,
+  max: 3.632134034370776e-7,
+  maxAngle: 4.327606519804612e-7
+}
+844 {
+  frames: 90,
+  n: 585,
+  turns: 50,
+  max: 3.632134034370776e-7,
+  maxAngle: 4.327606519804612e-7
+}
+390 {
+  frames: 90,
+  n: 585,
+  turns: 50,
+  max: 3.632134034370776e-7,
+  maxAngle: 4.327606519804612e-7
+}
+
+---- sound33 ----
+{
+  rate: 32000,
+  peak: 0.4998652935028076,
+  voices: 9,
+  buffers: 2,
+  mute: 0,
+  spark: 0.13578950023794487,
+  latch: 0.19719829656490542,
+  tail: 0.012050124602826449,
+  gap: 0.008858175465684289,
+  flow: 0.08734414776844575,
+  clone: 0.18964751139531408,
+  od: 0.21211843982527084,
+  left: 0.20637803153953038,
+  right: 0.08215958133313161,
+  quiet: 0
+}
+{
+  rate: 44100,
+  peak: 0.5020999908447266,
+  voices: 9,
+  buffers: 2,
+  mute: 0,
+  spark: 0.13448012874710671,
+  latch: 0.19788158175817555,
+  tail: 0.011507503900200578,
+  gap: 0.008101305614028798,
+  flow: 0.08678682200353059,
+  clone: 0.19178174276389753,
+  od: 0.21420402533687122,
+  left: 0.20209774668395206,
+  right: 0.07961861959582449,
+  quiet: 0
+}
+{
+  rate: 48000,
+  peak: 0.4958057403564453,
+  voices: 9,
+  buffers: 2,
+  mute: 0,
+  spark: 0.13418805455926217,
+  latch: 0.2007713030465538,
+  tail: 0.011855896545944282,
+  gap: 0.00793798953619572,
+  flow: 0.08658808007280797,
+  clone: 0.19987448429723437,
+  od: 0.22035436545299047,
+  left: 0.2053155348463326,
+  right: 0.07979647335073013,
+  quiet: 0
+}
+
+---- motor33 ----
+{"rate":32000,"loops":1,"idle":[0.022917769518390356,0.022917769518390356],"right":[0.033720171905500404,0.040312894713617015],"left":[0.03956072316881131,0.03379807091817311],"off":[0,0],"muted":[0,0]}
+{"rate":44100,"loops":1,"idle":[0.022917036563413914,0.022917036563413914],"right":[0.03399153319571973,0.03997903685399596],"left":[0.03916962556820908,0.033869988998765754],"off":[0,0],"muted":[0,0]}
+{"rate":48000,"loops":1,"idle":[0.022917521015748666,0.022917521015748666],"right":[0.03360209562923852,0.04040264855636922],"left":[0.03945740692140611,0.033751960917134546],"off":[0,0],"muted":[0,0]}
+
+---- baseline ----
+1280 all 1200 p10 p50 p90 71 131 175 below 50 37
+1280 bright 384 p10 p50 p90 55 102 167 below 50 32
+844 all 1200 p10 p50 p90 62 117 163 below 50 83
+844 bright 376 p10 p50 p90 43 92 150 below 50 58
+390 all 1200 p10 p50 p90 135 175 216 below 50 2
+390 bright 176 p10 p50 p90 112 154 194 below 50 1
+
+---- contrast33-final ----
+1280 all 1200 p10 p50 p90 107 171 196 below 50 40
+1280 bright 384 p10 p50 p90 77 156 195 below 50 21
+844 all 1200 p10 p50 p90 102 157 181 below 50 50
+844 bright 376 p10 p50 p90 73 142 180 below 50 24
+390 all 1200 p10 p50 p90 184 210 225 below 50 2
+390 bright 160 p10 p50 p90 176 206 222 below 50 1
+
+---- guide27-screen-final ----
+PASS objective and roll HUD 1440
+PASS objective and roll HUD 844
+PASS objective and roll HUD 390
+
+---- optical32-final ----
+quiet {"white":0,"light":0,"rail":0,"blue":0,"violet":0,"layers":[],"evades":0,"centre":[0,0,0]}
+Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas
+peak {"white":3824,"light":17073,"rail":2538,"blue":2038,"violet":2802,"layers":[["screen","none",0.00645269490853716]],"evades":0,"centre":[255,255,255]}
+focus {"white":1551,"light":8409,"rail":2108,"blue":755,"violet":2454,"layers":[["screen","none",0.006422647285745666]],"evades":0,"centre":[255,255,255]}
+bank {"white":2963,"light":14451,"rail":2550,"blue":1739,"violet":2989,"layers":[["screen","none",0.006438665490674536]],"evades":0,"centre":[255,255,255]}
+spark {"white":3855,"light":18425,"rail":2728,"blue":1858,"violet":2874,"layers":[["screen","none",0.006435900842831376]],"evades":1,"centre":[255,255,255]}
+release {"white":0,"light":0,"rail":0,"blue":0,"violet":0,"layers":[],"evades":1,"centre":[0,0,0]}
+reduced {"white":590,"light":2818,"rail":952,"blue":0,"violet":0,"layers":[["screen","none",0.006439441270358476]],"evades":0,"centre":[255,255,255]}
+close {"white":2724,"light":12799,"rail":1923,"blue":269,"violet":811,"layers":[["screen","none",0.0031851652800335374],["screen","none",0.0031491424487285723]],"evades":0,"centre":[255,255,255]}
+split {"white":7704,"light":29207,"rail":2917,"blue":2040,"violet":326,"layers":[["screen","none",0.006451346392077592],["screen","none",0.006443972109037906]],"evades":0,"centre":[255,255,255]}
+
+---- press32-final ----
+844 0 [ 1, { state: 'perfect', ms: 219 }, 2.066666666666667, true ]
+390 3 [ 1, { state: 'perfect', ms: 236 }, 2.1, true ]
+1024 6 [ 1, { state: 'perfect', ms: 236 }, 2.066666666666667, true ]
+
+---- signal28-final ----
+cue rms {
+  hits: [
+    0.02815222886834781,
+    0.07272291205428855,
+    0.07465607846213317,
+    0.07099918305433447,
+    0.07726197183028771,
+    0.07625108746994642
+  ],
+  quiet: [ 0, 0.000004157161405263661 ]
+}
+PASS archive 0 390
+PASS archive 1 844
+PASS archive 2 820
+PASS archive 3 1440
+
+---- soak28-final ----
+1920 [{"geo":168,"attack":5,"n":15,"fps":59.86,"js95":2.1,"p95":16.7,"p99":16.8,"stall100":0},{"geo":168,"attack":5,"n":15,"fps":60,"js95":2,"p95":16.8,"p99":16.8,"stall100":0},{"geo":168,"attack":5,"n":15,"fps":60,"js95":1.9,"p95":16.7,"p99":16.8,"stall100":0}]
+844 [{"geo":167,"attack":5,"n":15,"fps":59.86,"js95":1.9,"p95":16.8,"p99":16.8,"stall100":0},{"geo":167,"attack":5,"n":15,"fps":60,"js95":1.8,"p95":16.8,"p99":16.8,"stall100":0},{"geo":167,"attack":5,"n":15,"fps":60,"js95":1.8,"p95":16.8,"p99":16.8,"stall100":0}]
+390 [{"geo":164,"attack":5,"n":15,"fps":59.86,"js95":2.7,"p95":16.8,"p99":16.8,"stall100":0},{"geo":164,"attack":5,"n":15,"fps":60,"js95":2.1,"p95":16.7,"p99":16.8,"stall100":0},{"geo":164,"attack":5,"n":15,"fps":60,"js95":2.1,"p95":16.7,"p99":16.8,"stall100":0}]
+
+---- reel-final ----
+shot charge 01 frames 360
+shot turn 02 frames 660
+shot turn 03 frames 960
+shot evade 04 frames 1260
+shot phantom 05 frames 1560
+shot turn 06 frames 1800
+frames 1800 exit [ 0, null ]
+browser closed

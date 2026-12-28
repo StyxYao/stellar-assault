@@ -1,3 +1,193 @@
+# 星海强袭 3D · 无名质量 · Alpha 36.1
+
+> 36.1 仅调整背景音乐全局增益为 Alpha 36 的 150%（×2.5，单路 clamp 至 1.0）并更新版本号；其余内容、玩法、测试与 Alpha 36 一致。
+
+## 2026-12-28 · 六秒之后
+
+当前目录为 stellar-assault-3d-alpha36.1。先运行 npm test 和 npm run build。用 Chrome 打开 release/Stellar-Assault-3D.html。运行 node qa/look36.mjs 抽帧，node qa/preview36.mjs 与 python3 forge/preview36.py 生成 30 秒实战预览。Web 版使用 build/site，Play 保留过场，Chrome 轻量包删去预录视频。
+
+- 战役入门时刻由 src/transit36.js 同步实战、音效、摄影与无线电。qa/transit36.mjs 逐关检查敌人、弹道和两个方向的切换。不要把过门改成暂停模拟的 cross25。
+- 第五关折射取自 art/vision36.jpg。更新图集用 qa/vision36.mjs，修改后重新构建。src/lightfold36.js 负责过场，src/slipstream36.js 负责实战。敌机副本只显示，不参与碰撞。
+- 旧存档兼容。音乐一次性切到 1 档，保留静音。对话与证据联动，四条结局均归航。ADR 通过 node forge/voice.mjs 导出。
+- 交接与测试数据看 MAINTENANCE.md 和 docs/qa36。本轮未改 UE 或 Blender 工程。
+
+## 历史 · Alpha 35
+
+## 2026-12-28 · 第六次敲门
+
+完整解压 Play 后打开 00-启动游戏.html。Web 保持 ZIP 根目录结构。轻量 Chrome 包省略电影视频，双阶段黑洞由实时渲染器绘制。无需更换存档。
+
+- 使用 Node 24 运行 npm ci、npm run build、npm test。构建会重新生成 src/heritage.js。发布时原子替换 index.html、iris27.mp4 与同批站点资源。不可混用旧的发光实心片段。
+- src/director35.js 的时间表与 src/sim.js 的 course 共用秒表。手选视角优先到下一段。src/corridor33.js 的 faceRoute35 只管机头，碰撞仍在航道坐标中计算。qa/director35.mjs 与 qa/formation33.mjs 分别验证调度和实际投影。
+- VECTOR 僚机不再从主机扣弹。检查 qa/weapons35.mjs、qa/rush16.mjs、qa/guidance20.mjs。主激光每段为直线，保留 OD 命中后的折射。更改任何射速需同时验证 30、60、120 Hz。导弹音效沿用本项目音库，播放速度为原来的 1.3 倍。
+- 剧本见 docs/NAMELESS-MASS.md。运行 node forge/voice.mjs 可重建 136 条台词。战术台词按 furyCycle 取三种变体之一。没有打开语音。机体提示、强化和齿轮为原创合成，试听见 docs/qa35/Audio35.mp3。
+- 调用 node qa/preview35.mjs 和 python3 forge/preview35.py 导出视频。node qa/crystal34.mjs 复核两阶段中心。node qa/audio35.mjs --preview 用本机 Chromium 离线渲染音效。桌面浏览器尺寸模拟不能代替真机。
+- 后续优先复查低亮度手机上的白环与明亮地幔中的敌弹、实际外放预警和高火力下首领各招式的可见时长。旧版 Blender 及 UE 工程沿用 Alpha34，没有云端重烘。
+
+## 历史记录 · Alpha34 · 晶核初光
+
+从 stellar-assault-3d-alpha34 继续。Alpha33 留作对照。桌面试玩解压 Play，打开最外层「00-启动游戏.html」。Web 解压后从根目录部署。Chrome 版省去预渲染插片，保留实时演出。没有改联机数据、存档和武器数值。
+
+- 追踪弹取自本项目 classic/src/legacy/sfx-extra.js 的 p_missile。build.mjs 中的白名单、src/audio.js 和 src/score.js 的单排处理要一起保留。听感复查要在第一关连发及双人交替开火时做。
+- src/shadow34.js 管理方向光投影。高、中档为 2048 和 1024，低档直出。地图实例的投影预算按顶点索引数限制。改预算时用 qa/look34.mjs 对比五关固定镜头。qa/solar34.mjs 会移动遮挡物并回读真实像素。
+- src/response.js、slag34.js、ash.js、spectra.js、phase29.js 分别处理碎片、熔渣、烟、弹迹和光束。qa/particles34.mjs 测试合批、轨迹和回收。src/contact25.js 的镜头内标记和 AudioContext 的播放时间要分开。
+- src/crystal34.js、heart.js、liminal.js、art/iris27.mp4 和 art/corona29.bin 务必同版发布。node qa/crystal34.mjs --film 仅在 build/ 里生成特写，验收后再替换成片。Bob 和 Blender 源及导出的 FBX 已更新，旧 UE 关卡仍须在编辑器里重新导入、检查材质和重烘。不要直接拿旧关卡渲染替换新版视频。
+- Node 24 环境先 npm ci，再 npm run build 和 npm test。Chrome 回归入口见 docs/qa34/verification.txt。node qa/cache34.mjs 实跑三轮，node qa/alloc34.mjs 在临时离线页记录创建栈，第二轮预热后第三轮应无新增常驻几何体。生成预览用 node qa/preview34.mjs 再 python3 forge/preview34.py。打包用 python3 forge/compact.py 再 python3 package.py。
+- 下一轮请优先检查真机深度图成本、超亮地幔上的敌弹边缘和外放时的导弹辨识度。桌面 Chrome 触屏模拟没有覆盖手机发热、内存峰值或扬声器。
+
+## 历史交接 · Alpha 33
+
+
+## 2026-12-28 · 弯道追击
+
+本轮在 stellar-assault-3d-alpha32 的独立副本上修改。请从 stellar-assault-3d-alpha33 继续。Play 完整解压后打开最外层 00-启动游戏.html。Chrome 包的入口为 Stellar-Assault-Alpha33.html。Web 仅供部署，未发布公网。不要用老版本局域网客户端混连。
+
+先看 docs/qa33/verification.txt、Guard33.jpg、Turn33.jpg 和 Energy33.mp3。源码包执行 npm ci、npm run build、npm test。下列浏览器测试需要本机 Chrome，可用 CHROME_PATH 指定。
+
+- node qa/formation33.mjs 检查实际渲染坐标。碰撞、输入、回放和网络始终使用航道坐标。渲染前在 src/world.js 设置一次 course，在 src/corridor33.js 做 bank、偏航和爬升。已变换的坐标不要再传给 ribbons.line。长光束按深度弯曲，HUD 与世界复用相同变换。
+- node qa/network.mjs 用两个 Chrome 测冷却、分身归属、晶体双穿、重连、触控与结局。保护以 guard33 和 cool 为准，晶体的 riposte 不能单独触发无敌。复查 src/sim.js、src/aegis33.js 和 src/guide27.js。
+- node qa/sound33.mjs --pcm 以及 node qa/motor33.mjs 检查充能、分身和引擎的波形、声道与静音。更改 src/energy33.js 的锁定重音时间时，同步核对 src/spectra.js 的冲击环。
+- node qa/contrast33.mjs、node qa/soak28.mjs 检验强光可读性与短程帧时间。用 node qa/preview33.mjs 再接 python3 forge/preview33.py 输出实机剪辑，需要 FFmpeg。
+- 下一轮优先复核桌面暗部细弹、高亮地幔中的红弹边缘，以及真机外放中电流低频与提示音的平衡。低价安卓、iPad 和手柄需要实际设备验证。保留减弱动态效果、四种手选视角和既有星芒。UE 与 Blender 工程沿用 Alpha 32，以下为历史记录。
+
+## 2026-12-27 · Alpha 32 白热星芒
+
+本轮从 stellar-assault-3d-alpha31 独立续作。当前目录 stellar-assault-3d-alpha32。保留存档和原有反击数值，默认按左 Shift 或触屏翻滚。启动方式见 README.md。源码包先 npm ci，再 npm run build 与 npm test，构建会生成 src/heritage.js。64 个测试脚本通过。详细结果见 docs/qa32/verification.txt。
+
+- src/optical32.js 分层处理白热核心、锐刺、细光束、横向光带、右紫左蓝镜像。src/star31.js 将光斑锚定机背，hud.js 在暂停、阵亡、切镜和返回菜单时清除。录制需在场景和 HUD 之间调用 qa.expose32。仅录主 canvas 会漏光。
+- src/guide27.js 将单机提示让开来弹方向，近距双机使用分开的时机条。src/pulse31.js、riposte31.js、spectra.js 处理转子、翼尖和增益。src/response.js 与 strike27.js 修正波纹预乘透明，避免黑盘遮挡。修改后跑 qa/wave32.mjs 和 qa/boost32.mjs。
+- src/warning29.js 单次高频提示，src/audio.js 负责有方向的闪避声，src/plume32.js 负责两者独享的立体声混响。暂停时截断总线，普通翻滚与完美闪避互斥。先用 qa/plume32.mjs 核对单声道、双机与暂停，再听外放。
+- src/sim.js 以首次接触机体为准。src/timing28.js 统一半秒预警和 260 毫秒窗口，校准结算按误差中位数给提示。「再练一次」仅携带上一轮落点，不写战役记录。回归用 qa/contact32.mjs、qa/timing28.mjs、qa/academy28.mjs、qa/press32.mjs、qa/network.mjs。
+- Blender 工程 forge/Optical32.blend 内已打包图集。需要更新图集时从源码根目录跑 node forge/optical32.mjs，再按 forge/README.md 重烘。网页不加载此图集。UE 侧离线自检通过，具体入口见 unreal/README.md。
+
+下次先看 docs/qa32 的抽帧、性能和验证记录。优先核对手机外放和蓝牙延迟，低端设备两个光斑重叠时的帧时间，以及高亮云层上的红弹可读性。UE 编辑器可用时运行 optical32，验收 Frame 0、15、31、32、63 的绑定和边界，确认材质可用后再考虑实拍。保留原有镜像管理约定。本轮没有创建仙宫云实例。
+
+
+## 2026-12-27 · Alpha 31 星芒反击
+
+- 基于 A30 独立目录，保留原存档。src/sim.js 的完美闪避仍给 2.1 秒反击、22 OD、30 折时能量和 450 分。预警与可触发窗口分开，调整观感优先查 guide27、warning29、star31 与 hud。突进下降段和折时由 boostContact31 预测，回归用 qa/dash31.mjs。五位首领的束流与炸弹增加预判显示。
+- 八芒星对齐机背核心，成功扩散、翼端粒子与双螺旋同步。触屏翻滚键跟色，减弱动态模式收敛闪光。声音从 warning29 进入，score 只对配乐做短时频段衰减，audio 中完美翻滚抑制普通翻滚音，局域网保留 slot、dir、perfect。不要给同次事件再叠冲击音。
+- 本轮合并曾把脚本误写入 style.css，导致触控按钮离屏。已恢复布局并合并光效。build.mjs 校验样式，发布前须实点 qa/network.mjs 中平板副驾驶的武器锁定键。仅看 HUD 录屏无法覆盖 DOM。
+- 从工程根目录运行 npm test、npm run build。Chrome 逐项运行 node qa/文件名.mjs，项目为 flare31、air31、mix31、network、academy28、guide27-screen、escape28、phasegpu29、soak28。检查九机和两种手机方向、一次叮、成功后增益消退、蓝光校准、联机副驾驶、终战与资源回收。录制用 qa/preview31.mjs 与 forge/preview31.py。轻量包用 python3 forge/compact.py，其余用 python3 package.py。
+- 下一轮先在真机外放和蓝牙耳机测预警延迟，确认教学关与高密度终战体验一致。随后查同屏两机重叠时的星芒归属、低画质可读性和陀螺在 UE 编辑器的材质。当前只通过 Blender 回读与 UE 离线检查。
+
+## 2026-12-27 · Alpha 30 晶脉雷暴
+
+- 沿用 A29 关卡、存档和封印命中坐标。sun30、coating23、optics 统一主光和材质反射，lens30 联动 duel25 的登场和变形。高画质模式下只在交还操作前做变焦与景深，保留减弱动态路径。
+- 第二关的 strata30.bin 来自 Bob 和 Blender，接入实时航线。UE5 的 strata30 已有离线校验和拍摄脚本，尚待编辑器实拍。已有过场沿用上一版，详见 unreal/README.md。
+- 终战 rosette30 让回响沿中线折叠，内外圈反向运动。不要改动判定坐标来追随装饰。对称叶片使用偶数波峰，避免破封后偏心。HUD 将合奏和入环提示按玩家及招式合并，重新挑战首领优先看到尚未出现的招式。
+- 回归检查先执行 npm test 和 npm run build，再运行 node qa/escape28.mjs、node qa/network.mjs、node qa/soak28.mjs。浏览器验收需本机 Chrome 和 WebGL。录制预览用 node qa/preview30.mjs 和 python3 forge/preview30.py。发布请用同一构建产出的 Web.zip，解压到站点根目录。
+
+## 2026-12-26 · Alpha 29 相消合奏
+
+- 从 A28 建立独立目录。warning29.js 预测半秒内的接触，含扫射激光。机体先发亮，机翼亮蓝才是翻滚窗口。校准、声音、静音和减弱动态分别验证。
+- fury29.js 为五关各加三招。herald29.js 以同一倒计时驱动五套蓄力和释放姿态。chorus29.js 复用招式的标志动作，单招与双招交替，击碎任一正在蓄力的回响打断整次合奏。锁定物理扇区，回归测试遍历非目标封印的移除组合，确保其不改变已预告的招式。
+- 标准晶核 3000 → 4500，融合体 4100 → 6150，每枚封印 75 → 99。五机齐射每发 6.8 → 22，保留玩家最后一击。嵌套花环容量 560 → 910，晶核脉冲用双环表达相消和充能。
+- 初始槽变成可再拾取的磁轨弹，保留存档索引。穿透一个轻型目标后保留 55%。常规光束按等级加粗 50% 至 80%，命中处增加碎光。PHANTOM 本体过载不套 VECTOR 特效，保留伤害射速加成，强化分身进退。
+- Bob、Blender 5.3.1 和 UE5.9 重做晶冠。4090 D 渲染全长 96 帧。网页仍为 Three.js。镜像 A29 已可用，云实例数为零，已清理旧 A27。渲染命令见 forge 和 unreal 的 README。
+- 复现用 npm ci、npm run build、npm test。另跑 node qa/alertview29.mjs、node qa/alertsound29.mjs、node qa/phasegpu29.mjs、node qa/escape28.mjs 和 node qa/soak28.mjs。演示用 node qa/preview29.mjs 和 python3 forge/preview29.py。预览含预设状态、伤害与跳切，勿据此测算击杀时间。
+- 续作起点为本目录。下轮先读五小时及周额度，核对本日志末尾和实际发布包。先在触屏真机验证双招到达时的遮挡和帧间隔，再测正常火力与低火力的击杀时间、第三轮招式的可见率、双人打断和高延迟联机。静态安全区扫描未覆盖同时到达的普通子弹。保留 A29 对照，改动后重新跑全套测试。
+
+# 星海强袭 3D · 无名质量 · Alpha 28
+
+## 回响突入
+
+保持原来的存档版本和章节编号。用 Source 根目录执行 npm ci、npm run build、npm test。npm test 含 47 组，另跑 node qa/academy28.mjs、node qa/escape28.mjs、node qa/signal28.mjs、node qa/soak28.mjs、node qa/axis.mjs 和 node qa/network.mjs。预览用 node qa/preview28.mjs 与 python3 forge/preview28.py 重拍。受控演示有预设伤害和跳转。发布前先运行 python3 forge/compact.py 和 python3 package.py。归档时保留原有版本。
+
+- 直接练习复用 assemble 和飞行输入。保留 opts.practice，避免存档污染。timing28.js 仅安排训练目标，闪避由 sim.js 判定。黑匣子从第五关 evidence 读取结局，signal28.js 共用电影、实战和留言节拍。切页取消待播放的敲击。
+- 锁环使用 art/lock28.bin。花环中心、友机脱离和弹道显示共用 rosette.js 的投影。五机齐射用 timeline 伤害，给玩家保留最后一击。晶核缺口与充能圈共用 gap 和 aperture。若需改弹幕，同时跑 qa/gate28.mjs。
+- 联机两端一起升级。impact 补传 echo，特别保留索引 0。场景和结算仍由主机裁定。部署整个 Web 包，清理旧首页缓存。浏览器实时绘制本版改动，UE5 包沿用已有工程并增加 Lock28.fbx，未重拍影片。
+
+## 第七秒
+
+整包部署 Web。刷新缓存时特别核对 index.html、contact2.mp4 和 iris27.mp4，后者取自 2.25 到 6.25 秒的第一次裂隙演出时段。服务器支持视频 Range 和 video/mp4。不要单独替换 HTML。关掉过场、纵屏、低画质和减弱动态时，按设置跳过或回落到实机画面。联机双方都更新再测。
+
+从 Source 根目录执行 npm ci、npm run build、npm test。Chrome 补测包括 node qa/reveal27.mjs、node qa/iris27.mjs、node qa/guide27-screen.mjs、node qa/axis.mjs 和 node qa/network.mjs。旧版 qa/preview27.mjs 使用受控战斗时间与预设伤害剪出预览，接着运行 python3 forge/preview27.py。预览含剧透。用 forge/compact.py 生成单页轻量包，再用 package.py 生成其他包。
+
+src/armature27.js 控制半血机构。巨兽腿与下颌各有独立关节。src/iris27.js 用同一晶刃批量绘制三层，src/heart.js 按相机视线校正轴心。src/strike27.js 绘制命中火花，现有粒子池另补碎屑。src/guide27.js 和模拟层共用同一闪避窗口。支线含双人指引，客机按本地席位选取下一目标。对白与演绎表按 voice/lines.jsonl 的 ID 对照，不自动合成语音。
+
+## 第四关护航与机库
+
+Web 版同步部署 inbound26.mp4、safe26.mp4、lost26.mp4 及 index.html，保留旧关影片。Chrome 轻量包无影片。实机渲染用 Three.js，UE 5.9 只在离线制作阶段需要。播放失败保持剧情时间推进并显示实机画面。核对第四关开场和两种结局请运行 node qa/ark26.mjs。机库九种外观用 node qa/bay26.mjs，命中特效用 node qa/impact26.mjs --gpu，双人同步用 node qa/network.mjs。
+
+请让局域网两端都更新。主机会随 impact 发送 ion、missile、damage 三个字段。调整 src/main.js 的转发列表时保留这些字段。实体命中判定在 src/sim.js，喷溅材质在 src/impact26.js。追兵提示只显示纵向间距。
+
+完整解压 Play 直接打开 00-启动游戏.html。看「飞行学院 → 航迹影院 → 首领档案」。新章节包含途中、首领登场与首次半血表演。旧版影院十段剧情仍有独立按钮。首次公开发布前仍需单独决定部署渠道。
+
+- Web 整包同目录部署。保留 contact0.mp4 到 contact4.mp4 和旧片，配置 video/mp4 与分段读取，同步更新 index.html 和缓存。Chrome 包删除视频保留实时演出。
+- src/sim.js 管理倒计时。两端更新同一版本，主机负责跳过。crossing25.js 在隔离位置拍途中镜头。duel25.js 与 rig.js 控制关节，world.js 负责跟随和返航。contact25.js 以模拟时钟触发影片与声效。album25.js 使用临时飞行实例。主战役关卡时间和数值沿用上一版。不要把影像插在关卡开场。
+- Node.js 24、FFmpeg、桌面 Chrome。Source 中进入 Stellar-Assault-3D 执行 npm ci、npm run build、npm test。接着运行 node qa/openings25.mjs、node qa/arrivals25.mjs、node qa/album25.mjs 和 node qa/network.mjs。重新生成预览执行 node qa/preview25.mjs 和 python3 forge/preview25.py。录制按固定时钟渲染，混入五首游戏音乐，不代表实时帧率。
+- 打包先跑 python3 forge/compact.py 与 python3 package.py。不要发布 build 工作目录。UE5 工程步骤见 unreal/README.md。本轮视频没有新增配音，node forge/voice.mjs 从字幕提取本次 15 句，连同旧分支共 126 条。T 组无署名战术提示保留可选。
+
+## 上一版说明
+
+
+保留 Alpha 23 Studio 归档。游戏运行于浏览器，UE 5.9 在仙宫云拍摄《点名》和第三关高炉，Blender 制作两端共用的模型。此版未替换线上站点。部署请完整使用 Web 包，保留 kiln24.mp4 与原路径的 rollcall23.mp4，并刷新旧视频缓存。Chrome 包移除了影片。
+
+在 Source 的 Stellar-Assault-3D 目录安装依赖并执行 npm run build 和 npm test。Chrome 回归依次跑 qa/volley24.mjs、qa/ordnance24.mjs、qa/screen23.mjs、qa/theatre23.mjs 和 qa/soak23.mjs。第一项固定相同镜头，比较空场和 74 弹的绘制调用。第三项检查第三、五关开场和降级。性能单独跑，避免同时录屏。预览用 node qa/lantern23.mjs video 后接 python3 forge/show23.py。过载武器段固定靶位，其他段取自游戏场景。
+
+## 历史记录 · Alpha 23　点名
+
+保留 Alpha 22 归档。浏览器运行 Three.js。新增舱架、机体分区涂层、转向光照、历史深度修正和《点名》。完整包里的新短片由 Blender Cycles 渲染，旧版三部影片沿用原片。新 UE5 场景尚待 Linux 编辑器实拍。当前没有发布到线上。
+
+在 Source 解压后的 Stellar-Assault-3D 目录运行 npm ci、npm run build、npm test，再用本地 Chrome 跑 node qa/screen23.mjs、node qa/theatre23.mjs、node qa/soak23.mjs。分别检查第五关镜头切换、影院横竖屏和帧间隔。旧片回归用 qa/screen21.mjs 和 qa/reef21.mjs。联机测试用 qa/network.mjs。
+
+按 unreal/README.md 先做离线检查，再在具备引擎的环境验收试拍。留意第一排舱灯、两个切点的拖影和第六秒穿门间隙。验收并完成全片调色后，保持原本 168 帧、24 fps 及音轨同步，才可替换 art/rollcall23.mp4 和封面，再重新构建。整包部署 Web，原子更新首页与媒体文件。
+
+## 第七秒
+
+1. 以 Alpha 21 为基线。新增资源 art/meridian22.bin，由 build.mjs 内嵌。保留旧归档。线上更新时替换整个 Web 包，刷新 index.html 缓存，勿混用不同版本的主机与客机。
+2. 战役分支见 docs/NAMELESS-MASS.md。运行 npm test 后用 node qa/cine22.mjs、node qa/recap22.mjs、node qa/ending22.mjs、node qa/network.mjs 复验字幕、小屏暂停、两次裂隙与五名友机、双人连接。终战的远景残影只取位置、法线与顶点色。不要原位删掉共享模型的贴图坐标。
+3. node forge/voice.mjs 导出 111 条带演绎和时间窗的台词，包含互斥分支。本版使用字幕。node qa/reel22.mjs video 录实机，python3 forge/reel22.py 混合游戏音效、关卡配乐与三段影院节选。视频含为展示设定的固定靶、时间跳转和强制阶段切换。
+4. 复验后用 python3 forge/compact.py 制作 Chrome 便携包，python3 package.py 生成其他包。当前未公开发布。新资产由本机 Blender 制作，沿用三部已有 UE 影片。移动端机型、实网延迟与低电量模式留给真机验收。
+
+## 21 版发布与复验
+
+1. 先检查工作区现有更改。保留 .gitignore 中 art/reef21.mp4、art/salvo20.mp4 和 art/flyby18.mp4 的例外。源码使用 Node.js 24、FFmpeg 和 Python 3。在工程根目录依次运行 npm ci、npm run build、npm test、python3 forge/compact.py、python3 package.py。公开部署仅使用 build/site 内容或 Web 包。工程、私人配置、服务端和存档均不应放入站点。
+2. Play 和 Source 的启动页在压缩包顶层，引用同包内的完整离线 HTML。Chrome 便携版不带三部离线电影，双人大厅用 Play。检查旧存档导入、武器锁、过场跳过和免安装入口。旧存档字段保持兼容，主客机应使用同一版本。联机发送在途导弹的目标编号，客机无需得到整份目标对象。
+3. npm test 包含 guidance20、power20、range20。另运行 node qa/screen21.mjs、node qa/reef21.mjs、node qa/controls20.mjs、node qa/beam20.mjs、node qa/impact20.mjs、node qa/bomb16.mjs、node qa/salvo20.mjs、node qa/network.mjs。Chrome 路径可用 CHROME_PATH 指定。实体 iOS、安卓、Windows 和跨设备网络仍需实测。
+4. 60 Hz 战斗逻辑下，VECTOR 和 PHANTOM 常态每 24 步齐射，AEGIS 每 26 步，三者过载分别按 13、13、40 步。AEGIS 过载采用自动蓄力。八级常态正面单靶不计溅射，理论导弹直伤每秒约为标准弹的 88% 至 90%。调平时同时看小怪覆盖率、单靶火力和每秒齐射次数。
+5. 试飞场数字 7 切 11 靶。左上数字统计受伤靶数，含溅射。独立制导用 qa/guidance20.mjs 隔离一轮齐射验证。在途目标改由弹体持有，散射无飞行中追踪。AEGIS 蓄力光轴按发射瞬间保存。机库喷流单独加速，保留减弱动态选项。
+6. 21 版预览使用 qa/show21.mjs video 的 24 秒实机编排与 6 秒 UE 镜头。战役插入画面复用原剧情音轨，独立短片自带立体声。Web 部署请保留三个 MP4，检查服务器可对媒体响应 Range 请求。
+7. 复验时优先看飞行学院的 11 靶、第二关开场和电弧、联机双人转弯。跟踪弹保留分配逻辑。其余主炮关闭辅助瞄准，折射须先直击。勿把演出偏航再加到相机补偿后的枪口。换弹吸附弱于普通物品，锁弹时不应吸来异种武器。八首关卡曲增益为 0.212 乘音乐档位，首领曲为 0.106 乘档位。
+
+## 19 版复验
+
+1. 使用同版主客机。输入新增可选字段 chargeEdge，联机快照包含首段目标、分支端点、蓄力轴线和截击机缩放系数。旧存档无需清空。脚本 qa/network.mjs 在一台电脑启动两份浏览器，验证客机蓄力、断线重连和双指触控。
+2. 用 npm test 检查战斗和材质。构建后按顺序运行 node qa/control19.mjs、node qa/lock16.mjs、node qa/accept.mjs、node qa/show19.mjs。最后一个脚本在 build 下写实机图，使用固定目标编队辅助复现，未修改发布包。加 video 参数可输出 26 秒 720p 静音录像和 44.1 kHz 双声道 s16le 原始音效。
+3. 计时以 sim.js 的战斗时钟为准。不要把剧情节点写成 480 秒。第五章晚段幻影使用 story.js 的 omenTime。中间的截击波允许顺延。route19.js 的转弯和航道破坏只影响场景，不对玩家追加碰撞，联机不必同步每块板的矩阵。
+4. 升级测试要覆盖真机 iOS 与 Android、触屏边缘的双手按键、满级双人过载。780 枚导弹是极端并发容量用例，不能据此推断移动端帧率。浏览器客户端使用新的蜂巢图，UE5 仍保留上次验证的镜头和烘焙快照。两张新母图须在独立材质中导入验证。
+
+## 构建与发布
+
+- 当前可玩端是 Three.js。发布只用 Web.zip 中的站点文件。禁止将 UE、私有镜像、场景素材及云配置放到公开站点。保留原版媒体的使用边界。
+- 运行 npm ci、npm run build、npm test。Chrome 验证用 node qa/art16.mjs 和 node qa/accept.mjs。python3 forge/compact.py 之后可用 node qa/accept.mjs build/Chrome.html 复验轻量版。python3 package.py 会检查发包完整性。
+- 新增 art/vector18.bin 和 art/armor18.bin。首架 VECTOR 的动态翼面与喷口只影响表现。换装复查机库转动、左右翻滚、冲刺喷流、隐形和受击，不要把近景网格替换到每架僚机上。
+- Blender 源资产操作见 forge/README.md，UE 平台验证见 unreal/README.md。旧版 15 项清单仍代表原始几何快照，DockAssets 另有 16 项单网格清单。
+
+- 航迹影院用 art/flyby18.mp4。Web 目录请原样部署，支持 video/mp4 和 HTTP Range 请求。普通构建已将视频变成外部文件，QA 用 node qa/orbit18.mjs 检查离线与移动视口。便携包会跳过这段视频。
+- 4K 母版保存在独立的 Orbit4K 包，换片时注意同步替换 720p 版和母版。源码已含本轮 UE 资产，确认 Content/Orbital18/Approach.umap 和 59 个 uasset 文件齐备。云端操作说明见 unreal/README.md。
+
+# 星海强袭 3D · 无名质量 · Alpha 17
+
+2026-12-18　接续 Alpha 16，工作树基线 2311504。浏览器和局域网版本仍然独立运行。私有交付，未公开发布。
+
+- 战役与连战第一关增加两座独立阵列。阵列存活位为左 1 右 2。战斗事件和显示均按炮位 id 追踪，提前击毁不会在升盾时复活。保留教学和其他关卡的逻辑。新增 qa/station17.mjs 并纳入 npm test。
+- 修改 Blender 轨道站外层后按 forge/README.md 烘焙，重跑 npm run build、npm test、python3 forge/compact.py 和 python3 package.py。检查单文件与 build/site 两个版本。首领连战录制脚本 node qa/reel.mjs station17，输出分离画面与 44.1 kHz 立体声原始音轨。
+- UE5 工程入口见 unreal/README.md。打包发布仅使用 Web 包，不要上传工作目录、模型源文件或云配置。重新构建模型需要 Blender 和本机 Chrome，普通浏览器构建无需安装 UE5。
+
+# 星海强袭 3D · 无名质量 · Alpha 16
+
+2026-12-18　2.0.0-alpha.16。从 main-3d 的 2311504 接续。保留本机未提交修改与新增文件，未推送或部署。下方 Alpha 15 和更早章节是历史记录。
+
+- 连战独享 LV.04 开局及按人空投。七个阶段使用各自的投送计数，首包强化，另六包按七秒战斗时间间隔，按机体状态给武器、维修或充能。单独重标定连战耐久。换弹不改等级，修正冷却、残留激光、分身及蓄力强化。
+- 锁弹按 X、同屏 P2 分号、手柄十字上或点武器栏。异种弹药关闭磁吸，收取半径 1.12。局域网发送绝对开关值，双人物资归属用 supplySlot 判断，锁弹不影响任务物品。
+- VECTOR 爆弹有三档特效、敌弹轨迹、消弹数量、动态压限、立体声与手柄震动。主机、敌机、Boss 和补给重做局部结构与远景细节层级。精细档改善时域重影、暗部轮廓与表面质感。
+- 发布前核查 git status 中所有源文件和测试均已纳入。依次执行 npm run build、npm test、node qa/balance.mjs、python3 forge/compact.py、python3 package.py。另跑 node qa/lock16.mjs、node qa/network.mjs、node qa/bomb16.mjs、node qa/bomb16-sound.mjs、node qa/art16.mjs 和 node qa/cadence.mjs。node qa/reel.mjs salvo 生成五场连战的预览素材，含分镜跳转和预置等级。
+- UE5 只做云端方案研究，见 docs/UE5-CLOUD.md。当前 HTML 和存档仍完全在浏览器运行。优先补测实体手机、分机 LAN 与高延迟网络。
+
+---
+
 # 星海强袭 3D · 无名质量 · Alpha 15
 
 2026-12-17　2.0.0-alpha.15。从 main-3d 的 155b062 接续。本版已上传 GitHub：`main` 为 Alpha 15，tag `v2.0.0-alpha.15`；未部署。继续维护前读 MAINTENANCE.md 末尾及工作树差异。保留 classic/ 和 dsh 已确定的玩法范围。
@@ -74,3 +264,9 @@ node qa/encore.mjs 检查实际音频和循环，追加 web 作为参数可测�
 2. 局域网在可信网络运行 `node lan.mjs --open`。异机验证 P1、P2、重连与独立试玩。不要将临时 HTTP 和 WebSocket 服务暴露到互联网。静态网页只提供单人和同屏双人。异地联机、微信小游戏及原生桌面安装包需要单独开发和验收。
 3. 定稿后记录 Git 提交、部署项目、旧部署标识和上一份可用 Web 包。先用独立预览环境，将 Web.zip 解压后的根目录或 build/site 整体部署，入口是 index.html。检查所有 JPG、音频和许可文件可访问，MP3 不被回写为 HTML。无痕窗口和手机蜂窝网实测，再切换正式站点。固定域名有利于延续本地存档。不要上传个人工作区、Source、Play、母带、预览视频或 QA 目录。
 4. 若出现黑屏、404、无声或触控卡死，回退到原部署或重新部署上一份完整 Web 包，刷新固定文件名的缓存。复核同一网址，回报版本、链接、校验值、平台实测和遗留问题。
+
+### 追加验证与下一轮起点
+
+- qa/pacing29.mjs 分别测三款基础机、四种弹药、一级和四级共 24 套配置，逐套打五个首领和两个晶核阶段。测试设置无敌、固定弹种、不用技能与 OD，测持续输出，不能当作实际玩家耗时。
+- 针对低火力长时间磨晶核的情况，成功入环一次加一级，五级封顶，已达五级以上不改等级。沿用锁弹并刷新分身火力，同步联机提示。qa/gate28.mjs 验证八个等级、两侧入口、三种机型、三种步长。node qa/recovery29.mjs 的一级光束对照组为 535.2 秒，主动接住头四波为 202.5 秒。
+- 已在桌面 Chrome 模拟横竖屏。下一轮先核对多人各自入环、窄屏提示与真机触控，补测满级叠加、连续过载和三款变体对二阶段时长的影响。不要据一级无技能数据直接降低全局血量。

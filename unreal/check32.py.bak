@@ -1,0 +1,25 @@
+"""Offline atlas checks. Does not launch UE or verify imports on the GPU."""
+import ast
+from pathlib import Path
+from PIL import Image, ImageStat
+
+root = Path(__file__).resolve().parent
+ast.parse((root/'Content/Python/optical32.py').read_text())
+assert '|optical32)' in (root/'flight.sh').read_text()
+with Image.open(root/'DockAssets/T_Optical32.png') as img:
+    assert img.size == (4096, 2048)
+    rgb = img.convert('RGB')
+energy = []
+for j in range(64):
+    x, y = (j % 8) * 512, (j // 8) * 256
+    cell = rgb.crop((x, y, x+512, y+256))
+    bounds = cell.getbbox()
+    if j in (30, 31, 63):
+        assert not bounds, j
+    else:
+        assert bounds, j
+        assert all(v >= 2 for v in (bounds[0], bounds[1], 512-bounds[2], 256-bounds[3]))
+    energy.append(sum(ImageStat.Stat(cell).sum))
+assert energy[2] > energy[12] and energy[32] > energy[48] > energy[63]
+assert min(rgb.getpixel((256, 1152))) > 245
+print('PASS Optical32 offline 64 cells, black gutters, two attacks, success core and tail')

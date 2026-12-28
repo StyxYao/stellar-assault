@@ -11,7 +11,7 @@ function game(stage = 0, extra = {}) {
     beyond: false,
     entry: 0,
     timer: 0,
-    spawnTime: 420,
+    spawnTime: 360,
     lesson: null,
     sceneCue: null,
     ...extra,

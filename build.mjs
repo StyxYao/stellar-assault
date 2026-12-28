@@ -27,10 +27,27 @@ const res = await build({
 })
 const data = (p, m) => 'data:' + m + ';base64,' + fs.readFileSync(p).toString('base64')
 let files = {}
+if(fs.existsSync('art/vision36.jpg')) files.vision36=data('art/vision36.jpg','image/jpeg')
+files.irisFilm27=data('art/iris27.mp4','video/mp4')
+const rescueFilms = ['inbound26','safe26','lost26']
+for (const id of rescueFilms) files[id]=data('art/'+id+'.mp4','video/mp4')
+files.cover23 = data('art/rollcall23.jpg','image/jpeg')
+for (let i = 0; i < 5; i++) {
+  const key = 'contact' + i
+  files[key] = data('art/' + key + '.mp4', 'video/mp4')
+}
+files.kiln24Film = data('art/kiln24.mp4','video/mp4')
+files.rollcall23 = data('art/rollcall23.mp4','video/mp4')
+files.cover21 = data('art/reef21.jpg', 'image/jpeg')
+files.reef21 = data('art/reef21.mp4', 'video/mp4')
+files.cover20 = data('art/salvo20.jpg', 'image/jpeg')
+files.salvo20 = data('art/salvo20.mp4', 'video/mp4')
+files.depart18 = data('art/depart18.jpg', 'image/jpeg')
+files.flyby18 = data('art/flyby18.mp4', 'video/mp4')
 // Read the reference project's packed MP3s without executing legacy game code.
 const bank = source('classic/src/legacy/sfx-extra.js')
 const sfx = JSON.parse(bank.slice(bank.indexOf('{'), bank.lastIndexOf('}') + 1))
-for (const id of ['b_charge', 'laser_fire', 'ui_move', 'ui_holo', 'ui_metal']) {
+for (const id of ['p_missile', 'b_charge', 'laser_fire', 'pickup_real', 'ui_move', 'ui_holo', 'ui_metal']) {
   if (!sfx[id]) throw Error('Missing reference sound ' + id)
   files['extra-' + id] = 'data:audio/mpeg;base64,' + sfx[id]
 }
@@ -40,6 +57,15 @@ files['bgm-menu-m'] = data('classic/assets/audio/bgm-m.mp3', 'audio/mpeg')
 files.orbitHDR = data('art/orbit.hdr', 'application/octet-stream')
 for (const name of ['extra-b_hit', 'extra-e_hit'])
   files[name] = data('classic/assets/audio/' + name + '.mp3', 'audio/mpeg')
+for (const id of ['ark26','nozzle26','spire26','pulse31','strata30','corona29','lock28']) files[id]=data('art/'+id+'.bin','application/octet-stream')
+files.kiln24 = data('art/kiln24.bin','application/octet-stream')
+files.relay23 = data('art/relay23.bin','application/octet-stream')
+files.lantern23 = data('art/lantern23.bin','application/octet-stream')
+files.meridian22 = data('art/meridian22.bin','application/octet-stream')
+files.dart20 = data('art/dart20.bin', 'application/octet-stream')
+files.armor18 = data('art/armor18.bin', 'application/octet-stream')
+files.vector18 = data('art/vector18.bin', 'application/octet-stream')
+files.station17 = data('art/station17.bin', 'application/octet-stream')
 files.foundry = data('art/foundry.bin', 'application/octet-stream')
 for (let i = 0; i < 6; i++)
   files['petal' + i] = data(
@@ -126,10 +152,16 @@ for (const name of ['extra-boom', 'aegis-cannon', 'extra-p_normal', 'missile-c',
   files[name] = data('classic/assets/audio/' + name + '.mp3', 'audio/mpeg')
 execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', 'art/cast.png', '-q:v', '2', 'build/cast.jpg'])
 files.cast = data('build/cast.jpg', 'image/jpeg')
+// A canvas-only capture cannot detect a broken DOM control layer.
+const style31 = source('src/style.css')
+for (const token of ['@font-face','FONT1','FONT2','#wheel','#ui .ammoLock','data-chime','.trace31 em']) {
+  if (!style31.includes(token)) throw Error('Missing game stylesheet rule or placeholder: '+token)
+}
+if (/^import\s/m.test(style31)) throw Error('Unexpected JavaScript in game stylesheet')
 const bundle = (files) =>
   source('src/index.html')
     .replace('/*STYLE*/', () =>
-      source('src/style.css')
+      style31
         .replaceAll('FONT1', files['orbitron-600'])
         .replaceAll('FONT2', files['rajdhani-600']),
     )
@@ -151,7 +183,23 @@ for (const key of ['bgm-encore1', 'bgm-encore2', 'bgm-encore3']) {
   if (!(key in files) && fs.existsSync(output))
     fs.renameSync(output, 'build/retired-' + Date.now() + '-' + key + '.mp3')
 }
-const web = { ...files }
+fs.copyFileSync('art/reef21.mp4', site + 'reef21.mp4')
+fs.copyFileSync('art/rollcall23.mp4',site+'rollcall23.mp4')
+fs.copyFileSync('art/kiln24.mp4',site+'kiln24.mp4')
+const web = { ...files, kiln24Film: './kiln24.mp4', rollcall23: './rollcall23.mp4', reef21: './reef21.mp4', flyby18: './flyby18.mp4', salvo20: './salvo20.mp4' }
+for (let i = 0; i < 5; i++) {
+  const key = 'contact' + i
+  fs.copyFileSync('art/' + key + '.mp4', site + key + '.mp4')
+  web[key] = './' + key + '.mp4'
+}
+fs.copyFileSync('art/salvo20.mp4', site + 'salvo20.mp4')
+fs.copyFileSync('art/flyby18.mp4', site + 'flyby18.mp4')
+fs.copyFileSync('art/iris27.mp4',site+'iris27.mp4')
+web.irisFilm27='./iris27.mp4'
+for(const key of rescueFilms) {
+  fs.copyFileSync('art/'+key+'.mp4', site+key+'.mp4')
+  web[key] = './'+key+'.mp4'
+}
 for (const [key, file] of Object.entries(files)) {
   if (!key.startsWith('bgm-') && !/^([0-4]|cast|bay)$/.test(key)) continue
   const name = key + (key.startsWith('bgm-') ? '.mp3' : '.jpg')

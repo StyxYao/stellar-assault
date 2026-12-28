@@ -94,7 +94,7 @@ function target(g, { x = 0, y = 0, z = 20, hp = 500, big = false } = {}) {
 for (const [weapon, count] of [
   [0, 21],
   [1, 22],
-  [3, 16],
+  [3, 20],
 ]) {
   const { g, p } = flight()
   target(g)
@@ -112,7 +112,7 @@ for (const [weapon, count] of [
       heavy: false,
       big: false,
       deployed: true,
-      x: 3,
+      x: 5,
       y: 0,
       z: 20,
       t: 0,
@@ -125,7 +125,7 @@ for (const [weapon, count] of [
   Object.assign(p, { level: 5, weapon: 2, fire: 0, laserTick: 0 })
   g.updatePilot(p, {}, 1 / 60)
   assert.ok(a.hp < a.max)
-  assert.equal(b.hp, b.max, 'without OD the beam only hits its lock target')
+  assert.equal(b.hp, b.max, 'without OD only straight beam intersections count')
   a.hp = a.max
   b.hp = b.max
   p.laserTick = 0
@@ -199,12 +199,12 @@ for (const [weapon, count] of [
   g2.g.step(1 / 60, [{}])
   assert.equal(p2.bombs, 5, 'VECTOR bomb cap is five')
 }
-// D4: Force shield size, -8 per hit, 1.2s regen delay, 14/s regen and break.
+// Force shield size, -8 per hit, 1.2s regen delay, 8.4/s regen and break.
 {
   for (const [code, max] of [
-    [3, 60],
-    [4, 36],
-    [5, 69],
+    [3, 36],
+    [4, 22],
+    [5, 41],
   ]) {
     const { p } = flight([code])
     assert.equal(p.shield, max)
@@ -213,13 +213,13 @@ for (const [weapon, count] of [
   const { g, p } = flight([3])
   p.grace = 0
   g.hurt(p)
-  assert.equal(p.shield, 52)
+  assert.equal(p.shield, 28)
   assert.equal(p.regen, 1.2)
   assert.equal(p.force, 'attached')
   for (let i = 0; i < 70; i++) g.updatePilot(p, {}, 1 / 60)
-  assert.equal(p.shield, 52, 'the shield does not regen inside the 1.2s delay')
+  assert.equal(p.shield, 28, 'the shield does not regen inside the 1.2s delay')
   for (let i = 0; i < 60; i++) g.updatePilot(p, {}, 1 / 60)
-  assert.ok(p.shield > 59, 'the shield regens after the delay')
+  assert.equal(p.shield, 36, 'the shield regens after the delay')
   p.grace = 0
   p.shield = 8
   g.hurt(p)
@@ -229,14 +229,14 @@ for (const [weapon, count] of [
   p.bombs = 3
   assert.ok(g.useBomb(p))
   assert.equal(p.force, 'attached')
-  assert.equal(p.shield, 60)
+  assert.equal(p.shield, 36)
   assert.equal(p.bombs, 2, 'restoring a broken Force consumes a bomb')
   p.grace = 0
   p.shield = 8
   g.hurt(p)
   for (let i = 0; i < 460; i++) g.updatePilot(p, {}, 1 / 60)
   assert.equal(p.force, 'attached', 'a broken Force returns after 7.5s')
-  assert.ok(p.shield >= 20)
+  assert.ok(p.shield >= 18 && p.shield <= 20)
 }
 // D4: Force launch/recall state machine and lane/detached hits.
 {
@@ -360,14 +360,16 @@ for (const [code, duration, spawned, cap] of [
   assert.equal(c.hp, 2)
   assert.ok(c.invuln > 0.9)
 }
-// D5: clones last 25s and OD adds five invincible random-weapon clones.
+// Active clones last 8s and OD adds five invincible random-weapon clones.
 {
   const life = flight([6])
   life.g.phantomClones(life.p, 1)
   const c = life.p.clones[0]
   c.spawn = 0
   c.fire = 999
-  for (let i = 0; i < 26 * 60; i++) life.g.updateClones(life.p, 1 / 60)
+  for (let i = 0; i < 8 * 60 - 1; i++) life.g.updateClones(life.p, 1 / 60)
+  assert.equal(life.p.clones.length, 1)
+  life.g.updateClones(life.p, 1 / 60)
   assert.equal(life.p.clones.length, 0)
   const { g, p } = flight([6])
   p.od = 99

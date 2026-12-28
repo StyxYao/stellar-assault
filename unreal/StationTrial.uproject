@@ -1,0 +1,9 @@
+{
+  "FileVersion": 3,
+  "Category": "Games",
+  "Description": "Stellar Assault | orbital station lighting and scale trial",
+  "Plugins": [
+    {"Name": "PythonScriptPlugin", "Enabled": true},
+    {"Name": "EditorScriptingUtilities", "Enabled": true}
+  ]
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Flight, approach } from '../src/sim.js'
-import { progress, hunt, finishConvoy } from '../src/ops.js'
+import { introLength, progress, hunt, finishConvoy } from '../src/ops.js'
 const run = (g, n, inputs = []) => {
   for (let i = 0; i < n; i++) g.step(1 / 60, inputs)
 }
@@ -52,9 +52,13 @@ const eta = approach({ x: 0, y: 0, z: 0, dash: 0 }, { x: 0, y: 0, z: 16, vz: -20
 assert.ok(Math.abs(eta.t - 1.48) < 0.01)
 g.spawnBoss()
 const t = g.timer
-run(g, 110)
+run(g, Math.round(introLength * 60) - 1)
+assert.ok(g.entry > 0)
 assert.equal(g.timer, t)
-run(g, 60)
+run(g, 1)
+assert.equal(g.entry, 0)
+assert.equal(g.timer, t)
+run(g, 1)
 assert.ok(g.timer > t)
 g.begin(0)
 for (let i = 0; i < 3; i++) g.addWave()

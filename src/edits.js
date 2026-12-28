@@ -6,22 +6,21 @@ export const edits = [
     [4, 'side'],
     [5.5, 'blade'],
     [6.5, 'motor'],
-    [8, 'convoy'],
-    [9.27, 'chase'],
-    [10.26, 'station'],
+    [8, 'slingshot'],
+    [10.26, 'beacon'],
   ],
   [
     [0, 'drift'],
     [4, 'listen'],
     [8, 'pull'],
-    [10, 'echo'],
+    [10, 'slingshot'],
   ],
   [
     [0, 'approach'],
     [3, 'track'],
     [4, 'skate'],
     [5.17, 'under'],
-    [6, 'motor'],
+    [6, 'brake'],
     [8, 'storm'],
     [9.34, 'blade'],
     [10.31, 'slip'],
@@ -30,15 +29,16 @@ export const edits = [
     [0, 'break'],
     [1.5, 'fall'],
     [4, 'lock'],
-    [6.5, 'dive'],
+    [6.5, 'response'],
     [8, 'escape'],
     [8.98, 'under'],
-    [9.96, 'run'],
+    [9.96, 'slingshot'],
   ],
   [
     [0, 'mantle'],
     [1.33, 'skim'],
     [2.42, 'chase'],
+    [3, 'brake'],
     [4, 'bank'],
     [5.09, 'blade'],
     [6.07, 'motor'],
@@ -52,14 +52,16 @@ export const edits = [
     [1.5, 'case'],
     [4, 'recover'],
     [8, 'copies'],
+    [10.05, 'slingshot'],
   ],
   [
     [0, 'fleet'],
     [2.5, 'lead'],
-    [4, 'screen'],
+    [4, 'brake'],
+    [4.77, 'screen'],
     [6, 'escort'],
     [8, 'line'],
-    [10, 'angel'],
+    [10, 'breakout'],
   ],
   [
     [0, 'collapse'],
@@ -69,11 +71,11 @@ export const edits = [
     [5.82, 'cross'],
     [6.84, 'blade'],
     [8, 'clear'],
-    [10.5, 'slip'],
+    [10.5, 'slingshot'],
   ],
   [
-    [0, 'clock'],
-    [2.5, 'zero'],
+    [0, 'rewind'],
+    [2, 'brake'],
     [4, 'shift'],
     [6, 'needle'],
     [7, 'eye'],
@@ -86,9 +88,12 @@ export const edits = [
     [2, 'last'],
     [4, 'listen'],
     [8, 'home'],
-    [11, 'return'],
+    [11, 'landfall'],
   ],
 ]
+// Ship / event-horizon contact. Sound transport and projection seek the
+// same instant even if a media insert fails to decode or a co-op peer joins.
+export const contactTime = [9.62, 11.11, 6.56, 11.06, 3.33, 11.1, 4.26, 11.21, 2.63, 10.84]
 export const detonations = {
   3: [0.81, 1.2],
   4: [4.32, 8.36, 8.75, 9.14, 9.53],
@@ -96,6 +101,12 @@ export const detonations = {
   7: [0.73, 1.45, 2.17, 2.89],
   9: [0, 0.41, 0.82, 1.23, 1.64, 2.05],
 }
+export const mineFlight = 0.31
+export const mines36 = detonations[4].slice(1).map((impact, index) => ({
+  target: [-7 + index * 5, 1 + index, -35],
+  launch: impact - mineFlight,
+  impact,
+}))
 // One continuous travel map per four-second scene, zero displacement at both edits.
 // Motion accelerates through the middle of each pass. Dialogue, music and cues stay on wall time.
 const rates = {

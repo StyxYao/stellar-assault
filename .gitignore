@@ -20,3 +20,14 @@ qa/*.jpg
 
 
 art/encore/*.wav
+unreal/Saved/
+unreal/Content/Trial17/
+unreal/DerivedDataCache/
+unreal/Intermediate/
+unreal/Binaries/
+
+!art/flyby18.mp4
+!art/salvo20.mp4
+!art/reef21.mp4
+!art/rollcall23.mp4
+*.blend1

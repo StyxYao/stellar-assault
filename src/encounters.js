@@ -1,3 +1,4 @@
+import { reprise, voices } from './chorus29.js'
 // Hazard geometry is shared by the flight simulation, the threat display and the 3-D renderer.
 import { resetPilotCombat } from './arsenal.js'
 const cap = (n, m) => Math.max(-m, Math.min(m, n))
@@ -33,7 +34,7 @@ export function cast(g, a, p, minor = false) {
   a.castCount = cycle + 1
   const speed = g.opts.difficulty === 0 ? 1.18 : 1
   let laserCharge = false
-  const plan = (type, x, y, offset, wait, r, sweep = 0) => {
+  const plan = (type, x, y, offset, wait, r, sweep = 0, emitter = a) => {
     if (type === 5) laserCharge = true
     const t = wait * speed
     g.beams.push(
@@ -48,9 +49,9 @@ export function cast(g, a, p, minor = false) {
         angle: 0,
         sweep,
         offset,
-        origin: [a.x + offset, a.y, a.z],
+        origin: [emitter.x + offset, emitter.y, emitter.z],
         minor,
-        source: a.id,
+        source: emitter.id,
       }),
     )
   }
@@ -60,7 +61,15 @@ export function cast(g, a, p, minor = false) {
     return
   }
   const sign = cycle % 2 ? -1 : 1
-  if (kind === 0) for (const s of [-1, 1]) plan(5, p.x - s * 1.16, p.y, s * 4.9, 1.27, 0.76, s * 1.28)
+  if (kind === 0) {
+    if (a.arrayMask === 0) return
+    for (const s of [-1, 1]) {
+      const gun = a.arrayMask !== undefined &&
+        g.actors.find(o => o.arrayGun && o.hp > 0 && o.side === s)
+      if (a.arrayMask !== undefined && !gun) continue
+      plan(5, p.x - s * 1.16, p.y, gun ? 0 : s * 4.9, 1.27, 0.76, s * 1.28, gun || a)
+    }
+  }
   if (kind === 1)
     for (const s of [-1, 1])
       plan(5, p.x - 1.4 * sign, p.y + s * 0.98, s * 2.45, 1.32 + 0.29 * (1 + s), 0.77, 3.65 * sign)
@@ -88,7 +97,9 @@ export function cast(g, a, p, minor = false) {
   }
   g.event('warning', {
     text:
-      specialNames[kind] +
+      kind === 0 && (a.arrayMask === 1 || a.arrayMask === 2)
+        ? arrayName(a.arrayMask) + '　避开光路'
+        : specialNames[kind] +
       ['　离开交点', '　上下换位', '　避开爆炸圈', '　寻找翼间缺口', '　离开旧航迹'][kind],
     type: kind,
     laserCharge,
@@ -165,10 +176,10 @@ export function logTrace(g, dt) {
 export const lessons = [
   ['变向', '用 WASD 或方向键离开起点', '拖动战机离开起点', '左摇杆离开起点'],
   [
-    '锁定',
+    '对准',
     '移向训练靶，让自动火力将它击破',
-    '拖向训练靶，保持锁定直至击破',
-    '移动至训练靶，保持锁定直至击破',
+    '拖向训练靶，保持准星对齐直至击破',
+    '移动至训练靶，保持准星对齐直至击破',
   ],
   ['翻滚', '按 Shift 翻滚，尝试躲过训练弹', '点「翻滚」，尝试躲过训练弹', '按 B 翻滚，尝试躲过训练弹'],
   ['纵深', '按 E 突进，观察右侧距离变化', '点「突进」接近目标', '按 X 突进，观察距离变化'],
@@ -186,6 +197,7 @@ export function academy(g, i, dt) {
       l.age = 0
       l.ready = false
       l.next = 0
+      p.guard33 = false
       p.cool = p.reheat = p.dash = p.roll = p.z = 0
       resetPilotCombat(p)
       g.focus = 100
@@ -251,8 +263,11 @@ export function assemble(g, fused = !!g.merging) {
   for (const p of g.team) Object.assign(p, { beam: null, laserTick: 0 })
   const f = [0.72, 1, 1.26][g.opts.difficulty] * (g.team.length === 2 ? 1.62 : 1),
     rush = g.opts.mode === 1,
-    hp = Math.round((fused ? (rush ? 1950 : 4100) : (rush ? 1050 : 3000)) * f),
-    shardHP = Math.round((rush ? 52 : 75) * f)
+    // Real rush pilots carry upgraded loadouts through both rift fights.
+    crystalHp = g.rush ? 4100 : rush ? 1700 : 4500,
+    fusedHp = g.rush ? 5400 : rush ? 2900 : 6150,
+    hp = Math.round((fused ? fusedHp : crystalHp) * f),
+    shardHP = Math.round((rush ? 71 : 99) * f)
   for (const p of g.team) {
     const keepCloneHp = p.cloneHp
     Object.assign(p, {
@@ -293,7 +308,7 @@ export function assemble(g, fused = !!g.merging) {
     hp,
     max: hp,
     t: 0,
-    r: fused ? 1.87 : 2.41,
+    r: fused ? 2.34 : 2.97,
     fire: fused ? 3.5 : 2.6,
     beam: 3,
     volley: 0,
@@ -327,8 +342,12 @@ export function assemble(g, fused = !!g.merging) {
   g.event('beyond', g.boss)
 }
 export function driveFractal(g, b, dt) {
-  b.x = Math.sin(b.t * 0.76) * (b.guard ? 0.42 : b.crystal ? 2.31 : 3.55)
-  b.y = Math.sin(b.t * 1.15) * (b.guard ? 0.22 : 1.65)
+  // Blend back into free flight from the exact position held during the salvo.
+  const opening = !b.guard && !b.crystal ? Math.min(1,(b.open28 || 0) + dt/1.15) : 0
+  b.open28 = opening
+  const ease = opening * opening * (3 - 2 * opening)
+  b.x = Math.sin(b.t * 0.76) * (b.crystal ? 2.31 : .42 + 3.13*ease)
+  b.y = Math.sin(b.t * 1.15) * (b.crystal ? 1.65 : .22 + 1.43*ease)
   b.z = 36 + Math.sin(b.t * 0.87) * 2.6
   if (b.crystal) {
     if (b.windows)
@@ -347,17 +366,28 @@ export function driveFractal(g, b, dt) {
             g.gainOd(p, 25)
             p.riposte = Math.max(p.riposte || 0, 1.55)
             g.score += 250
-            g.event('resonate', p)
+            // Catch-up is earned at the actual contact, once per wave.
+            // No weapon switch, no scaling above the academy loadout.
+            const recover = p.level < 5
+            if (recover) {
+              p.level++
+              for (const clone of p.clones) clone.power = p.level
+            }
+            g.event('resonate', {
+              slot: p.slot, type: p.type, x: p.x, y: p.y, z: p.z,
+              text: recover ? '火力升至 Lv.' + p.level : '短时强化',
+            })
           }
         return false
       })
     // This halo opens a corridor around the axis shown during the wind-up.
     if ((b.fire -= dt) <= 0) {
       const angle = aperture(b)
-      for (let i = 0; i < 24; i++) {
-        const a = (i * Math.PI) / 12 + angle
-        if (Math.abs(Math.sin(a)) < 0.38) continue
-        g.shoot(b, 5.7 * Math.cos(a), 3.4 * Math.sin(a), 19, i % 4 === 0 ? 1 : 0)
+      // Two mirrored nine-round fans. At the short axis the full reward
+      // circle still clears the collision spheres, including heavy shells.
+      for (const side of [-1,1]) for (let i = 0; i < 9; i++) {
+        const point = gap(angle + (40 + 12.5*i)*Math.PI/180, side)
+        g.shoot(b, point.x, point.y, 19, i === 2 || i === 6 ? 1 : 0)
       }
       b.windows ??= []
       b.windows.push({ angle, eta: b.z / 19 })
@@ -367,18 +397,11 @@ export function driveFractal(g, b, dt) {
     return
   }
   if ((b.beam -= dt) <= 0) {
-    const pieces = g.actors.filter((a) => a.echo !== undefined && a.hp > 0)
-    const pilots = g.team.filter((p) => p.hp > 0)
+    const pilots = g.team.filter(p=>p.hp>0)
     const target = pilots[b.cycle % pilots.length]
-    const shard = pieces.find((a) => a.echo >= b.cycle % 5) || pieces[0]
-    if (shard && target) {
-      danger(g, shard.echo, target, b.cycle)
-      shard.glow = 1.35
-      g.event('echo', { index: shard.echo, x: shard.x, z: shard.z })
-    }
-    if (!shard && target) danger(g, 4, target, b.cycle)
+    if (target) reprise(g,b,target)
     b.cycle++
-    b.beam = 3.65
+    b.beam = (b.guard ? 3.65 : b.rage ? 3.28 : 3.52) * [1.14,1,.96][g.opts.difficulty]
   }
   if ((b.fire -= dt) <= 0) {
     const n = b.guard ? 7 : 12
@@ -394,13 +417,15 @@ export function driveFractal(g, b, dt) {
 
 export const gap = (angle, side) => ({ x: side * 5.7 * Math.cos(angle), y: side * 3.4 * Math.sin(angle) })
 export const aperture = (b) => (b.volley * Math.PI) / 4
-export const tell = (b) => Math.max(0, 1 - Math.max(0, b.crystal ? b.fire : b.beam) / 1.55)
+export function arrayName(mask) {
+  return mask === 1 ? '左阵列扫射' : mask === 2 ? '右阵列扫射' : specialNames[0]
+}
+export const tell = (b) => !b.rage && b.arrayMask === 0 && !(b.special % 2) ? 0 : Math.max(0, 1 - Math.max(0, b.crystal ? b.fire : b.beam) / 1.55)
 export const signatures = ['引力抛射', '双极放电', '地幔连落', '圣翼横扫', '航迹复写']
 export function incoming(g, b) {
   if (!b.fractal) return g.stage
   if (b.crystal) return 5
-  const pieces = g.actors.filter((o) => o.echo !== undefined && o.hp > 0)
-  return (pieces.find((o) => o.echo >= b.cycle % 5) || pieces[0])?.echo ?? 4
+  return voices(g,b)[0] ?? 4
 }
 export function timelineCode(code, index) {
   return (code + [1, 3, 6, 2, 4][index]) % 9
@@ -420,12 +445,22 @@ export function releasePilot(g, a) {
       fire: 0.72,
       block: 1.1,
       fromZ: a.z,
+      origin28: {x:b.x, y:b.y, z:b.z, t:a.t, angle:Math.atan2(a.y-b.y,a.x-b.x)},
+      bank: 0,
     }),
   )
   g.event('join', { index: i, x: a.x, z: a.z })
 }
 export function flyEchoes(g, dt) {
-  const b = g.boss
+  const core = g.boss
+  const link = core?.fractal && !core.crystal && core.hp>0 && !core.guard && core.stun>0 && g.allies.length===5
+  const age = link ? 2.7-core.stun : 0
+  const aim = link ? Math.min(1,age*2.6,core.stun*1.8) : 0
+  const fire = link && age >= 1.12 && !core.salvo28
+  if(fire) {
+    core.salvo28 = true
+    g.event('converge28', {x:core.x,y:core.y,z:core.z})
+  }
   for (const p of g.allies) {
     p.age += dt
     const i = p.echo,
@@ -435,9 +470,11 @@ export function flyEchoes(g, dt) {
     const lead = g.team.find((q) => q.hp > 0) || g.team[0]
     const x = cap(lead.x * 0.23 + side * (3.55 + (i >> 1) * 1.55) + Math.sin(t * 1.55 + i) * 0.7, 7.65)
     const y = cap(lead.y * 0.32 + [-1.1, -1.3, 1, 1.36, 2.75][i] + 0.51 * Math.cos(t * 2.1), 3.7)
+    // Five equidistant approach vectors. Keep a clear sightline to the exposed core.
+    const angle = (i*2*Math.PI)/5 + 1.571
     const prev = p.x
-    p.x += (x - p.x) * Math.min(1, dt * 4)
-    p.y += (y - p.y) * Math.min(1, dt * 4)
+    p.x += (x + (6.2*Math.cos(angle)-x)*aim - p.x) * Math.min(1, dt * 4)
+    p.y += (y + (3.1*Math.sin(angle)-y)*aim - p.y) * Math.min(1, dt * 4)
     p.bank = cap(((prev - p.x) * 1.8) / Math.max(0.01, dt), 16) * 0.036
     p.z = (p.fromZ - 5) * Math.pow(1 - arc, 3) + 5 + 2 * Math.sin(t * 1.6 + i)
     if ((p.block -= dt) <= 0) {
@@ -451,28 +488,35 @@ export function flyEchoes(g, dt) {
         g.event('parry', p.intercept)
       }
     }
-    if ((p.fire -= dt) > 0) continue
-    const target = b.guard
-      ? g.actors
-          .filter((a) => a.echo !== undefined && a.hp > 0)
-          .sort((l, r) => Math.abs(l.x - p.x) - Math.abs(r.x - p.x))[0]
-      : b
-    if (!target) continue
-    p.fire = 0.55 + i * 0.045
+    // Crossfire lanes are fixed in space. The five pilots bracket the core
+    // even if it moves away, and cannot steer a round after launch.
+    const reach = Math.max(6, 36 - p.z - 1)
+    p.barrelX = ([3.1,-3.1,1.65,-1.65,0][i] - p.x) / reach
+    p.barrelY = ([1.35,-1.35,-.8,.8,0][i] - p.y) / reach
+    p.link28 = link ? Math.min(1, age/.96,Math.max(0,(1.33-age)/.21)) : 0
+    if (link) {
+      const d=Math.max(6,core.z-p.z-1)
+      p.barrelX += aim*((core.x-p.x)/d-p.barrelX)
+      p.barrelY += aim*((core.y-p.y)/d-p.barrelY)
+      if(!core.salvo28) continue
+    }
+    if (!fire && ((p.fire -= dt) > 0 || p.age < 0.7)) continue
+    p.fire = 0.45 + i * 0.032
     g.shots.push(
       g.uidFor({
         x: p.x,
         y: p.y,
         z: p.z + 1,
-        vx: 0,
-        vy: 0,
+        vx: 64 * p.barrelX,
+        vy: 64 * p.barrelY,
         vz: 64,
         weapon: 0,
         kind: Math.floor(p.code / 3),
         timeline: true,
+        salvo28: fire,
+        launch28: p.z+1,
         charged: false,
-        target,
-        damage: 1.7,
+        damage: fire ? 22 : 2.6,
         r: 0.28,
         owner: 0,
       }),

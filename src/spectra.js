@@ -1,11 +1,18 @@
+import { bend33 } from './corridor33.js'
+import { ionBank } from './ion19.js'
+import { phaseBank } from './phase29.js'
+import { missileRack } from './missile19.js'
 import * as T from 'three'
-import { adjust } from './rosette.js'
+import { adjust, firingPlane } from './rosette.js'
 import { scaleAt } from './sim.js'
 import { forceShieldMax } from './arsenal.js'
 // Beam strips face the eye, but depth-test at the two real endpoints. All friendly tracers share one draw.
+const stripPoint = new T.Vector3()
 const V = () => new T.Vector3(),
   pi = Math.PI,
   { sin, cos } = Math
+const boltLength = [5.7, 4.2, 5.1]
+const boltRadius = [0.33, 0.44, 0.39]
 const shades = [0x11cdff, 0xff9814, 0xcb3cff]
 const blend = {
   transparent: true,
@@ -15,7 +22,7 @@ const blend = {
   forceSinglePass: true,
 }
 function strips(root) {
-  const cap = 2048,
+  const cap = 3072,
     geo = new T.InstancedBufferGeometry()
   const quad = new T.PlaneGeometry(1, 1)
   geo.setIndex(quad.index)
@@ -30,6 +37,7 @@ function strips(root) {
     data = attr('params', 4)
   const mat = new T.ShaderMaterial({
     ...blend,
+    uniforms: { clock: { value: 0 } },
     vertexShader: `attribute vec3 startPos,endPos;attribute vec4 params;
  varying vec2 v;varying vec3 spec;
  void main(){
@@ -39,63 +47,88 @@ function strips(root) {
  vec4 p=mix(a,b,position.x+.5);
  float r=params.x;
  p.xy+=vec2(-u.y,u.x)*position.y*2.*r;
- if(params.y<3.)p.xy-=u*position.x*r;
+ // Keep a visible nose when aiming straight down the camera axis.
+ if(params.y<3. || (params.y>=6. && params.y<9.) || params.y>=15.)p.xy-=u*position.x*r;
  gl_Position=projectionMatrix*p;v=vec2(position.x+.5,position.y*2.);spec=params.yzw;
  }`,
-    fragmentShader: `varying vec2 v;varying vec3 spec;
+    fragmentShader: `varying vec2 v;varying vec3 spec;uniform float clock;
+ float g(float d){return exp(-d*d);}
  void main(){
  float x=v.x,y=abs(v.y),kind=mod(spec.x,3.),boost=spec.y;
  vec3 col=kind<.5?vec3(.013,.58,1.):kind<1.5?vec3(1.,.32,.011):vec3(.6,.042,1.);
  float a=0.,core=0.;
- if(spec.x>=12.){
- col=vec3(.84,.12,1.);a=exp(-y*y*8.)*x+exp(-abs(x-.85)*11.-y*y*3.);
- core=exp(-y*y*41.-abs(x-.84)*14.);
+ // 15..17 flying sparks, 12..14 missile engines, 9..11 clone lasers.
+ if(spec.x>=15.){
+ float bead=g((x-.76)*7.5);
+ float taper=y/(.095+.21*x+.12*bead);
+ a=(x+.75*bead)*g(taper)*(1.-smoothstep(.8,1.,x));
+ core=g(y*6.)*bead*(1.-smoothstep(.88,1.,x));
+ col=mix(col*.62,col,x);
+ }else if(spec.x>=12.){
+ // Bright combustion chamber and a train of diminishing shock diamonds.
+ // A pressure wave travels aft. The white nozzle stays anchored.
+ float pulse=g(5.*fract(3.35*x+.25+clock*4.7)-2.5);
+ float jet=g(y/(.08+.28*x+.12*pulse));
+ col=mix(col,vec3(.18,.91,1.),(.21+.62*boost)*x);
+ a=x*(.46*g(y*1.9)+jet*(.81+pulse));
+ core=x*jet*(.86*pulse+.74*x)+g(y*3.)*g((x-.93)*9.);
  }else if(spec.x>=9.){
- col=vec3(.025,.98,.78);a=exp(-y*y*5.)*(.64+.17*cos(x*60.));
+ col=vec3(.025,.98,.78);a=exp(-y*y*5.)*(.64+.17*cos(x*60.-clock*44.));
  core=exp(-y*y*90.)*.88;
  }else if(spec.x>=6.){
- col=vec3(1.,.31,.04);a=exp(-y*y*7.)*sin(x*3.14159);core=exp(-y*y*38.)*x;
+ // Fan rounds have hollow amber chevrons with a separate copper wake.
+ col=mix(vec3(1.,.205,.012),vec3(1.,.035,.32),boost*.72);
+ float vane=g((y-1.32*(.96-x))*10.)*smoothstep(.43,.68,x);
+ float pin=g(y*6.)*g((x-.77)*6.);
+ a=.72*x*g(y*3.)+vane+pin+boost*.59*g((y-1.3*(.73-x))*13.)*smoothstep(.21,.5,x);
+ float wake=g((x-.34+.1*sin(clock*21.))*9.)*g(y*4.);
+ core=pin+.39*vane+.38*wake;
  }else if(spec.x>=3.){
- a=exp(-y*y*7.)*.85;core=exp(-y*y*65.)*.69;
+ float strength=mix(1.-boost,1.,x);
+ a=(.57*exp(-y*y*6.)+.27*g((y-.32)*5.))*strength;
+ core=exp(-y*y*65.)*.65*strength;
  }else{
- float nose=abs(x-.81);
- float tip=exp(-nose*nose*100.-y*y*10.);
- float fade=smoothstep(0.,.47,x)*(1.-smoothstep(.83,1.,x));
- float w=.12+.16*x;
- if(kind<.5){
- a=.8*exp(-y*y*9.)+.64*exp(-pow(abs(y-.37+.15*x)*15.,2.));
- core=.9*exp(-y*y*118.);
- }else if(kind<1.5){
- float d=length(vec2(nose*2.8,y));
- a=.91*exp(-y*y*5.)+1.1*exp(-abs(d-.36)*24.);
- core=exp(-y*y*44.)+.75*exp(-d*6.);
- }else{
- float blade=abs(y-.67*pow(1.-x,1.2)-.05);
- a=.83*exp(-y*y*5.)+1.3*exp(-blade*17.);
- core=.98*exp(-blade*36.)+.93*exp(-y*y*112.);
+ // Blue needle, gold sabot, violet fork. Keep space between adjacent rails.
+ float fin=kind<.5?.42-.22*x:kind<1.5?max(.03,.4-abs(x-.7)*1.32):.77-.63*x;
+ float lance=g(y*7.)*smoothstep(.12,.68,x);
+ float rail=g((y-fin)*12.)*smoothstep(.08,.5,x)*(1.-smoothstep(.72,.95,x));
+ float tip=g((x-.82)*10.)*g(y*3.);
+ a=.42*x*g(y*2.4)+rail*(.73-.28*boost)+tip;
+ float runner=g((x-.48+.15*sin(clock*19.))*13.);
+ core=lance*.81+tip+.46*rail*runner;
+ // Detached, chromatic vanes on reinforced rounds.
+ if(boost>.1){
+   float flare=g((y-1.42*(.97-x))*15.)*smoothstep(.36,.63,x);
+   a+=.88*flare;
+   col=mix(col,kind<.5?vec3(.32,.04,1.):vec3(1.,.05,.39),smoothstep(.19,.54,y));
  }
- a=a*fade+tip;core=core*fade+tip*.76;
- if(boost>.1)a+=.58*exp(-abs(y-.58)*21.)*fade;
  }
- vec3 color=col*a+vec3(.66,.86,1.)*core*.63+boost*vec3(.69,.36,.09)*core;
+ float fade=(spec.x<3. || (spec.x>=6. && spec.x<9.)) ? 1.-smoothstep(.88,1.,x) : 1.;
+ vec3 hot=spec.x>=6. && spec.x<9. ? vec3(1.,.9,.32) : vec3(.77,.97,1.);
+ vec3 color=(col*a+hot*core)*fade;
  float mask=clamp(max(color.r,max(color.g,color.b)),.001,1.);
  gl_FragColor=vec4(color/mask,spec.z*mask);
  #include <colorspace_fragment>
  }`,
   })
   const m = new T.Mesh(geo, mat)
+  m.name = 'tracers34'
   m.renderOrder = -1
   m.frustumCulled = false
   root.add(m)
   let n = 0
   return {
+    firstTip: () => m.visible ? Array.from(B.array.subarray(0,3)) : null,
     line(a, b, size, kind, boost = 0, opacity = 1) {
       if (n >= cap || opacity <= 0.001) return
-      A.setXYZ(n, a.x, a.y, a.z)
-      B.setXYZ(n, b.x, b.y, b.z)
+      bend33(stripPoint.copy(a))
+      A.setXYZ(n, stripPoint.x, stripPoint.y, a.z)
+      bend33(stripPoint.copy(b))
+      B.setXYZ(n, stripPoint.x, stripPoint.y, b.z)
       data.setXYZW(n++, size, kind, boost, opacity)
     },
-    finish() {
+    finish(t, calm) {
+      mat.uniforms.clock.value = calm ? 0 : t
       m.visible = n > 0
       geo.instanceCount = n
       for (const attr of [A, B, data]) {
@@ -134,35 +167,52 @@ function shell() {
 export function spectra(world) {
   const root = new T.Group(),
     ribbons = strips(root),
+    ions = ionBank(root),
+    phase = phaseBank(root),
+    missiles = missileRack(root),
     a = V(),
     b = V(),
     origin = V(),
     forcePos = V()
   const shells = [shell(), shell()],
-    bursts = []
+    bursts = Array.from({ length: 44 }, () => ({ life: 0 })),
+    start = V(),
+    end = V()
+  let cursor = 0
   world.add(root)
   root.add(...shells)
+  const induction = [null,null]
   function launch(k, o) {
+    if (k === 'resonate') {
+      induction[o.slot || 0] = { x:o.x, y:o.y, z:o.z, age:0 }
+      return
+    }
     if (o.orbit || !['bomb', 'force', 'phase', 'lance', 'impact'].includes(k)) return
-    if (k === 'impact' && (o.round === undefined || o.guarded)) return
+    if (k === 'impact' && (o.round === undefined || o.guarded || o.ion)) return
     const z = o.z || 0,
       f = scaleAt(z)
-    bursts.push({
-      k: k === 'bomb' || k === 'force' || k === 'phase' ? 'skill' : k,
-      x: o.x * f,
-      y: o.y * f,
-      z: -z,
-      f,
-      type: o.round ?? o.type,
-      t: 0,
-      life: k === 'impact' ? 0.21 : k === 'lance' ? 0.38 : 0.86,
-    })
-    if (bursts.length > 44) bursts.shift()
+    const e = bursts[cursor++ % bursts.length]
+    e.k = k === 'bomb' || k === 'force' || k === 'phase' ? 'skill' : k
+    e.x = o.x * f
+    e.y = o.y * f
+    e.z = -z + (o.big ? 2.53 : 0.67) * f * Number(k === 'impact')
+    e.f = f
+    e.type = o.round ?? o.type
+    e.seed = cursor * 2.4
+    e.critical = !!o.critical
+    e.missile = o.missile
+    e.t = 0
+    e.life = k === 'impact' ? (o.missile ? 0.31 : 0.23) : k === 'lance' ? 0.38 : 0.86
   }
   function draw(g, t, dt, opt) {
     root.visible = !!g && g.phase === 'run' && !(g.entry > 0)
     if (!root.visible) {
-      bursts.length = 0
+      induction.fill(null)
+      phase.finish(t, dt, 0, true, true)
+      missiles.finish()
+      for (const e of bursts) e.life = 0
+      cursor = 0
+      ribbons.finish(0, true)
       return
     }
     for (const s of shells) s.visible = false
@@ -172,7 +222,7 @@ export function spectra(world) {
     const amp = calm ? 0.55 : g.team.length > 1 ? 0.76 : 1
     const o = g.orbit
     if (o) {
-      bursts.length = 0
+      for (const e of bursts) e.life = 0
       const kind = g.team[0].type
       for (const m of o.bolts)
         if (!m.enemy)
@@ -185,27 +235,77 @@ export function spectra(world) {
     } else {
       for (const m of g.shots)
         if (!m.hostile) {
+          if (m.weapon === 3) {
+            missiles.add(m, g, line, amp, dense, calm)
+            continue
+          }
           const f = scaleAt(m.z),
+            size = m.wing ? .5 : 1,
+            spread = m.weapon === 1,
+            salvo = m.kind === 0 && m.charged,
+            // A three-row OD volley projects onto itself. Stagger the wakes
+            // and limit their exposure without moving the collision points.
+            length = m.salvo28 ? 31 : m.timeline ? 12 : m.rail29 ? 7.3 : spread ? 4.2 : m.weapon === 2 ? 14.2 : boltLength[m.kind],
             tail = Math.max(
-              (g.team[m.owner]?.z || 0) + 0.83,
-              m.z - ([0, 3.6, 14.2, 8.5][m.weapon] || [5.7, 4.2, 5.1][m.kind]) * (m.charged ? 1.24 : 1),
+              m.launch28 ?? ((g.team[m.owner]?.z || 0) + 0.83),
+              m.z - length * size * (salvo ? 0.64 + 0.11 * (m.id % 3) : m.charged ? 1.12 : 1),
             ),
             l = Math.max(0.24, m.z - tail),
             ff = scaleAt(m.z - l)
-          a.set((m.x - (m.vx * l) / m.vz) * ff, (m.y - (m.vy * l) / m.vz) * ff, -m.z + l)
+          a.set(
+            (m.x - (m.vx * l) / m.vz) * ff,
+            (m.y - (m.vy * l) / m.vz) * ff,
+            -m.z + l,
+          )
           b.set(m.x * f, m.y * f, -m.z)
-          if (m.target?.echo !== undefined) {
-            adjust(b, m.target.echo, Math.min(1, m.z / m.target.z))
-            adjust(a, m.target.echo, Math.min(1, tail / m.target.z))
-          }
+          firingPlane(a)
+          firingPlane(b)
+          let exposure = m.kind === 2 ? 0.74 : 0.94
+          if (m.timeline) exposure = m.salvo28 ? (calm?.68:1.36) : calm ? .51 : .81
+          else if (salvo && spread) {
+            const offset = Math.abs(m.x - (g.team[m.owner]?.x || 0))
+            exposure = Math.min(0.86, 0.19 + 0.022 * l + m.z * 0.019 + 0.23 * Math.min(1, offset / 1.6))
+          } else if (salvo) exposure = 0.57
           line(
             a,
             b,
-            [0.31, 0.46, 0.382][m.kind] * f * (m.charged ? 1.19 : 1),
+            (m.salvo28 ? 1.12 : m.timeline ? .48 : spread ? 0.39 : boltRadius[m.kind]) * size * f * (salvo ? 0.93 : m.charged ? 1.15 : 1),
             m.kind + (m.weapon ? 3 * (m.weapon + 1) : 0),
-            Number(!!m.charged),
-            amp * (m.timeline ? 0.42 : m.kind === 2 ? 0.68 : 0.9),
+            Number(!!(m.charged||m.salvo28)),
+            amp * exposure,
           )
+          if (m.timeline && l>1 && g.shots.length<180) {
+            // Short, converging secondary filaments travel with the five allies.
+            for (const side of [-1,1]) {
+              start.copy(a)
+              start.x += side*f*(m.salvo28 ? .47 : .19)
+              start.y += side*f*.14*Math.sin(m.id+g.timer*14)
+              line(start,b,.12*f,6+m.kind,1,amp*exposure*.7)
+            }
+          }
+          if (dense && g.shots.length < 220 && l > 1 && !m.timeline && !m.clone) {
+            const count = g.shots.length > 100 ? 1 : m.charged ? 3 : 2
+            for (let i = 0; i < count; i++) {
+              const phase = (m.id * 0.618 + i * 0.38 + g.timer * 5) % 1
+              const angle = m.id * 2.4 + i * 3
+              const drift = (0.14 + 0.43 * phase) * size * f
+              start.lerpVectors(b, a, phase)
+              start.x += drift * cos(angle)
+              start.y += drift * sin(angle)
+              end
+                .subVectors(b, a)
+                .multiplyScalar(0.08 + 0.11 * phase)
+                .add(start)
+              line(
+                start,
+                end,
+                0.09 * size * f,
+                15 + (spread ? 1 : m.charged && i === 0 ? 2 : m.kind),
+                0,
+                exposure * amp * sin(pi * phase),
+              )
+            }
+          }
         }
       for (const p of g.team)
         if (p.hp > 0) {
@@ -214,16 +314,30 @@ export function spectra(world) {
             y = p.y * f,
             z = -p.z
           origin.set(x, y, z)
-          if (p.weapon === 2 && p.beam?.segments) {
-            for (const s of p.beam.segments) {
-              const sf = scaleAt(s.z),
-                ef = scaleAt(s.tz)
-              a.set(s.x * sf, s.y * sf, -s.z)
-              b.set(s.tx * ef, s.ty * ef, -s.tz)
-              if (s.echo !== undefined) adjust(b, s.echo, 1)
-              line(a, b, 0.62 * sf, p.type + 9, 0, amp * 0.9)
+          // The GPU wake turns with each actual wing. A second, detached
+          // spray carries momentum aft in world space as the roll settles.
+          if (p.perfect > 0 && dense && !g.shift25 && !g.cross25) {
+            const age = Math.max(0, 1 - p.perfect / .52)
+            const scale = g.team.length > 1 ? .76 : 1
+            const direction = p.dir || 1
+            const count = opt.quality === 2 ? 18 : 10
+            for (let j = 0; j < count; j++) {
+              const seed = (j * .61803399) % 1
+              const q = (age - .13 - seed * .23) / .64
+              if (q <= 0 || q >= 1) continue
+              const angle = (j % 2) * pi - direction * (seed * 2.61 + q * .44)
+              const r = scale * (1.23 + q * (.74 + seed))
+              start.set(
+                x + cos(angle) * r - (p.vx || 0) * q * .064,
+                y + sin(angle) * r - (p.vy || 0) * q * .064,
+                z + .64 + q * (1.9 + seed),
+              )
+              end.set(start.x + direction * sin(angle) * .13, start.y - direction * cos(angle) * .13,
+                start.z + .25 + seed * .26)
+              line(start, end, .067 * scale, 15 + p.type, 0, amp * sin(pi * q) * .84)
             }
           }
+          ions.pilot(p, g, t, amp, flash)
           if (p.type === 1) {
             if (p.force !== 'broken' && p.shield > 0) {
               const ratio = Math.min(1, p.shield / forceShieldMax(p))
@@ -261,62 +375,67 @@ export function spectra(world) {
                 })
           }
           for (const c of p.clones || []) {
+            phase.clone(c, amp)
             const cf = scaleAt(c.z)
             origin.set(c.x * cf, c.y * cf, -c.z)
-            if (c.od) wave(origin, 1.52, 1, amp * 0.52, t)
+            if (c.od) wave(origin, 0.96, 1, amp * 0.32, t)
             if (c.beam) {
               const ef = scaleAt(c.beam.tz)
-              a.set(c.x * cf, c.y * cf, -c.z)
+              const sf = scaleAt(c.beam.z)
+              a.set(c.beam.x * sf, c.beam.y * sf, -c.beam.z)
               b.set(c.beam.tx * ef, c.beam.ty * ef, -c.beam.tz)
               if (c.beam.echo !== undefined) adjust(b, c.beam.echo, 1)
-              line(a, b, 0.52 * cf, p.type + 9, 0, amp * 0.85)
+              line(a, b, (c.od ? .52 : .78) * cf, p.type + 9, 0, amp * 0.85)
+              if (c.beam.targetId)
+                phase.contact(c.beam.tx,c.beam.ty,c.beam.tz,c.beam.echo,.42,2,amp*.57)
             }
           }
-          if (p.odLinks)
-            for (const l of p.odLinks) {
-              const f1 = scaleAt(l.z1),
-                f2 = scaleAt(l.z2)
-              a.set(l.x1 * f1, l.y1 * f1, -l.z1)
-              b.set(l.x2 * f2, l.y2 * f2, -l.z2)
-              if (l.e1 !== undefined) adjust(a, l.e1, 1)
-              if (l.e2 !== undefined) adjust(b, l.e2, 1)
-              line(a, b, 0.16, 2, 0, amp * 0.55)
-            }
         }
+      for (let j=0;j<induction.length;j++) {
+        const e=induction[j]
+        if (!e) continue
+        if ((e.age+=dt)>=.71 || !g.boss?.crystal) induction[j]=null
+        else phase.induction(e.x,e.y,e.z,e.age,amp)
+      }
       for (let j = bursts.length - 1; j >= 0; j--) {
-        const e = bursts[j],
-          u = (e.t += dt) / e.life
+        const e = bursts[j]
+        if (!e.life) continue
+        const u = (e.t += dt) / e.life
         if (u >= 1) {
-          bursts.splice(j, 1)
+          e.life = 0
           continue
         }
         const { x, y, z, type, f } = e
         if (e.k === 'lance') {
-          for (let side of [-1, 1])
-            curve(58, 0.24, 1, amp * (1 - u), (v, q) => {
-              const ang = q * 31 - u * 11,
-                r = 0.47 + q * 0.96
-              v.set(
-                x * (1 + (0.023 * q * 80) / f) + side * r * cos(ang),
-                y * (1 + (0.023 * q * 80) / f) + side * r * sin(ang),
-                z - q * 80,
-              )
-            })
+          wave(origin.set(x, y, z), f * (0.58 + 2.5 * u), 1, amp * (1 - u), t)
         } else if (e.k === 'impact') {
-          if (!dense) continue
-          const n = [6, 10, 4][type]
+          if (calm) continue
+          // Two hot ricochet fans, followed by low, cooling slag. Keep
+          // every impact's timing independent of the current frame budget.
+          const crowded = g.shots.length > 160 || g.team.length > 1
+          const n = !dense ? 4 : crowded ? 7 : e.missile ? 20 : e.critical ? 15 : 12
+          const reach = f * (e.missile ? 3.2 : e.critical ? 2.58 : 2.05)
           for (let k = 0; k < n; k++) {
-            const th = (k * pi * 2) / n + type * 0.7,
-              r = f * (0.32 + u * [1.04, 1.46, 1.85][type]),
-              dx = cos(th) * r,
-              dy = sin(th) * r
+            const late = k % 3 === 2
+            const jitter = .5 + .5 * sin(k * 7.3 + e.seed)
+            const q = late ? (u - .13 - jitter * .12) / .75 : u / (.65 + .22 * jitter)
+            if (q <= 0 || q >= 1) continue
+            const th = late ? e.seed + k * 2.4 :
+              e.seed + (k % 2) * pi + sin(k * 4.73 + e.seed) * (e.missile ? 1.48 : .84)
+            const speed = (.33 + .67 * jitter) * (late ? .56 : 1)
+            const r = reach * speed
+            const dx = cos(th) * r, dy = sin(th) * r
+            const dz = f * (1.34 + cos(k * 3.7))
+            const fall = f * (late ? 1.14 : .31)
+            const prev = Math.max(0, q - .23 + .09 * q)
+            const rear = 1 - (1 - prev) ** 3, tip = 1 - (1 - q) ** 3
             line(
-              a.set(x + dx * u, y + dy * u, z + 0.42 * f),
-              b.set(x + dx, y + dy, z + 0.42 * f),
-              0.15 * f,
-              type + 3,
+              a.set(x + dx * rear, y + dy * rear - fall * prev * prev, z + dz * prev),
+              b.set(x + dx * tip, y + dy * tip - fall * q * q, z + dz * q),
+              (.09 + .12 * speed) * f,
+              15 + (late ? 1 : e.missile ? (k % 4 ? 1 : 0) : type),
               0,
-              (1 - u) * amp,
+              (1 - q * q) * amp * (crowded ? .76 : 1),
             )
           }
         } else {
@@ -338,12 +457,18 @@ export function spectra(world) {
         }
       }
     }
-    ribbons.finish()
+    ions.finish(t, calm)
+    phase.finish(t, dt, amp, calm, !!o, !o && opt.quality === 2 && g.shots.length < 180)
+    missiles.finish()
+    ribbons.finish(t, calm)
+    function flash(x, y, z, r, color, echo, intensity = 1) {
+      phase.contact(x, y, z, echo, r, color, amp * intensity)
+    }
     function field(i, pos, r, kind, power, time) {
       const m = shells[i],
         u = m.material.uniforms
       m.visible = true
-      m.position.copy(pos)
+      bend33(m.position.copy(pos))
       m.scale.setScalar(r)
       u.tone.value.set(shades[kind])
       u.clock.value = time
@@ -370,5 +495,5 @@ export function spectra(world) {
         })
     }
   }
-  return { draw, launch }
+  return { draw, launch, firstTip: ribbons.firstTip, firstMissile: missiles.firstOrigin }
 }

@@ -86,7 +86,7 @@ try {
         a = g.team[0]
       return [g.stage, g.rescued, a.code, a.coil, a.weapon, a.shield, qa.store.sound]
     }),
-    [1, true, 4, 1, 3, 36, 1],
+    [1, true, 4, 1, 3, 22, 1],
   )
   assert.deepEqual(errors, [])
   console.log(

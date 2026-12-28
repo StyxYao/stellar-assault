@@ -1,6 +1,8 @@
 // Pre-bake a small bank of inharmonic resonances, soft midrange texture and staggered shards.
 // Each take has a different modal spacing and room tail. No per-hit buffer allocations.
+import { prepareDetonation } from './detonation.js'
 export function foley(ctx, bank) {
+  prepareDetonation(ctx)
   let seed = 49
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   // Damped plate modes and a diffuse short contact. Fixed pitches, no sweeping transients.

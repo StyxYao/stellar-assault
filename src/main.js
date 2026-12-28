@@ -1,3 +1,7 @@
+import { expose32 } from './optical32.js'
+import { chapter25 } from './album25.js'
+import { updateAlerts29, strike29 } from './warning29.js'
+import { syncContact25 } from './contact25.js'
 import {
   keysFor,
   codeFor,
@@ -9,6 +13,7 @@ import {
   resetRecorder,
   hasLog,
 } from './pilot.js'
+import { lockButtons, toggleLock, pilotLocks } from './switch.js'
 import { setupHUD, clearHits, feedback } from './hud.js'
 import {
   thumbMarkup,
@@ -23,16 +28,20 @@ import {
 } from './thumbs.js'
 import { menuFeedback, menuVolume, prepareMenu } from './menu-audio.js'
 import { drillStage } from './miniboss.js'
+import { card } from './rescue22.js'
 import { ending } from './story.js'
+import { playTape } from './signal28.js'
 import { archivePage, logCue, fileEvidence } from './blackbox.js'
-import { samples, engine, master, hush } from './score.js'
+import { samples, engine, master, hush, musicGain, connectScore, bgmLevel } from './score.js'
+import { beginTiming, timingReport } from './timing28.js'
 import { assemble } from './encounters.js'
 import { synth } from './audio.js'
 import { views } from './chase.js'
-import { Flight, bombNames, bombShort, skins, chapters, sectors, boostNames } from './sim.js'
-import { render, impulse, clearTransient, diagnostics, project, rotateJet } from './world.js'
+import { Flight, course, bombNames, bombShort, skins, chapters, sectors, boostNames } from './sim.js'
+import { render, impulse, clearTransient, diagnostics, formation33, project, coreProject31, rotateJet } from './world.js'
 import { hud, say, hurt } from './hud.js'
 import { connect, hosting, guest, transmit } from './link.js'
+import { syncReef, closeReef } from './reef21.js'
 import { cinema } from './world.js'
 import { encodeProgress,decodeProgress,describeProgress,fileLimit } from './progress.js'
 import { printEvidence } from './evidence.js'
@@ -60,6 +69,17 @@ async function shareGame() {
   } catch {
     window.prompt('复制游戏链接', url)
   }
+}
+function chargeButtons() {
+  if (game.orbit) return ''
+  return game.team.map((p, i) => {
+    if ((guest && !i) || (hosting && i) || (p.type !== 1 && !game.opts.range)) return ''
+    const slot = guest ? 0 : i
+    const key = slot ? '/' : keyName(store.binds, 'KeyC')
+    return '<button id="charge19-' + i + '" class="charge19" data-charge19="' + slot +
+      '" aria-label="P' + (i + 1) + ' 蓄力炮，点按自动蓄满，再按提前释放" title="' +
+      key + ' / LT · 点按蓄力，再按或长按后松开发射"></button>'
+  }).join('')
 }
 function pads() {
   if (!navigator.maxTouchPoints) return ''
@@ -94,6 +114,9 @@ function pads() {
   }
   return build(0) + (both ? build(1) : '')
 }
+import { version } from '../package.json'
+import { showOrbit } from './orbit18.js'
+let orbitMovie = null
 let film = null,
   lastEnding = null,
   guestEnd = false
@@ -130,7 +153,7 @@ const store = {
   second: 3,
   quality: matchMedia('(pointer:coarse)').matches ? 1 : 2,
   difficulty: 1,
-  music: 2,
+  music: 1,
   sound: 2,
   faces: true,
   contrast: false,
@@ -139,10 +162,17 @@ const store = {
   rumble: true,
   medals: {},
   view: 0,
+  autoView: true,
   cinema: true,
   shake: true,
   calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   ...read(),
+}
+// Apply the quieter mix once. Keep explicit mute and all later user choices.
+if(!store.music36) {
+  if(store.music!==0) store.music=1
+  store.music36=true
+  save()
 }
 setupHUD(store)
 let archiveStage = 0
@@ -294,8 +324,40 @@ function travelScore(g) {
     return extra
   return firstCue[g.stage]
 }
+let album25 = null
+function playAlbum25(index) {
+  syncContact25(null, 'gallery', store, null)
+  if (index >= 15 || index < 0) {
+    album25 = null
+    clearTransient()
+    return show('gallery')
+  }
+  album25 = chapter25(index, store.code)
+  state = 'album'
+  document.body.className = 'game'
+  ui.innerHTML = '<div class="controls">' +
+    btn('albumExit','返回') + btn('albumHold','暂停') + btn('albumNext',index === 14 ? '结束' : '下一段  ›') + '</div>'
+  mix()
+  if (index % 3 === 1) synth(ctx,'boss',album25.g.boss,store.sound)
+}
+function holdAlbum25(value) {
+  album25.paused = value
+  ui.querySelector('[data-do=albumHold]').textContent = value ? '继续' : '暂停'
+  syncContact25(album25.g, value ? 'pause' : 'play', store, ctx)
+  mix()
+}
+function albumFrame25(dt) {
+  const a = album25
+  if (a.paused || document.hidden) return
+  a.elapsed += dt
+  if (a.elapsed >= a.duration) return playAlbum25(a.index + 1)
+  const g = a.seek(a.elapsed)
+  syncContact25(g, 'play', store, ctx)
+  render({ state:'play', game:g, code:store.code, t:g.timer+a.elapsed, dt, settings:store, stage:a.stage })
+  hud(g,'play',dt,g.timer+a.elapsed)
+}
 function mix() {
-  if (cut) {
+  if (orbitMovie || cut || album25?.paused) {
     music?.pause()
     return
   }
@@ -304,7 +366,7 @@ function mix() {
     return
   }
   const name =
-    !game ? 'menu-m' : state === 'won'
+    album25 ? ['c','boss2','boss3','boss4','boss5'][album25.stage] : !game ? 'menu-m' : state === 'won'
       ? 'menu-singularity'
       : game.boss || game.beyond || game.phase === 'rift' || game.phase === 'exit' || game.phase === 'clear'
         ? ['c', 'boss2', 'boss3', 'boss4', 'boss5'][game.stage]
@@ -328,10 +390,13 @@ function mix() {
     track = name
     music = new Audio(ASSETS['bgm-' + name])
     music.loop = true
+    connectScore(ctx, music, name)
   }
-  music.volume = name === 'menu-m' ? menuVolume(store.music) :
+  music.volume = bgmLevel(
+    name === 'menu-m' ? menuVolume(store.music) :
     store.music *
-    (state !== 'play' && game && state !== 'won' ? 0.025 : game?.phase === 'rift' ? 0.027 : 0.106)
+    (state !== 'play' && game && state !== 'won' ? 0.025 : game?.phase === 'rift' ? 0.027 : musicGain(name))
+  )
   if (!store.music || document.hidden) music.pause()
   else if (music.paused) music.play().catch(() => {})
 }
@@ -365,9 +430,9 @@ function soundtrack() {
   stopScore?.()
   stopScore = null
   if (cut && !cut.paused && !document.hidden && ctx)
-    stopScore = overture(ctx, cut.i, cut.t, { ...store, rescued: cut.success })
+    stopScore = overture(ctx, cut.i, cut.t, { ...store, rescued: cut.success, arkFilm: !!ASSETS.safe26 && !store.calm && innerWidth >= innerHeight })
 }
-function rollCut(i, next, all = false, received = null) {
+function rollCut(i, next, all = false, received = null, rescued = true) {
   const preview = next === 'gallery'
   cut = received || {
     i,
@@ -377,7 +442,7 @@ function rollCut(i, next, all = false, received = null) {
     all,
     paused: false,
     codes: preview ? [store.code, store.second] : game.team.map((p) => p.code),
-    success: preview || !!(i === 7 ? game.task.done : game.lift),
+    success: preview ? rescued : !!(i % 2 ? game.task?.done : game.lift),
     finale: i === 9 && !preview ? ending(game).text : null,
   }
   show('movie')
@@ -413,6 +478,7 @@ function playCut(stamp, dt) {
     doneCut()
     return
   }
+  syncReef(cut, store)
   cinema(cut, store)
   if (hosting) transmit(stamp, { state: 'movie', cut })
   if (!guest) {
@@ -427,6 +493,9 @@ function playCut(stamp, dt) {
 }
 
 function show(next) {
+  if(state==='archive')ui.querySelector('.memory28')?.cancel28?.()
+  syncContact25(game, next, store, null)
+  closeReef()
   if (next !== 'play' && next !== 'won') hush(ctx)
   if(next!=='files') pendingFile=undoFile=null
   state = next
@@ -493,7 +562,7 @@ function show(next) {
           (mode ? '五章 · 隐藏终战' : sectors[stage]) +
           '</span><small>' +
           (mode
-            ? 'BOSS RUSH'
+            ? 'LV.04　·　空投补给'
             : (store.medals[recordKey() + '-' + stage]?.rank
                 ? '评级 ' + store.medals[recordKey() + '-' + stage].rank + '　'
                 : '') + (store.open ? '切换航道　›' : '首关出击')) +
@@ -529,7 +598,7 @@ function show(next) {
       (store.resume && (!hosting || store.resume.opts.codes.length === 2)
         ? btn('resume', '继续战役　/　0' + (store.resume.stage + 1), 'circle')
         : '') +
-      '　STYX　 /　 15　·　NAMELESS MASS</span></div>'
+      '　STYX　 /　 ' + version.split('.').at(-1).replace('-studio',' STUDIO') + '　·　NAMELESS MASS</span></div>'
   } else if (next === 'play') {
     ui.innerHTML =
       '<div id="aim"></div>' +
@@ -541,8 +610,13 @@ function show(next) {
             )
             .join('') +
           btn('ammo', '4 弹种') +
+          btn('rank', '5 等级') +
+          btn('boostTest', '6 OD') +
+          btn('formation', game.rangeTargets ? '7 迎敌' : '7 靶阵', game.rangeTargets ? 'active' : '') +
           '</div>'
         : '') +
+      lockButtons(game, store.binds) +
+      chargeButtons() +
       btn('view', '视角', 'viewBtn') +
       btn('pause', 'Ⅱ', 'circle') +
       pads()
@@ -589,7 +663,7 @@ function show(next) {
       title = '日冕航线'
       tag = 'CORONA　/　FREE FLIGHT'
       h =
-        '<p>自由飞行单人任务。靠近三个圆形信标，在 64 米内停留半秒完成同步，顺序自选。之后飞往蓝色撤离点，或冒险进入金色日冕出口。</p><p>左右转向，上下俯仰，R 加速，F 刹停。拖动屏幕也可以转向。朝追兵飞行会自动锁定。空格释放近程脉冲，Shift 侧滚，E 加速突进，Q 折时。</p><p>本模式单独计分。最佳成绩　' +
+        '<p>自由飞行单人任务。靠近三个圆形信标，在 64 米内停留半秒完成同步，顺序自选。之后飞往蓝色撤离点，或冒险进入金色日冕出口。</p><p>左右转向，上下俯仰，R 加速，F 刹停。拖动屏幕也可以转向。用机头准星瞄准追兵，机炮沿航向直射。空格释放近程脉冲，Shift 侧滚，E 加速突进，Q 折时。</p><p>本模式单独计分。最佳成绩　' +
         (store.orbitBest || 0) +
         ' PT</p>' +
         pair(btn('orbit', '自由出击'), btn('back', '返回机库'))
@@ -611,7 +685,28 @@ function show(next) {
       title = '航迹影院'
       tag = 'NAMELESS MASS    /    SPOILERS'
       h =
-        option('watchAll', '完整连播', '十段　·　02:03') +
+        option('albumStart', '首领档案', '五关连播　·　途中 / 入场 / 变招') +
+        option('watchAll', '完整连播', '十段　·　全员获救路线') +
+        (ASSETS.rollcall23
+          ? btn('sortie23',
+              '<img alt="" src="' + ASSETS.cover23 + '"><span><small>ROLL CALL　/　UE 5.9</small>点名</span><b>▶　00:07</b>',
+              'orbitCover')
+          : '') +
+        (ASSETS.reef21
+          ? btn('sortie21',
+              '<img alt="" src="' + ASSETS.cover21 + '"><span><small>FULGURITE　/　UE 5.9</small>穿越雷晶</span><b>▶　00:06</b>',
+              'orbitCover')
+          : '') +
+        (ASSETS.salvo20
+          ? btn('sortie20',
+              '<img alt="" src="' + ASSETS.cover20 + '"><span><small>DART　/　UE 5.9</small>分轨齐射</span><b>▶　00:06</b>',
+              'orbitCover')
+          : '') +
+        (ASSETS.flyby18
+          ? btn('sortie18',
+              '<img alt="" src="' + ASSETS.depart18 + '"><span><small>VECTOR　/　UE 5.9</small>离港</span><b>▶　00:12</b>',
+              'orbitCover')
+          : '') +
         sectors
           .map((name, i) =>
             pair(
@@ -620,6 +715,7 @@ function show(next) {
             ),
           )
           .join('') +
+        option('watchLoss', '04　失火', '另一个结局　·　护航失败') +
         pair(btn('school', '返回学院'))
     } else if (next === 'school') {
       title = '飞行学院'
@@ -627,16 +723,18 @@ function show(next) {
       h =
         '<p>单人模拟器使用当前战机。成绩与战役存档分开，随时可退出。</p>' +
         option('train', '基础试飞', '六项实操　·　无损伤') +
-        option('range', '光痕试飞', '随时换机　·　快速充能') +
+        option('timing28', '蓝光校准', '八轮翻滚　·　时机反馈') +
+        option('range', '光痕试飞', '换机换弹　·　等级 / OD / 靶阵') +
         option('drills', '截击演练', '四场单机　·　三场双机') +
         option('practice', '终章演练', '含剧情剧透　·　异空间') +
+        option('fused28', '回响突入', '直达融合战　·　含剧透') +
         option('gallery', '航迹影院', '五章过场　·　含剧透') +
         option('film', '片尾曲与制作名单', 'KALEIDOSCOPE　·　含剧透') +
         pair(btn('back', '返回机库'))
     } else if (next==='drills') {
       title='截击演练'
       tag='INTERCEPT   /   '+modes[Math.floor(store.code/3)]
-      h='<p>'+diff[store.difficulty]+'难度　·　计时从预警开始，折时期间照常计时。<br>按难度和战机变体分别保存最快成绩。</p>'+
+      h='<p>'+diff[store.difficulty]+'难度　·　Lv.5 出击　·　从预警开始计时，折时期间照常计时。<br>按难度和战机变体分别保存最快成绩。</p>'+
         exercises.map(([name,tip],i)=>{
           const best=store.drillPB?.[drillKey(i)]
           return btn('drill'+i,'<span>0'+(i+1)+'　'+name+'<small>'+tip+'</small></span><b>'+(Number.isFinite(best)?best.toFixed(2)+' s':'挑战')+'　›</b>','option exercise')
@@ -647,6 +745,10 @@ function show(next) {
       tag='INTERCEPT   /   0'+(i+1)
       h='<p class="gold">'+game.drillTime.toFixed(2)+' s　·　'+(game.personalBest?'个人新纪录':'最佳 '+store.drillPB[drillKey(i)].toFixed(2)+' s')+'</p><p>机体耐久　'+game.team[0].hp+' / '+game.team[0].max+'　·　击破 '+game.kills+'</p>'+
         pair(btn('drill'+i,'再试一次'),btn('drill'+((i+1)%7),i===6?'回到第一场':'下一场')) + option('drills','返回演练场','更换目标')
+    } else if (next === 'trained' && game.lesson?.timing) {
+      tag='SIM   /   260 MS'
+      title='蓝光校准'
+      h=timingReport(game.lesson)+pair(btn('timing28','再练一次'),btn('school','返回学院'))
     } else if (next === 'trained') {
       title = '试飞合格'
       h =
@@ -669,7 +771,8 @@ function show(next) {
         option('sound', '音效', ['关闭', '低', '中', '高'][store.sound]) +
         option('faces', '无线电字幕', store.faces ? '角色头像' : '纯字幕') +
         option('access', '操控与辅助', '改键 · 字幕 · 预警') +
-        option('view', '飞行视角', views[store.view]) +
+        option('view', '基础视角', views[store.view]) +
+        option('autoView', '跟随航段运镜', store.autoView ? (store.calm ? '已开 · 暂停' : '开启') : '关闭') +
         (!game ? option('files','本地存档','导入 · 导出'):'') +
         option('quality', '渲染精度', ['性能', '均衡', '精细'][store.quality]) +
         option('calm', '减弱动态效果', store.calm ? '开启' : '关闭') +
@@ -684,7 +787,14 @@ function show(next) {
     } else if (next === 'guide') {
       title = '操作指南'
       h =
-        '<p>对准敌人，出现橙色锁定框后自动追踪射击。红圈显示近处来弹的落点，避开弹幕与标记的场景危险。擦弹、五连击、完美规避和拾取会累积 OD；满槽自动进入 5 秒 OVERDRIVE：期间无敌、伤害 ×1.2、射速提升。穿过金环可短时加速开火。</p><p>完成本章支线可得 4000 分，存活队员各修复一格并补满折时。Q 或手柄 Y 开启折时，短暂减慢敌军和弹幕。双人共用充能，P2 用逗号键。</p><p>V 切换视角。按住 R / F 前移或后撤，松开保持深度。P2 用 PageUp / PageDown，手柄用双肩键。E 突进至 36 米处，短时增强火力。来弹或场景危险命中前 0.26 秒内翻滚可触发完美规避，恢复 OD 并强化 2.1 秒反击。</p><p>各章依次避开漂移残骸、晶柱放电、陨群、旋翼和回放航迹。机体外圈倒计时表示当前航迹有危险。终战先打碎连线的五个回响。</p><p>P1　WASD 或拖动移动　 /　空格释放炸弹 / Force / 相位　 /　Shift 翻滚　 /　Esc 暂停</p><p>P2　方向键移动　 /　Enter 炸弹 / Force / 相位　 /　右 Shift 翻滚　 /　斜杠蓄力　 /　句点突进。手柄用左摇杆、A、B 和 X。</p><p>鼠标左键拖动，右键翻滚，中键炸弹 / 相位，滚轮调纵深。触屏左摇杆移动，右边直接点按或从圆心滑向炸弹 / 相位后松手，滑回圆心取消。同屏双人分别拖动左右半区。设置的操控与辅助可切回拖动飞行。</p><p>VECTOR 随升级获取僚机；空格消耗炸弹清空敌弹与敌方光束，初始 3 枚、上限 5。AEGIS 点按 C 或手柄左扳机蓄力（满蓄力自动释放，再按可提前释放），空格按 Force 状态恢复 / 发射 / 回收；Force 护盾 60×变体，受击 −8，1.2 秒后每秒回充 14，破盾 7.5 秒。PHANTOM 空格消耗相位充能潜行并生成分身，初始 3、上限 6；OD 期间追加 5 个无敌分身。</p><p>P　提升火力　　 +　修复机体　　 充能核心补充炸弹 / Force / 相位与 OD</p>' +
+        '<p>弹种锁　/　点按左下角武器栏或按 ' + keyName(store.binds,'KeyX') +
+        ' 锁定当前弹种，再按一次解锁。同屏二号机点右侧武器栏或按分号，手柄用十字键上。锁定时仍接收强化、维修和充能。换弹保留火力等级，弹药仅在近处轻微吸附，锁弹可防止误换。</p><p>首领连战从四级火力开始。每名飞行员独立接收空投，带 P1、P2 标记的补给仅供对应机体。</p>' +
+        '<p>VECTOR 僚机独立开火，每发伤害为主炮的 30%。初始磁轨弹可击穿一架轻型敌机，拾取黄绿色双轨弹匣即可换回。磁轨、散射和光束沿准星方向发射，过弯时随航向转动。只有导弹会追踪橙框目标。VECTOR 和 AEGIS 过载时，光束命中后可折射，导弹双排齐射。预计命中前约半秒，机身泛光并响一声。VECTOR 为青色，AEGIS 为金色，PHANTOM 为紫色。等机翼两侧蓝弧合拢再翻滚。完美规避后无敌持续到冷却结束。擦弹、五连击、完美规避和拾取会累积 OD；满槽自动进入 5 秒 OVERDRIVE：期间无敌、伤害 ×1.2、射速提升。穿过金环可短时加速开火。</p><p>完成本章支线可得 4000 分，存活队员各修复一格并补满折时。Q 或手柄 Y 开启折时，短暂减慢敌军和弹幕。双人共用充能，P2 用逗号键。</p><p>V 切换视角。按住 R / F 前移或后撤，松开保持深度。P2 用 PageUp / PageDown，手柄用双肩键。E 突进至 36 米处，短时增强火力。来弹或场景危险命中前 0.26 秒内翻滚可触发完美规避，恢复 OD 并强化 2.1 秒反击。</p><p>各章依次避开漂移残骸、晶柱放电、陨群、旋翼和回放航迹。机体外圈倒计时表示当前航迹有危险。终战击碎五个回响，释放友机。金环倒计时内击碎正在蓄力的回响，可打断这次攻击。</p><p>P1　WASD 或拖动移动　 /　空格释放炸弹 / Force / 相位　 /　Shift 翻滚　 /　Esc 暂停</p><p>P2　方向键移动　 /　Enter 炸弹 / Force / 相位　 /　右 Shift 翻滚　 /　斜杠蓄力　 /　句点突进。手柄用左摇杆、A、B 和 X。</p><p>鼠标左键拖动，右键翻滚，中键炸弹 / 相位，滚轮调纵深。触屏左摇杆移动，右边直接点按或从圆心滑向炸弹 / 相位后松手，滑回圆心取消。同屏双人分别拖动左右半区。设置的操控与辅助可切回拖动飞行。</p><p>VECTOR 随升级获取僚机；空格消耗炸弹清空敌弹与敌方光束，初始 3 枚、上限 5。追踪弹每升一级多发一枚，爆炸范围扩大。OD 离子光束命中前方首个目标后向附近敌人折射两次。</p>' +
+        '<p>AEGIS　点按 ' + keyName(store.binds, 'KeyC') +
+        '、手柄 LT、鼠标前进键或屏幕「蓄力」即可自动蓄满发射。再按一次或长按后松开可提前发射。同屏 P2 用斜杠。OD 期间自动蓄力连发。</p>' +
+        '<p>按 ' + keyName(store.binds, 'Space') +
+        ' 恢复、发射或回收 Force。三种护盾上限依次为 36、22、41，受击扣 8，1.2 秒后每秒回充 8.4，破盾后 7.5 秒恢复一半。</p>' +
+        '<p>PHANTOM 消耗相位充能潜行并生成分身，充能初始 3、上限 6。紫色裂隙召唤的主动分身最多持续 8 秒。OD 时本体保持常规弹型，伤害和射速提升。另有 5 个无敌分身从青色裂隙出现，独立开火，最多持续 5 秒。</p><p>强化　提升火力　　 维修　恢复耐久　　 充能核心补充炸弹 / Force / 相位与 OD</p>' +
         pair(btn('back', '返回'))
     } else if (next === 'pause') {
       title = '已暂停'
@@ -694,7 +804,7 @@ function show(next) {
         (game.orbit ? '日冕航线' : sectors[game.stage]) +
         '　 ·　 ' +
         game.score.toLocaleString() +
-        ' PT</p>' +
+        ' PT</p>' + card(game) +
         (navigator.maxTouchPoints
           ? option('landscape', '屏幕方向', document.fullscreenElement ? '退出全屏' : '横屏全屏')
           : '') +
@@ -722,9 +832,9 @@ function show(next) {
           ? '保持转向，接近追兵时释放脉冲。'
           : game.beyond
             ? game.boss?.crystal
-              ? '跟随青色缺口躲开脉冲，瞄准晶核。'
-              : '击碎回响，释放友机，再攻击畸体本核。'
-            : '留意机体附近的倒计时。闪避后继续追击，折时可以争取空间。') +
+              ? '在任一光环内吸收脉冲。火力不足五级时，每次升一级。'
+              : '击碎金环标记的回响可打断蓄力。释放五架友机，再攻击本核。'
+            : '听到叮声、看见白光就准备，蓝色光弧合拢时翻滚。闪避后继续追击，折时可以争取空间。') +
         '</p>' +
         (game.cause ? '<p class="gold">最后受击　/　' + game.cause + '</p>' : '') +
         (hasLog() && !game.orbit ? option('trace', '最后航迹', '查看慢放') : '') +
@@ -763,13 +873,14 @@ function show(next) {
             (m.task.done ? '完成　+4000' : '未完成　' + m.task.value + '/' + m.task.goal) +
             '</p>'
           : '')
+      h += card(game,true)
       if (next === 'won')
         h +=
           (game.opts.practice
             ? ''
             : game.opts.mode
               ? '<p>六场首领战已完成。</p>'
-              : '<p>点名系统已永久离线。</p><p class="gold">' +
+              : '<p>时间恢复正常。零七与失踪舰队已穿过星门。</p><p class="gold">' +
                 (store.faces
                   ? '<span class="signoff" style="background-image:url(' +
                     ASSETS.cast +
@@ -785,7 +896,7 @@ function show(next) {
           game.medals.map((x) => x.rank).join('　/　') +
           '</p>' +
           option('film', '重看片尾', 'KALEIDOSCOPE　/　CAST') +
-          pair(btn('home', '返回机库'), btn(game.opts.practice ? 'practice' : 'start', '再来一局'))
+          pair(btn('home', '返回机库'), btn(game.direct28 ? 'fused28' : game.opts.practice ? 'practice' : 'start', '再来一局'))
       else
         h +=
           '<p>选择一项改装，前往 ' +
@@ -841,6 +952,8 @@ function event(k, o) {
     const payload = {}
     for (const name of [
       'slot',
+      'owner',
+      'perfect',
       'x',
       'y',
       'z',
@@ -848,7 +961,9 @@ function event(k, o) {
       'combo',
       'id',
       'round',
+      'side', 'arrayGun', 'arrayMask',
       'guarded',
+      'ion', 'missile', 'weapon30', 'damage', 'echo',
       'type',
       'kind',
       'typeId',
@@ -871,6 +986,9 @@ function event(k, o) {
       'od',
       'odT',
       'bombs',
+      'level',
+      'capped',
+      'weapon',
       'shield',
       'force',
       'cloak',
@@ -890,19 +1008,22 @@ function event(k, o) {
   }
   feedback(k, o)
   if (k === 'lost') remember(game, true)
-  if (store.rumble && ['break', 'perfect', 'hurt', 'shieldHit', 'dash'].includes(k)) {
-    const pad = Array.from(navigator.getGamepads?.() || []).filter(Boolean)[o.slot || 0]
+  if (store.rumble && ['break', 'perfect', 'hurt', 'shieldHit', 'dash', 'bomb'].includes(k)) {
+    const slot = o.slot ?? 0
+    const local = hosting ? slot === 0 : guest ? slot === 1 : true
+    const pad = local && Array.from(navigator.getGamepads?.() || []).filter(Boolean)[guest ? 0 : slot]
     pad?.vibrationActuator
       ?.playEffect?.('dual-rumble', {
-        duration: k === 'break' ? 190 : 84,
-        strongMagnitude: k === 'hurt' ? 0.57 : 0.21,
+        duration: k === 'bomb' ? 185 : k === 'break' ? 190 : 84,
+        strongMagnitude: k === 'bomb' ? 0.67 : k === 'hurt' ? 0.57 : 0.21,
         weakMagnitude: 0.38,
       })
       ?.catch(() => {})
   }
   impulse(k, o, store)
   if (k === 'beyond') hush(ctx)
-  synth(ctx, k, o, store.sound)
+  const localRoll = hosting ? o.slot === 0 : guest ? o.slot === 1 : true
+  if (localRoll || (k !== 'roll' && k !== 'perfect')) synth(ctx, k, o, store.sound)
   window.qa?.record?.(k, o)
   if (k === 'voice') {
     if (!guest && logCue(store,game,o.line)) save()
@@ -930,7 +1051,7 @@ function event(k, o) {
     mix()
     say('', 0)
   }
-  if (k === 'sever' && game.boss.guard > 1)
+  if (k === 'sever' && game?.boss?.guard > 1 && !(game.timer-game.boss.cutAt28 < 1.24))
     say('友机接入　 /　 ' + (game.boss.guard - 1) + ' 层待解放', 1.24)
   if (k === 'shot') {
     return
@@ -938,7 +1059,7 @@ function event(k, o) {
   if (k === 'explode') {
     if (o.big) say('', 0)
   }
-  if (k === 'resonate') say('穿过脉冲　/　OD +25　·　火力强化', 1.2)
+  if (k === 'resonate') say('相消充能　/　OD +25　·　' + (o.text || '火力强化'), 1.2)
   if (k === 'brief') say(o.text, 2.6)
   if (k === 'reward') {
     say('支线达成　+4000　 /　 机体修复', 2.25)
@@ -952,20 +1073,24 @@ function event(k, o) {
   if (k === 'contact') say('', 0)
   if (k === 'boss') {
     mix()
-    say('警告　/　首领靠近', 2.3)
+    if (game.entry) say('', 0)
+    else say('警告　/　首领靠近', 2.3)
   }
   if (k === 'miniWarn') say('截击信号　/　' + (o.text || ''), 1.8)
   if (k === 'miniGroup') say('',0)
   if (k === 'miniRage') say(o.name + '　/　过载', 1.2)
   if (k === 'miniDown') say(o.name + ' 击破', 0.62)
+  if (k === 'arrayOpen') say('先拆两侧阵列　/　截断激光', 2.1)
+  if (k === 'arrayCut') say((o.side < 0 ? '左' : '右') + '舷光束已切断', 1.25)
   if (k === 'guard') {
-    say('击破两侧护盾核心', 2)
+    say(o.arrayMask !== undefined ? '摧毁剩余阵列　/　解除护盾' : '击破两侧护盾核心', 2)
   }
   if (k === 'break') {
-    say(o.fractal ? '五机归队　/　集中火力，最后一击交给你' : '护盾瓦解　/　集中火力', 1.5)
+    say(o.arrayMask === 0 ? '阵列瘫痪　/　集中火力' : o.fractal ? '五机归队　/　集中火力，最后一击交给你' : '护盾瓦解　/　集中火力', 1.5)
   }
   if (k === 'rage') {
-    say('核心过载　/　攻击加速')
+    if (game.shift25) say('', 0)
+    else say('核心过载　/　攻击加速')
   }
   if (k === 'shieldHit') {
     hurt(true)
@@ -977,28 +1102,14 @@ function event(k, o) {
   if (k === 'warning') {
     say(o.text, 1.62)
   }
-  if (k === 'perfect') {
+  if (k === 'perfect' && localRoll) {
     say('完美规避　/　反击增幅 +45%', 1.45)
-  }
-  if (k === 'pickup' && !o.orbit) {
-    say(
-      {
-        spread: '扇形散射',
-        laser: '持续光束',
-        missile: '追踪齐射',
-        pod: '逃生舱已接回',
-        power: '火力提升',
-        repair: '机体修复',
-        flux: '充能核心',
-        ring: '穿环加速',
-      }[o.kind],
-    )
   }
   if (k === 'lance') {
     if (!o.orbit) say('蓄力炮', 0.8)
   }
   if (k === 'bomb') {
-    if (!o.orbit) say('屏幕炸弹', 1.05)
+    if (!o.orbit) say('冲击爆破' + (o.cleared ? '　/　消弹 ×' + o.cleared : ''), 1.05)
   }
   if (k === 'force') {
     if (!o.orbit)
@@ -1039,10 +1150,21 @@ function event(k, o) {
   }
 }
 function act(id) {
-  if (!id || film) return
+  if (!id || film || orbitMovie) return
+  if (album25) {
+    if (id === 'albumExit') playAlbum25(-1)
+    else if (id === 'albumHold') holdAlbum25(!album25.paused)
+    else if (id === 'albumNext') playAlbum25(album25.index+1)
+    return
+  }
   if (cut) {
     if (id === 'hold') holdCut(!cut.paused)
     if (id === 'skip' || id === 'exitMovie') doneCut(id === 'exitMovie')
+    return
+  }
+  if (state==='archive' && /^(tape28[0-4]|knock28)$/.test(id)) {
+    unlock()
+    playTape(ui,id,store.calm,response=>synth(ctx,'hull28',{response},store.sound))
     return
   }
   if (state !== 'play' && id !== 'campaign' && !guest) {
@@ -1050,11 +1172,33 @@ function act(id) {
     menuFeedback(ctx, id, id === 'sound' ? (store.sound + 1) % 4 : store.sound)
   }
   if (!guest && !hosting && id === 'gallery' && !game) return show('gallery')
+  if (id === 'albumStart' && state === 'gallery' && !game && !hosting && !guest) {
+    clearTransient()
+    clearHits()
+    return playAlbum25(0)
+  }
+  const filmUrl = id === 'sortie23' ? ASSETS.rollcall23 : id === 'sortie21' ? ASSETS.reef21 : id === 'sortie20' ? ASSETS.salvo20 : id === 'sortie18' ? ASSETS.flyby18 : null
+  if (state === 'gallery' && filmUrl && !orbitMovie) {
+    music?.pause()
+    orbitMovie = showOrbit(filmUrl, store.music, () => {
+      orbitMovie = null
+      mix()
+    }, id === 'sortie23' ? 'ROLL CALL　/　点名' : id === 'sortie21' ? 'FULGURITE　/　穿越雷晶' : id === 'sortie20')
+    return
+  }
+  if (state === 'gallery' && id === 'watchLoss') {
+    unlock()
+    return rollCut(7, 'gallery', false, null, false)
+  }
   if (state === 'gallery' && /^watch([0-9]|All)$/.test(id)) {
     unlock()
     return rollCut(id === 'watchAll' ? 0 : +id.at(-1), 'gallery', id === 'watchAll')
   }
   if (id === 'share' && publishable) return shareGame()
+  if (state === 'play' && (id === 'lock' || id === 'lock2')) {
+    if (toggleLock(game, id === 'lock2' ? 1 : 0, say)) menuFeedback(ctx, 'view', store.sound)
+    return
+  }
   if (id.startsWith('p2') && state === 'play' && game.team.length === 2 && !hosting && !guest) {
     taps[{ p2bomb: 'second', p2roll: 'flip', p2dash: 'dash2', p2focus: 'focus2' }[id]] = true
     return
@@ -1066,7 +1210,7 @@ function act(id) {
         ? finishInfo(game)
         : lastEnding || {
             name: '无名质量',
-            text: '点名系统已永久离线。',
+            text: '时间恢复正常。零七与失踪舰队已穿过星门。',
             score: 0,
             kills: 0,
             chain: 0,
@@ -1118,7 +1262,7 @@ function act(id) {
     return show('access')
   }
   if (
-    ['train', 'practice', 'range', 'start', 'resume', 'retry', 'home', 'orbit'].includes(id) ||
+    ['timing28', 'fused28', 'train', 'practice', 'range', 'start', 'resume', 'retry', 'home', 'orbit'].includes(id) ||
     id.startsWith('mod')
   ) {
     resetRecorder()
@@ -1162,6 +1306,7 @@ function act(id) {
   }
   if (id === 'school' && !hosting) return show('school')
   if (id === 'range' && !hosting) {
+    pilotLocks.fill(false)
     game = new Flight(
       { ...opts(), codes: [store.code], mode: 0, stage: 0, practice: true, range: true },
       event,
@@ -1172,16 +1317,38 @@ function act(id) {
   if (game?.opts.range && state === 'play' && id === 'ammo') {
     const p = game.team[0]
     p.weapon = ((p.weapon || 0) + 1) % 4
-    p.beam = null
-    p.laserTick = 0
-    say(['标准射击', '扇形散射', '持续光束', '追踪齐射'][p.weapon], 1.2)
+    game.resetRangeFire()
+    say(['磁轨贯穿', '扇形散射', '持续光束', '追踪齐射'][p.weapon], 1.2)
+    return
+  }
+  if (game?.opts.range && state === 'play' && ['rank', 'boostTest', 'formation'].includes(id)) {
+    const p = game.team[0]
+    if (id === 'formation') {
+      clearTransient()
+      game.toggleRangeTargets()
+      const control = ui.querySelector('[data-do=formation]')
+      control.textContent = game.rangeTargets ? '7 迎敌' : '7 靶阵'
+      control.classList.toggle('active', game.rangeTargets)
+      say(game.rangeTargets ? '固定靶阵　/　统计最近一秒命中靶数' : '恢复来袭编队', 1.4)
+    } else if (id === 'rank') {
+      p.level = p.level % 8 + 1
+      game.resetRangeFire()
+      say('火力等级　/　' + p.level, .65)
+    } else {
+      game.resetRangeFire()
+      if (p.odT > 0) {
+        p.odT = .000001
+        say('过载解除', .55)
+      }
+      else game.gainOd(p, 1000)
+    }
     return
   }
   if (game?.opts.range && state === 'play' && /^switch[0-2]$/.test(id)) {
     clearTransient()
     game.swapPilot(+id.at(-1))
     if(navigator.maxTouchPoints) wheelFeedback(ui,game,game.team[0])
-    for (const b of ui.querySelectorAll('.switchers button'))
+    for (const b of ui.querySelectorAll('.switchers button[data-do^=switch]'))
       b.classList.toggle('active', b.dataset.do === id)
     say(modes[game.team[0].type] + '   /   ' + bombNames[game.team[0].type], 1.2)
     return
@@ -1193,14 +1360,24 @@ function act(id) {
     pilot = 0
     return act('start')
   }
-  if (id === 'train' || id === 'practice') {
-    const training = id === 'train'
+  if (id === 'train' || id === 'practice' || id === 'timing28' || id === 'fused28') {
+    if(hosting || guest)return
+    pilotLocks.fill(false)
+    const training = id === 'train' || id === 'timing28'
+    const lastTiming = state==='trained' && game?.lesson?.timing ? game.lesson.samples : null
     game = new Flight(
       { ...opts(), stage: training ? 0 : 4, mode: 0, codes: [store.code], training, practice: true },
       event,
     )
     say('', 0)
+    if (id==='timing28') beginTiming(game, lastTiming)
     if (!training) game.task.disabled = true
+    if (id==='fused28') {
+      game.direct28 = true
+      game.team[0].level=4
+      assemble(game,true)
+      return show('play')
+    }
     if (!training) {
       game.team[0].level = 4
       game.spawnBoss()
@@ -1234,6 +1411,11 @@ function act(id) {
     save()
     return show('options')
   }
+  if (id === 'autoView') {
+    store.autoView = !store.autoView
+    save()
+    return show('options')
+  }
   if (id === 'calm') {
     store.calm = !store.calm
     if (game) game.opts.calm = store.calm
@@ -1242,7 +1424,13 @@ function act(id) {
   }
   if (id === 'cinema') {
     store.cinema = !store.cinema
-    if (game) game.opts.cinema = store.cinema
+    if (game) {
+      game.opts.cinema = store.cinema
+      if (!store.cinema && !guest) {
+        game.crossAt25 = 0
+        game.skipBeat()
+      }
+    }
     save()
     return show('options')
   }
@@ -1250,8 +1438,11 @@ function act(id) {
     taps[id] = true
     return
   }
+  if (id === 'retry' && game.direct28) return act('fused28')
   if (id === 'retry') {
     say('', 0)
+    pilotLocks.fill(false)
+    clearHits()
     game.retry()
     return show('play')
   }
@@ -1264,6 +1455,7 @@ function act(id) {
     return screen('play')
   }
   if (id === 'start' || id === 'resume') {
+    clearHits()
     if (id === 'resume' && store.resume) {
       const r = store.resume
       mode = 0
@@ -1273,6 +1465,7 @@ function act(id) {
       Object.assign(game, JSON.parse(JSON.stringify(r.snap)))
       game.begin(r.stage, true, true)
     } else game = new Flight(opts(), event)
+    pilotLocks.fill(false)
     say('', 0)
     return screen('play')
   }
@@ -1306,6 +1499,11 @@ function act(id) {
 }
 ui.onclick = (e) => {
   const button = e.target.closest('button')
+  if (button?.dataset.charge19 != null || button?.dataset.trim === '2') {
+    // Keyboard and assistive activation have no preceding pointerdown.
+    if (!e.detail) taps[Number(button.dataset.charge19 || button.dataset.p2) ? 'charge2' : 'charge'] = true
+    return
+  }
   if (!thumbClick(e, button)) act(button?.dataset.do)
 }
 window.addEventListener('pointerdown', unlock, { once: true })
@@ -1316,11 +1514,12 @@ ui.onpointerdown = (e) => {
       for (const [id, d] of Object.entries(drag)) if (!d.inspect && !d.trim && d.slot === 0) delete drag[id]
     return
   }
-  if (e.target.dataset.trim) {
-    const slot = Number(e.target.dataset.p2 || 0),
-      val = Number(e.target.dataset.trim)
+  if (e.target.dataset.trim || e.target.dataset.charge19 != null) {
+    const slot = Number(e.target.dataset.charge19 || e.target.dataset.p2 || 0),
+      val = Number(e.target.dataset.trim || 2)
     if (Object.values(drag).some((d) => d.slot === slot && d.trim && (d.trim === 2) === (val === 2))) return
     if (val === 2) {
+      e.preventDefault()
       chargeTouch[slot] = true
       taps[slot?'charge2':'charge'] = true
     }
@@ -1338,14 +1537,20 @@ ui.onpointerdown = (e) => {
     assemble(game)
     return
   }
-  if (e.target.id === 'aim' && game?.entry > 0 && !guest) {
-    game.entry = 0
+  if (e.target.id === 'aim' && (game?.entry || game?.cross25 || game?.shift25) && !guest) {
+    game.skipBeat()
     say('', 0)
     return
   }
   if (e.target.id !== 'aim') return
   if (e.pointerType === 'mouse' && e.button !== 0) {
     e.preventDefault()
+    if (e.button === 4 && game.team[guest ? 1 : 0].type === 1) {
+      taps.charge = true
+      chargeTouch[0] = true
+      drag[e.pointerId] = { slot: 0, trim: 2 }
+      e.target.setPointerCapture(e.pointerId)
+    }
     if (e.button === 2) taps.roll = true
     if (e.button === 1) taps.bomb = true
     if (e.button === 3) taps.dash = true
@@ -1408,7 +1613,19 @@ ui.onpointerup =
       }
     }
 window.addEventListener('keydown', (e) => {
+  if (orbitMovie) return
   if (e.altKey || e.metaKey || e.ctrlKey) return
+  if (album25) {
+    if (e.code === 'Tab' || (e.target.closest?.('button') && ['Space','Enter'].includes(e.code))) return
+    if (!e.repeat) {
+      if (e.code === 'Escape') act('albumExit')
+      if (['Space','KeyP'].includes(e.code)) act('albumHold')
+      if (['Enter','ArrowRight'].includes(e.code)) act('albumNext')
+      if (e.code === 'ArrowLeft') playAlbum25(Math.max(0,album25.index-1))
+    }
+    e.preventDefault()
+    return
+  }
   if (cut) {
     if (!e.repeat) {
       if (e.code === 'KeyP') holdCut(!cut.paused)
@@ -1431,6 +1648,12 @@ window.addEventListener('keydown', (e) => {
     return
   }
   const k = state === 'play' ? codeFor(store.binds, e.code) : e.code
+  if (state === 'play' && (k === 'Enter' || k === 'Space') &&
+      e.target?.matches?.('.charge19,[data-trim="2"]')) {
+    e.preventDefault()
+    if (!e.repeat) e.target.click()
+    return
+  }
   if ((k === 'Escape' || k === 'KeyP') && ['trace', 'keys', 'access','files'].includes(state)) {
     if (e.repeat) return
     act({ trace: 'returnLost', keys: 'access', access: 'toSettings', files: pendingFile?'cancelLoad':'toSettings' }[state])
@@ -1477,7 +1700,8 @@ window.addEventListener('keydown', (e) => {
   }
   if(state==='archive' && ['ArrowLeft','ArrowRight'].includes(k))
     return act('file'+((archiveStage+(k==='ArrowRight'?1:4))%5))
-  if (state === 'play' && game.opts.range && k === 'Digit4') return act('ammo')
+  if (state === 'play' && game.opts.range && /^Digit[4567]$/.test(k))
+    return act(['ammo', 'rank', 'boostTest', 'formation'][Number(k.at(-1)) - 4])
   if (state === 'play' && game.opts.range && /^Digit[123]$/.test(k))
     return act('switch' + (Number(k.at(-1)) - 1))
   if (state === 'school' && k === 'Enter') return act('train')
@@ -1493,11 +1717,13 @@ window.addEventListener('keydown', (e) => {
     assemble(game)
     return
   }
-  if (game.entry > 0 && !guest && (k === 'Enter' || k === 'Space')) {
-    game.entry = 0
+  if ((game.entry || game.cross25 || game.shift25) && !guest && (k === 'Enter' || k === 'Space')) {
+    game.skipBeat()
     say('', 0)
     return
   }
+  if (k === 'KeyX') return act('lock')
+  if (k === 'Semicolon') return act('lock2')
   if (k === 'KeyQ') taps.focus = true
   if (k === 'Comma') taps.focus2 = true
   if (k === 'KeyE') taps.dash = true
@@ -1524,6 +1750,7 @@ function resetHands() {
 window.matchMedia('(orientation: landscape)').addEventListener('change', resetHands)
 function pause() {
   resetHands()
+  if (album25) return holdAlbum25(true)
   if (cut) return holdCut(true)
   if (guest) {
     keys = {}
@@ -1540,7 +1767,10 @@ function pause() {
 }
 window.addEventListener('blur', pause)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause()
+  if (document.hidden) {
+    orbitMovie?.pause()
+    pause()
+  }
   if (cut) soundtrack()
   mix()
 })
@@ -1556,6 +1786,7 @@ function input() {
       focus: taps.focus,
       dash: taps.dash,
       charge: taps.charge || chargeTouch[0] || keys.KeyC,
+      chargeEdge: !!taps.charge,
       roll: taps.roll,
       bomb: taps.bomb,
       ...touch[0],
@@ -1566,6 +1797,7 @@ function input() {
       focus: taps.focus2,
       dash: taps.dash2,
       charge: taps.charge2 || chargeTouch[1] || keys.Slash,
+      chargeEdge: !!taps.charge2,
       bomb: taps.second,
       roll: taps.flip,
       ...touch[1],
@@ -1582,15 +1814,22 @@ function input() {
     if (Math.abs(y) > 0.14) a[j].y = y
     let now = p.buttons.map((b) => b.pressed)
     if (now[4] || now[5]) a[j].trim = Number(!!now[5]) - Number(!!now[4])
-    if (now[6]) a[j].charge = true
+    now[6] ||= (p.buttons[6]?.value || 0) >= (padPrev[j]?.[6] ? 0.12 : 0.25)
+    if (now[6]) {
+      a[j].charge = true
+      if (!padPrev[j]?.[6]) a[j].chargeEdge = true
+    }
     if (now[3] && !padPrev[j]?.[3]) a[j].focus = true
     if (now[2] && !padPrev[j]?.[2]) a[j].dash = true
     if (now[0] && !padPrev[j]?.[0]) a[j].bomb = true
     if (now[1] && !padPrev[j]?.[1]) a[j].roll = true
+    if (now[12] && !padPrev[j]?.[12]) act(j ? 'lock2' : 'lock')
     if (now[9] && !padPrev[j]?.[9]) pause()
     padPrev[j] = now
   }
   taps = {}
+  a[0].weaponLock = pilotLocks[0]
+  if (!hosting) a[1].weaponLock = pilotLocks[1]
   if (remote.chargeEdge) a[1].charge = true
   delete remote.chargeEdge
   delete remote.focus
@@ -1603,7 +1842,7 @@ function input() {
 let priorBoss = null,
   sourceBoss = null
 function tick(stamp) {
-  if (film && !hosting && !guest) {
+  if ((film || orbitMovie) && !hosting && !guest) {
     prev = stamp
     requestAnimationFrame(tick)
     return
@@ -1615,6 +1854,11 @@ function tick(stamp) {
   }
   const dt = Math.min(0.08, Math.max(0, (stamp - prev) / 1000))
   prev = stamp
+  if (album25) {
+    albumFrame25(dt)
+    requestAnimationFrame(tick)
+    return
+  }
   if (cut) {
     playCut(stamp, dt)
     requestAnimationFrame(tick)
@@ -1648,6 +1892,8 @@ function tick(stamp) {
     requestAnimationFrame(tick)
     return
   }
+  syncContact25(game, state, store, permitted ? ctx : null)
+  updateAlerts29(game, state, permitted ? ctx : null, store.sound, guest ? 1 : hosting ? 0 : null, dt)
   render({
     state,
     game,
@@ -1659,7 +1905,7 @@ function tick(stamp) {
     settings: store,
     stage: game ? game.stage : mode ? 0 : stage,
   })
-  ui.classList.toggle('letterbox', !!(state === 'play' && (game?.phase === 'rift' || game?.entry > 0)))
+  ui.classList.toggle('letterbox', !!(state === 'play' && (game?.phase === 'rift' || game?.entry || game?.shift25 || game?.cross25)))
   if (
     state === 'play' &&
     game.phase === 'run' &&
@@ -1669,11 +1915,18 @@ function tick(stamp) {
   )
     mix()
   if (music && state === 'play') {
-    const level = store.music * (game.phase === 'rift' ? 0.037 : 0.106)
+    const level = bgmLevel(store.music * (game.phase === 'rift' ? 0.037 : musicGain(track)))
     music.volume += (level - music.volume) * (1 - Math.exp(-dt * 8))
   }
-  if (ctx && permitted) engine(ctx, state === 'play' && !document.hidden ? game : null, store.sound)
+  if (ctx && permitted) {
+    const flying = state === 'play' && !document.hidden ? game : null
+    engine(ctx, flying, store.sound, flying ? course(flying,store.calm) : null, guest ? 1 : 0)
+  }
   hud(game, state, dt, t)
+  if (state === 'play' && game.opts.range) {
+    const button = ui.querySelector('[data-do=boostTest]')
+    if (button) button.classList.toggle('active', game.team[0].odT > 0)
+  }
   if(state==='play' && navigator.maxTouchPoints)wheelFeedback(ui,game,game.team[guest?1:0])
   if (hosting) {
     if (state !== 'play') relayEvents.length = 0
@@ -1699,10 +1952,11 @@ connect(
         dash: d.dash || remote.dash,
         roll: d.roll || remote.roll,
         bomb: d.bomb || remote.bomb,
-        chargeEdge: (d.charge && !remote.charge) || remote.chargeEdge,
+        chargeEdge: d.chargeEdge || (d.charge && !remote.charge) || remote.chargeEdge,
       }
       return
     }
+    if (d.state === 'menu' || d.state === 'lost') pilotLocks.fill(false)
     if (d.state === 'movie' && d.cut) {
       if (!cut || cut.seq !== d.cut.seq) {
         game = null
@@ -1788,9 +2042,12 @@ if (location.hash === '#qa')
     get game() {
       return game
     },
-    diagnostics,
-    project,
-    synth,
+    diagnostics, formation33,
+    syncContact25,
+    chapter25,
+    get album25() { return album25 },
+    project, coreProject31, expose32,
+    synth, engine, course, updateAlerts29, strike29,
     samples,
     get code() {
       return getCode()

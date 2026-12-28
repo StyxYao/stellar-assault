@@ -1,0 +1,91 @@
+星海强袭 3D · Alpha35 · 2026-12-28
+Node 24 / Three r187 / 本机 Chrome。触屏和手机尺寸均为模拟。
+npm run build，npm test 共 72 个脚本通过。qa/weapons35、qa/director35 已纳入。
+满级 VECTOR 三变体磁轨主炮每轮 9 / 12.96 / 17.64，额外四发为对应单发的 30%。普通变体 HP 5，ABYSS BLADE HP 3。导弹的总伤害按主机与僚机分开统计。
+九种机体 × 八级 × 四种弹药，激光 30 / 60 / 120 Hz。OD 切换首帧不继承普通光束的剩余冷却。
+单机、双机、连战和五关缓存检查通过，第二和第三轮各关峰值 643 / 656 / 655 / 644 / 653。详见 cache.txt。
+三种分辨率的终战各三轮，每轮预热 30 帧，随后采样 418 帧。详见 soak-final.txt。未验证手机持续性能和外放。
+对照页 compare35.html 需与 Audio35.mp3 放在同一目录。重建时依次运行 node qa/look35.mjs --old、node qa/look35.mjs、python3 docs/qa35/compare35.py。旧版取相邻 alpha34 目录。
+影片为实机渲染器按固定脚本和帧步长重放，用项目内音轨混音，时长 30 秒，含六个镜头。不是连续通关录像。
+音效制作参考
+https://www.capcom.co.jp/sound/topics/dmc5_interview_se/
+https://www.playstation.com/en-us/games/stellar-blade/stellar-blade-beginners-guide-to-combat/
+侧重区分来袭、动作和成功后的反馈，拆分机械碰撞和共鸣。没有提取或复制商业游戏的音频。
+
+build/guidance.log
+ship 0 ticks 24 OD ticks 13 missile/gun DPS 0.790
+ship 1 ticks 24 OD ticks 13 missile/gun DPS 0.816
+ship 2 ticks 24 OD ticks 13 missile/gun DPS 0.836
+ship 3 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 4 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 5 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 6 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 7 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 8 ticks 24 OD ticks 13 missile/gun DPS 0.883
+PASS Alpha 20 rack cadence, split locks, reacquisition, co-op, clones and fan divergence
+PASS distinct moving-target hits: 1584 in 144 single salvos
+
+build/formation-final.log
+1280 {
+  frames: 90,
+  n: 585,
+  turns: 50,
+  max: 3.632134034370776e-7,
+  maxAngle: 1.415262216750919e-16
+}
+844 {
+  frames: 90,
+  n: 585,
+  turns: 50,
+  max: 3.632134034370776e-7,
+  maxAngle: 1.415262216750919e-16
+}
+390 {
+  frames: 90,
+  n: 585,
+  turns: 50,
+  max: 3.632134034370776e-7,
+  maxAngle: 1.415262216750919e-16
+}
+
+build/contrast-final.log
+1280 all 1200 p10 p50 p90 89 154 188 below 50 37
+1280 bright 288 p10 p50 p90 90 148 183 below 50 7
+844 all 1200 p10 p50 p90 82 142 175 below 50 40
+844 bright 328 p10 p50 p90 75 134 170 below 50 10
+390 all 1200 p10 p50 p90 134 189 212 below 50 19
+390 bright 104 p10 p50 p90 116 179 208 below 50 0
+
+build/check35.log
+Real-time centre samples 78 peak luminance 1.93
+0 { t: 2.25, x: 1069, y: 540, luminance: 57.33, err: 0 }
+15 { t: 2.5625, x: 1043, y: 541, luminance: 36.629999999999995, err: 0 }
+32 { t: 2.9166666666666665, x: 959, y: 537, luminance: 39.91, err: 0 }
+56 {
+  t: 3.416666666666667,
+  x: 867,
+  y: 465,
+  luminance: 40.839999999999996,
+  err: 0
+}
+78 { t: 3.875, x: 861, y: 453, luminance: 43.839999999999996, err: 0 }
+96 { t: 4.25, x: 876, y: 469, luminance: 37.699999999999996, err: 0 }
+120 { t: 4.75, x: 920, y: 512, luminance: 43.699999999999996, err: 0 }
+144 { t: 5.25, x: 948, y: 534, luminance: 46.05, err: 0 }
+168 { t: 5.75, x: 959, y: 539, luminance: 45.19, err: 0 }
+191 { t: 6.229166666666666, x: 960, y: 540, luminance: 45.26, err: 0 }
+
+build/audio35.log
+┌────────────┬───────────────────────┐
+│ (index)    │ Values                │
+├────────────┼───────────────────────┤
+│ pawl       │ 0.10158957256108037   │
+│ housing    │ 0.15493675056973588   │
+│ backstroke │ 0.17040054834441      │
+│ chime      │ 0.05489884997863635   │
+│ reverb     │ 0.002088516426166268  │
+│ aircut     │ 0.073978781365207     │
+│ boost      │ 0.0034824691245267355 │
+│ burst      │ 0.03737653336844053   │
+│ peak       │ 0.3981212377548218    │
+└────────────┴───────────────────────┘

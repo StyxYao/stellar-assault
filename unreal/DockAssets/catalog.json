@@ -1,0 +1,375 @@
+{
+  "Vector18": {
+    "size_m": [
+      22.065155029296875,
+      23.656845092773438,
+      6.22638463973999
+    ],
+    "slots": [
+      "V18_Titanium",
+      "V18_Basalt",
+      "V18_Pearl",
+      "V18_Cobalt",
+      "V18_Steel",
+      "V18_Signal",
+      "V18_Indigo",
+      "V18_Heat",
+      "V18_Glass",
+      "V18_Ion",
+      "V18_White",
+      "V18_Beacon"
+    ],
+    "triangles": 27876,
+    "tile_m": 5.4054
+  },
+  "Aegis1": {
+    "size_m": [
+      22.930999755859375,
+      22.457500457763672,
+      4.932199954986572
+    ],
+    "slots": [
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_e1af62",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2",
+      "Arc_ffeb96",
+      "Alloy_932c2a"
+    ],
+    "triangles": 47384,
+    "tile_m": 5.4054
+  },
+  "Aegis2": {
+    "size_m": [
+      22.11720085144043,
+      22.279998779296875,
+      4.932199954986572
+    ],
+    "slots": [
+      "Alloy_117a85",
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Arc_38bfff",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2",
+      "Arc_ffeb96",
+      "Alloy_932c2a"
+    ],
+    "triangles": 48340,
+    "tile_m": 5.4054
+  },
+  "Aegis3": {
+    "size_m": [
+      28.037799835205078,
+      24.476600646972656,
+      4.932199954986572
+    ],
+    "slots": [
+      "Alloy_192938",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_e1eaf1",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2",
+      "Arc_ffeb96",
+      "Alloy_932c2a"
+    ],
+    "triangles": 50064,
+    "tile_m": 5.4054
+  },
+  "Capital02": {
+    "size_m": [
+      1773.1695556640625,
+      1055.2222900390625,
+      969.3707275390625
+    ],
+    "slots": [
+      "Alloy_0c1322",
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_523996",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_b3c2d2",
+      "Arc_bd4eff",
+      "Arc_d8ffff"
+    ],
+    "triangles": 11814,
+    "tile_m": 110.8230972290039
+  },
+  "Capital03": {
+    "size_m": [
+      1662.950439453125,
+      701.8908081054688,
+      892.8873901367188
+    ],
+    "slots": [
+      "Alloy_0c1322",
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_502033",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2",
+      "Alloy_e1af62",
+      "Arc_d8ffff",
+      "Arc_ff9933",
+      "Alloy_de4c2b",
+      "Alloy_932c2a",
+      "Alloy_e1eaf1"
+    ],
+    "triangles": 16062,
+    "tile_m": 103.93440246582031
+  },
+  "Capital04": {
+    "size_m": [
+      1948.0118408203125,
+      694.5407104492188,
+      1095.5999755859375
+    ],
+    "slots": [
+      "Alloy_0c1322",
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2",
+      "Alloy_e1af62",
+      "Alloy_e1eaf1",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ff9933",
+      "Arc_ffeb96"
+    ],
+    "triangles": 16104,
+    "tile_m": 121.75074005126953
+  },
+  "Capital05": {
+    "size_m": [
+      1508.0,
+      523.069580078125,
+      1508.0
+    ],
+    "slots": [
+      "Alloy_0c1322",
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2",
+      "Alloy_e1af62",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ffeb96",
+      "Arc_ff9933"
+    ],
+    "triangles": 126856,
+    "tile_m": 94.25
+  },
+  "Emitter17": {
+    "size_m": [
+      23.256000518798828,
+      22.229999542236328,
+      23.256000518798828
+    ],
+    "slots": [
+      "Alloy_0c1322",
+      "Alloy_35455c",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Arc_38bfff",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ff9933"
+    ],
+    "triangles": 2528,
+    "tile_m": 5.4054
+  },
+  "Phantom1": {
+    "size_m": [
+      26.88360023498535,
+      27.399398803710938,
+      4.774999618530273
+    ],
+    "slots": [
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_523996",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Arc_3affda",
+      "Arc_bd4eff",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2"
+    ],
+    "triangles": 46032,
+    "tile_m": 5.4054
+  },
+  "Phantom2": {
+    "size_m": [
+      25.784400939941406,
+      29.048900604248047,
+      4.774999618530273
+    ],
+    "slots": [
+      "Alloy_192938",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_932c2a",
+      "Alloy_de4c2b",
+      "Arc_3affda",
+      "Arc_bd4eff",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2",
+      "Alloy_523996"
+    ],
+    "triangles": 45588,
+    "tile_m": 5.4054
+  },
+  "Phantom3": {
+    "size_m": [
+      29.38319969177246,
+      27.449199676513672,
+      4.774999618530273
+    ],
+    "slots": [
+      "Alloy_192938",
+      "Alloy_523996",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_b3c2d2",
+      "Arc_3affda",
+      "Arc_bd4eff",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Alloy_915e2e"
+    ],
+    "triangles": 45496,
+    "tile_m": 5.4054
+  },
+  "Station17": {
+    "size_m": [
+      1146.9962158203125,
+      1146.9962158203125,
+      1637.0
+    ],
+    "slots": [
+      "Alloy_0c1322",
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_502033",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_915e2e",
+      "Alloy_932c2a",
+      "Alloy_b3c2d2",
+      "Alloy_de4c2b",
+      "Alloy_e1af62",
+      "Alloy_e1eaf1",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Arc_ffeb96"
+    ],
+    "triangles": 133688,
+    "tile_m": 102.3125
+  },
+  "Vector1": {
+    "size_m": [
+      18.6200008392334,
+      27.22450065612793,
+      5.877900123596191
+    ],
+    "slots": [
+      "Alloy_117a85",
+      "Alloy_192938",
+      "Alloy_307fc5",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_e1eaf1",
+      "Arc_38bfff",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2",
+      "Alloy_35455c"
+    ],
+    "triangles": 45848,
+    "tile_m": 5.4054
+  },
+  "Vector2": {
+    "size_m": [
+      28.991600036621094,
+      22.279998779296875,
+      5.877900123596191
+    ],
+    "slots": [
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_de4c2b",
+      "Alloy_e1af62",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff9933",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2"
+    ],
+    "triangles": 45864,
+    "tile_m": 5.4054
+  },
+  "Vector3": {
+    "size_m": [
+      22.563600540161133,
+      22.279998779296875,
+      5.877900123596191
+    ],
+    "slots": [
+      "Alloy_192938",
+      "Alloy_35455c",
+      "Alloy_5d7387",
+      "Alloy_889caf",
+      "Alloy_de4c2b",
+      "Arc_3affda",
+      "Arc_d8ffff",
+      "Arc_ff290c",
+      "Arc_ff408c",
+      "Arc_ff9933",
+      "Alloy_915e2e",
+      "Alloy_b3c2d2"
+    ],
+    "triangles": 45856,
+    "tile_m": 5.4054
+  }
+}

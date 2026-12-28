@@ -8,7 +8,7 @@ p.on('console', (m) => {
   if (m.type() === 'error') err.push(m.text().slice(0, 420))
 })
 try {
-  await p.goto(pathToFileURL('release/Stellar-Assault-3D.html').href + '#qa')
+  await p.goto(pathToFileURL(process.argv[2] || 'release/Stellar-Assault-3D.html').href + '#qa')
   await p.waitForFunction(() => window.qa?.state === 'menu')
   await p.evaluate(() => {
     qa.store.resume = { stage: 2, opts: { codes: [0] } }

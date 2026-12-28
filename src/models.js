@@ -1,9 +1,16 @@
+import { ark26 } from './ark26.js'
+import { intakes } from './aero24.js'
+import { Plating, Visor } from './coating23.js'
+import { sentryArmor } from './fleet22.js'
 import { miniColour } from './miniboss.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { capital } from './capitals.js'
-import { signature, rig } from './hangar.js'
+import { signature } from './hangar.js'
+import { flightDeck, nozzlePair } from './flightdeck.js'
+import { raider } from './squadrons.js'
 import * as T from 'three'
-import { normalMap } from './lighting.js'
+import { trimAirframe } from './trim19.js'
+import { panels, wear, normalMap, carbonUV } from './lighting.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { colours } from './sim.js'
 const V = (...v) => new T.Vector3(...v),
@@ -12,134 +19,37 @@ const hull = 0xdce9f6,
   mid = 0x526681,
   dark = 0x142038,
   steel = 0x91a5bc
-function armor() {
-  const el = document.createElement('canvas')
-  el.width = el.height = 1024
-  const c = el.getContext('2d')
-  let seed = 4313
-  const r = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-  c.fillStyle = '#535866'
-  c.fillRect(0, 0, 1024, 1024)
-  for (let y = 0; y < 1024;) {
-    const h = 48 + Math.floor(r() * 116)
-    for (let x = 0; x < 1024;) {
-      let w = 100 + Math.floor(r() * 230),
-        v = 210 + Math.floor(r() * 43)
-      c.fillStyle = 'rgb(' + [v, v, v] + ')'
-      c.fillRect(x + 1, y + 1, w - 2, h - 2)
-      c.fillStyle = '#fff'
-      c.fillRect(x + 2, y + 2, w - 4, 2)
-      c.fillStyle = '#596678'
-      for (let i = 0; i < 4; i++) c.fillRect(x + (i % 2 ? w - 9 : 6), y + (i < 2 ? 7 : h - 9), 3, 3)
-      if (r() > 0.66) for (let i = 0; i < 7; i++) c.fillRect(x + w - 56 + i * 5, y + h - 23, 3, 13)
-      if (r() < 0.35) {
-        c.fillStyle = '#7c8790'
-        c.fillRect(x + 14, y + 12, 23, 5)
-        c.fillRect(x + 14, y + 21, 46, 2)
-      }
-      x += w
-    }
-    y += h
-  }
-  for (let i = 0; i < 70000; i++) {
-    c.fillStyle = 'rgba(4,10,14,' + r() * 0.17 + ')'
-    c.fillRect(r() * 1024, r() * 1024, r() * 7, 1)
-  }
-  // Fly-cut seams with bright worn edges and shadowed service ports.
-  for (let i = 0; i < 84; i++) {
-    const x = r() * 1012,
-      y = r() * 1012,
-      w = 6 + r() * 21
-    c.fillStyle = '#515964'
-    c.fillRect(x, y, w, 4)
-    c.fillStyle = '#fcfeff'
-    c.fillRect(x, y + 4, w, 1)
-    if (i % 5 === 0) {
-      c.strokeStyle = '#8c96a1'
-      c.lineWidth = 2
-      c.strokeRect(x - 4, y - 4, w + 8, 14)
-      c.fillStyle = '#828992'
-      c.fillRect(x - 5, y + 17, w + 10, 2)
-    }
-  }
-  // Etched fasteners, alternating flush panels, inset inspection ports and fine drag marks.
-  for (let j = 0; j < 16; j++) {
-    const x = (j * 191) % 1012,
-      y = (j * 331 + 74) % 1000
-    c.fillStyle = '#3d424c'
-    c.fillRect(x, y, 69, 21)
-    c.fillStyle = '#9eabb2'
-    c.fillRect(x + 1, y + 1, 67, 18)
-    for (let b = 0; b < 12; b++) {
-      c.fillStyle = '#212531'
-      c.fillRect(x + 4 + 5 * b, y + 3, 3, 14)
-      c.fillStyle = '#d6d3c7'
-      c.fillRect(x + 4 + 5 * b, y + 3, 1, 14)
-    }
-  }
-  for (let j = 0; j < 104; j++) {
-    const x = 1014 * r(),
-      y = r() * 1011
-    c.strokeStyle = '#525667b0'
-    c.lineWidth = 1.5
-    c.beginPath()
-    c.moveTo(x, y)
-    c.lineTo(x + 11, y)
-    c.lineTo(x + 18, y + 7)
-    c.lineTo(x + 52, y + 7)
-    c.stroke()
-    c.fillStyle = '#565963'
-    c.fillRect(x + 6, y + 4, 5, 4)
-    c.fillStyle = '#f8fafa'
-    c.fillRect(x + 6, y + 8, 5, 1)
-  }
-  for (let j = 0; j < 1450; j++) {
-    const x = r() * 1024,
-      y = r() * 1024
-    c.fillStyle = r() > 0.6 ? '#fafaff42' : '#4548542f'
-    c.fillRect(x, y, r() * 48, 0.7)
-  }
-  const tex = new T.CanvasTexture(el)
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  tex.anisotropy = 4
-  tex.colorSpace = T.SRGBColorSpace
-  return tex
-}
-const panels = armor()
-const wear = panels.clone()
-wear.colorSpace = T.NoColorSpace
-wear.needsUpdate = true
-const lit = new T.MeshStandardMaterial({
+const lit = new Plating({
   map: panels,
   normalMap,
-  normalScale: new T.Vector2(0.51, 0.51),
-  bumpScale: 0.011,
+  normalScale: new T.Vector2(0.8, 0.8),
   vertexColors: true,
   metalness: 0.41,
-  roughness: 0.61,
+  roughness: 0.53,
   roughnessMap: wear,
   side: T.DoubleSide,
   flatShading: true,
 })
 const emit = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
-const aerometal = new T.MeshStandardMaterial({
+const aerometal = new Plating({
   vertexColors: true,
   map: panels,
   metalness: 0.55,
-  roughness: 0.38,
+  roughness: 0.445,
   roughnessMap: wear,
-  bumpScale: 0.012,
   normalMap,
-  normalScale: new T.Vector2(0.51, 0.51),
+  normalScale: new T.Vector2(0.8, 0.8),
   side: T.DoubleSide,
 })
-const glass = new T.MeshPhysicalMaterial({
-  color: 0x164273,
+const glass = [0x164273, 0x753921, 0x541e74].map(color => new Visor({
+  color,
   metalness: 0.74,
   roughness: 0.105,
   clearcoat: 1,
   clearcoatRoughness: 0.04,
-})
+  iridescence: 0.38,
+  iridescenceIOR: 1.38,
+}))
 export class Kit {
   parts = [[], []]
   add(g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, light = false) {
@@ -149,21 +59,7 @@ export class Kit {
     g.rotateY(ry)
     g.rotateZ(rz)
     g.translate(x, y, z)
-    const p = g.attributes.position,
-      n = g.attributes.normal,
-      uv = []
-    for (let i = 0; i < p.count; i++) {
-      let x = Math.abs(n.getX(i)),
-        y = Math.abs(n.getY(i)),
-        z = Math.abs(n.getZ(i))
-      const a = p.getX(i),
-        b = p.getY(i),
-        d = p.getZ(i)
-      if (x >= y && x >= z) uv.push(d * 0.37, b * 0.37)
-      else if (y >= z) uv.push(d * 0.37, a * 0.37)
-      else uv.push(a * 0.37, b * 0.37)
-    }
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    if (!light) carbonUV(g, this.carbonDensity ?? 0.61)
     const a = new Float32Array(g.attributes.position.count * 3),
       c = new T.Color(col)
     for (let j = 0; j < a.length; j += 3) c.toArray(a, j)
@@ -251,15 +147,19 @@ export class Kit {
   }
 }
 import { detail } from './foundry.js'
+import { buildVector } from './vector18.js'
 export function jet(code) {
   const f = Math.floor(code / 3),
     v = code % 3,
-    k = new Kit(),
     accent = [0x0966ec, 0xff7e19, 0xe03282, 0xffa321, 0x257d9e, 0xeae9e0, 0x8b43d1, 0xdf2045, 0xf440eb][
       code
     ],
     light = colours[f],
     body = [hull, 0x677e91, 0x393e53, 0xa99a84, 0x344c71, 0xd9ede1, 0x424565, 0x2b203b, 0x604885][code]
+  if (code === 0 && typeof ASSETS !== 'undefined' && ASSETS.vector18)
+    return intakes(buildVector(ASSETS.vector18, aerometal, emit, glass[0]), code, body, accent, light)
+  const k = new Kit()
+  k.carbonDensity = 0.925
   k.chamfer = true
   const span = [1.78, 2.54, 2.14, 2.19, 1.89, 1.94, 2.42, 2.16, 2.44][code]
   k.shell(body, [
@@ -340,7 +240,7 @@ export function jet(code) {
       0.009,
       true,
     )
-    if (f === 2 || v === 2)
+    if (f === 2)
       plate(
         accent,
         [
@@ -384,17 +284,20 @@ export function jet(code) {
         bevelThickness: 0.005,
       })
       g.translate(0, 0, col === dark ? -0.0225 : col === body ? -0.029 : -0.0325)
-      k.add(g, col, m * 0.721, 0, 0, 0, Math.PI * 0.5, -m * 0.46, em)
+      g.scale(1,[1,0.71,0.46][f],1)
+      k.add(g, col, m * 0.721, 0, 0, 0, Math.PI * 0.5, -m * [0.46,0.16,0.95][f], em)
     }
     fin(0.12, 0.91, 0.06, 1.28, 1.57, 1.04, dark)
     fin(0.19, 0.68, 0.21, 1.29, 1.45, 0.88, body)
     fin(0.69, 0.82, 0.83, 1.5, 1.54, 0.973, accent)
     fin(0.88, 0.917, 1.05, 1.56, 1.57, 1.09, light, true)
+    k.chamfer = false
     for (let i = 0; i < 16; i++) {
       let a = (i * Math.PI) / 8
       k.box(i % 2 ? mid : steel, x + 0.245 * Math.cos(a), 0.245 * Math.sin(a), 1.54, 0.045, 0.075, 0.165, a)
       k.box(dark, x + 0.293 * Math.cos(a), 0.293 * Math.sin(a), 1.18, 0.046, 0.073, 0.13, a)
     }
+    k.chamfer = true
     k.pipe(mid, x, 0, -0.46, 0.278, 0.26, 0.09)
     k.pipe(dark, x, 0, -0.51, 0.265, 0.257, 0.022)
     for (let j = 0; j < 4; j++) {
@@ -479,42 +382,39 @@ export function jet(code) {
     for (let j = 0; j < 6; j++)
       k.box(dark, m * (1.06 + j * 0.045), 0.165, 0.62 + j * 0.052, 0.024, 0.018, 0.153, 0, false, -m * 0.33)
     k.box(steel, 0.35 * m, 0.24, 0.4, 0.054, 0.05, 1.08)
-    if (f === 1) {
+    if (code === 5) {
       k.pipe(body, 1.51 * m, 0.09, 0, 0.21, 0.13, 2.2)
       k.pipe(light, 1.51 * m, 0.09, 1.14, 0.14, 0.16, 0.08, true)
     }
   }
   signature(k, code, light)
-  const model = k.done()
-  model.children[0].material = aerometal
-  for (const sign of [-1, 1]) {
-    const nozzle = detail('engine', light)
-    nozzle.position.set(0.65 * sign, 0, 1.46)
-    model.add(nozzle)
+  k.chamfer=false
+  flightDeck(k, code, body, accent, light)
+  if (code !== 0) trimAirframe(k, code, body, accent, light)
+  // Integrate canopy frames in the paint batch to avoid three tiny draw calls.
+  for(const z of [-1.085,-0.46,-0.12]){
+    const r=Math.sqrt(1-((z+.665)/.79)**2)
+    const frame=new T.TorusGeometry(.225,.01,4,24).scale(r*1.03,r*1.16,1)
+    k.add(frame,dark,0,.33+(z+.665)*.09,z)
   }
+  const model = k.done()
+  intakes(model, code, body, accent, light)
+  model.children[0].material = aerometal
+  model.add(nozzlePair(detail,light))
   const hatch = detail('mantle', light)
   hatch.position.set(0, 0.296, 0.66)
   hatch.rotation.x = -Math.PI / 2
   model.add(hatch)
-  const canopy = new T.SphereGeometry(1, 40, 20)
+  const canopy = new T.SphereGeometry(1, 32, 16)
   canopy.scale(0.227, 0.254, 0.79)
   canopy.rotateX(-0.09)
-  const cabin = new T.Mesh(canopy, glass)
+  const cabin = new T.Mesh(canopy, glass[f])
   cabin.position.set(0, 0.33, -0.665)
   model.add(cabin)
-  for (const z of [-1.085, -0.46, -0.12]) {
-    const a = new T.Mesh(
-      new T.TorusGeometry(0.225, 0.009, 5, 32),
-      new T.MeshStandardMaterial({ color: 0x304357, metalness: 0.63, roughness: 0.31 }),
-    )
-    a.position.set(0, 0.33 + (z + 0.665) * 0.09, z)
-    const r = Math.sqrt(1 - ((z + 0.665) / 0.79) ** 2)
-    a.scale.set(r * 1.03, r * 1.16, 1)
-    model.add(a)
-  }
   // Articulated split foils and painted edge strips, with a shared pivot at the wing root.
   for (const m of [-1, 1]) {
     const blade = new Kit()
+    blade.carbonDensity = k.carbonDensity
     const cut = [
       [0, 0],
       [0.54 * m, 0.13],
@@ -562,63 +462,15 @@ export function jet(code) {
     const panel = blade.done()
     panel.name = 'foil'
     panel.position.set(0.84 * m, 0.173, f === 1 ? 0.53 : 0.81)
+    panel.scale.set([1,1.12,1.41][f],1,[1,1.26,1.38][f])
+    panel.rotation.y = m * [0.07,-0.13,-0.48][f]
     panel.rotation.x = 0.13
     model.add(panel)
   }
   return model
 }
-export function drone(n, design = 0) {
-  const k = new Kit(),
-    col = [0xff4631, 0xfa2489, 0xff9131, 0xff2535][n]
-  k.chamfer = true
-  k.pipe(dark, 0, 0, 0, 0.46, 0.23, 1.17, false, 12)
-  k.hoop(steel, 0.395, 0.042, 0.46, false, 16)
-  for (let j = 0; j < 8; j++) {
-    const t = (j * tau) / 8,
-      x = 0.373 * Math.cos(t),
-      y = 0.373 * Math.sin(t)
-    k.box(j % 2 ? mid : steel, x, y, 0.36, 0.16, 0.14, 0.62, t)
-    k.box(j % 2 ? col : 0xffdca5, x, y, 0.68, 0.056, 0.054, 0.04, t, true)
-  }
-  k.pipe(col, 0, 0, 0.64, 0.18, 0.4, 0.2, true)
-  for (let s of [-1, 1]) {
-    k.box(mid, s * 0.58, 0, 0, 0.82, 0.23, 0.72, s * (n === 1 ? 0.6 : -0.22))
-    k.pipe(n === 2 ? steel : 0xa63337, 0.95 * s, 0, 0.13, 0.1, 0.22, 1.52)
-    k.box(col, 0.94 * s, 0, 0.32, 0.085, n === 2 ? 1.22 : 0.55, 0.18, -s * 0.49, true)
-    k.pipe(col, 0.65 * s, 0, 0.51, 0.08, 0.11, 0.21, true)
-  }
-  for (let s of [-1, 1]) {
-    const span = [1.42, 1.34, 1.63, 1.11][n] * s
-    k.plate(
-      n === 3 ? 0x743058 : 0x71373a,
-      [
-        [0.19 * s, 0.32],
-        [span, n === 1 ? -1.19 : 0.13],
-        [span * 1.05, -0.32],
-        [0.44 * s, -0.91],
-      ],
-      -0.15,
-      0.16,
-    )
-    if (n === 1 || n === 3)
-      k.add(
-        new T.OctahedronGeometry(1).scale(0.19, n === 3 ? 0.89 : 0.63, 1.05),
-        steel,
-        0.77 * s,
-        0,
-        -0.35,
-        0.45,
-        0,
-        s * 0.69,
-      )
-    if (n === 2)
-      for (let j = 0; j < 3; j++)
-        k.pipe(mid, s * (0.65 + j * 0.19), 0.31, -0.11, 0.12, 0.21, 0.85, false, 6)
-  }
-  rig(k, design)
-  if (n === 3) k.hoop(col, 0.72, 0.04, 0.02, true)
-  if (n === 2) k.hoop(mid, 0.77, 0.15, 0)
-  return k.done()
+export function drone(n, design) {
+  return raider(new Kit(), n, design)
 }
 // The side assemblies share buffers. One baked pair of hull/light meshes per
 // joint keeps the opening animation cheap even with two sentinels in view.
@@ -735,6 +587,7 @@ export function miniBoss(type) {
     }
     pod(0.54, -0.28, 0.19, 0.5)
   }
+  sentryArmor(k, arm, type, col)
   const z = type === 10 ? 1.27 : 0.98
   k.pipe(dark, 0, 0, z - 0.24, 0.205, 0.32, 0.52, false, 8)
   k.pipe(col, 0, 0, z + 0.03, 0.165, 0.18, 0.08, true, 8)
@@ -877,7 +730,30 @@ export function landscape(s) {
   for (let side of [-1, 1]) {
     if (s === 0) {
       const x = side * 24
-      k.box(dark, x, -8, 0, 6, 4, 61)
+      // The modular approach decks separate during a capital engagement.
+      // Give the exposed ends docking collars instead of blank cross sections.
+      k.box(dark, x, -8, 0, 5.94, 3.84, 58.8)
+      for(const tip of [1,-1]){
+        const z=29.49*tip
+        k.box(mid,x,-8,z,5.8,3.8,.26)
+        k.pipe(dark,x,-7.78,z,2,1.85,.59,false,12)
+        k.pipe(steel,x,-7.78,z+.32*tip,1.62,1.62,.14,false,12)
+        k.pipe(0x090f1a,x,-7.78,z+.41*tip,1.38,1.38,.08,false,12)
+        for (let j=0;j<8;j++) {
+          const a=Math.PI*(j+.5)/4
+          k.box(j%2?0xe4883e:steel,x+1.23*Math.cos(a),-7.78+1.23*Math.sin(a),z+.47*tip,.39,.75,.09,a)
+          k.box(j%2?0xffa654:c,x+1.73*Math.cos(a),-7.78+1.73*Math.sin(a),z+.45*tip,.088,.46,.12,a,true)
+        }
+        for(const s of [1,-1]){
+          k.box(dark,x+s*2.48,-7.82,z,.81,3.94,.78)
+          k.box(steel,x+s*2.48,-7.82,z+.38*tip,.56,3.16,.07)
+          k.box(c,x+s*2.48,-7.82,z+.43*tip,.22,2.8,.08,0,true)
+        }
+      }
+      for(const s of [-1,1]) {
+        k.pipe(mid,x+s*1.86,-10.82,0,.39,.39,58,false,8)
+        k.pipe(0x9c582a,x+s*2.44,-10.15,0,.18,.18,58,false,8)
+      }
       for (let i = 0; i < 10; i++) {
         let z = i * 6 - 27
         k.box(mid, x, -6, z, 5.6, 1.2, 5.7)
@@ -892,10 +768,21 @@ export function landscape(s) {
           k.box(n % 2 ? 0xffd07a : steel, x - side * 3.45, -8.54, z + n - 2, 0.1, 0.09, 0.42, 0, true)
         }
         if (i === 4) {
-          k.box(dark, x + side * 9, -4, z, 13, 10, 26)
-          for (let n = 0; n < 12; n++) {
-            k.box(mid, x + side * 7, 1, z - 10 + n * 2, 5, 2 + (n % 4) * 1.2, 1.71)
-            k.box(c, x + side * 4.42, 1, z - 10 + n * 2, 0.12, 0.14, 1.38, 0, true)
+          // Split radiator banks braced by a load-bearing triangular spine.
+          const axis=x+side*8
+          k.pipe(dark,axis,-6,z,3.5,2.54,25,false,8)
+          k.pipe(steel,axis,-6,z+12.6,2.37,2.26,.44,false,12)
+          k.pipe(dark,axis,-6,z+12.94,2.01,1.97,.32,false,12)
+          for (let n=0;n<7;n++) {
+            const bay=z-10.5+n*3.5
+            k.box(mid,x+side*4,-7.4,bay,6.7,.66,1.37,side*.31)
+            k.box(steel,x+side*5,-5.65,bay,6.1,.31,.49,side*.49)
+            k.box(steel,axis,-2.85,bay,.47,6,1.08)
+            k.box(dark,axis+side*4,-.24,bay,11,.39,.42)
+            k.box(0x315072,axis+side*5,.14,bay,9.72,.28,3.23)
+            k.box(0x0f213b,axis+side*5,.34,bay,9.31,.13,2.95)
+            k.box(0xc68e44,axis+side*4.9,.47,bay,.19,.13,3.08)
+            k.box(n%3?c:0xffa050,axis-side*1.61,-.24,bay,.22,.15,.32,0,true)
           }
         }
         if (i === 3 || i === 7) {
@@ -1100,6 +987,7 @@ export function lifeboat() {
   return k.done()
 }
 export function freighter() {
+  if (typeof ASSETS !== 'undefined' && ASSETS.ark26) return ark26()
   const k = new Kit()
   k.pipe(dark, 0, 0, 0, 0.74, 0.63, 4.6, false, 8)
   for (let j = 0; j < 5; j++) {
@@ -1262,6 +1150,22 @@ export function landmark(stage) {
       k.box(0xefbc76, 4.45 * Math.cos(a), 4.45 * Math.sin(a), 0.3, 11.6, 0.29, 0.24, a, true)
     }
     k.hoop(0xcb8fff, 1.66, 0.12, 0.32, true)
+  }
+  return k.done()
+}
+
+export function emitter17() {
+  const k = new Kit()
+  k.pipe(steel,0,0,-0.15,0.71,0.48,1.44,false,16)
+  k.pipe(0x061323,0,0,0.6,0.47,0.42,0.12)
+  k.pipe(0xccffff,0,0,0.68,0.18,0.34,0.11,true)
+  k.hoop(0x42efff,0.39,0.055,0.68,true)
+  k.hoop(0x25496b,0.72,0.11,-0.33)
+  for (let i=0;i<8;i++) {
+    const a = i*tau/8, x=Math.cos(a), y=Math.sin(a)
+    k.box(i%2?steel:0x52677d,x*0.64,y*0.64,0.08,0.22,0.26,i%2?1.15:1.72,a)
+    k.box(0xff963a,x*0.66,y*0.66,i%2?0.67:0.96,0.12,0.2,0.045,a,true)
+    k.add(new T.TorusGeometry(0.94,0.029,5,8,0.57),0x52dfff,0,0,-0.13,0,0,a,true)
   }
   return k.done()
 }

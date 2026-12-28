@@ -1,5 +1,8 @@
+import { deploy27 } from './armature27.js'
 import * as T from 'three'
 import { Kit } from './models.js'
+import { introLength } from './ops.js'
+import { stagePose, transformJoint } from './duel25.js'
 import { tell } from './encounters.js'
 const sat = (x) => Math.max(0, Math.min(1, x))
 const tau = 2 * Math.PI
@@ -7,7 +10,7 @@ const hinges = new WeakMap()
 export function mechanize(m, b, g, opt, flare, dt = 1 / 60) {
   const s = g.stage,
     n = [4, 4, 4, 4, 12][s],
-    t = b.t + (g.entry ? 2.65 - g.entry : 2.65)
+    t = b.t + introLength - (g.entry || 0)
   // Timers reset instantly on release. The hull keeps its momentum across the reset.
   const wound = 1 - b.hp / b.max,
     rage = sat((b.t - (b.enrageTime ?? b.t)) / 0.96)
@@ -46,6 +49,8 @@ export function mechanize(m, b, g, opt, flare, dt = 1 / 60) {
       socket.add(pivot)
     }
   }
+  const pose = stagePose(m, b, g, opt.calm, rage)
+  deploy27(socket, s, pose, t, charge, opt.calm)
   for (const o of m.children) {
     const j = o.userData.joint - 1
     if (!(j >= 0)) continue
@@ -102,9 +107,15 @@ export function mechanize(m, b, g, opt, flare, dt = 1 / 60) {
         o.rotation.x += 0.17 * wave
         o.rotation.z = left * (0.058 * wave + (secondary ? -0.16 : 0.14) * drive)
       }
-      if (s === 2 && secondary) {
-        o.position.y += 0.16 + 0.24 * wave
-        o.position.z += 0.46 * fire
+      if (s === 2) {
+        // Rig the jaws and walking legs about their proximal joints. A broad
+        // swing around the skull centre forced the teeth through the face.
+        const beat = opt.calm ? 0 : Math.sin(t * 2.2 + (secondary ? .5 : 0))
+        const spread = secondary
+          ? .27 + .066*beat + .13*charge - .06*fire
+          : -.025 + .045*beat + .037*charge
+        o.rotation.set(secondary ? -.025*fire : .036*beat, 0, left*spread)
+        o.position.set(0,0,0)
       }
       node.position.set(anchor[0] * left, anchor[1], anchor[2])
     } else {
@@ -112,8 +123,9 @@ export function mechanize(m, b, g, opt, flare, dt = 1 / 60) {
       o.position.z = 0.14 * Math.cos(t + a * 4) + 0.51 * drive
       node.position.set(x * 5.41, y * 5.41, 1.23)
     }
+    transformJoint(o, s, j, pose, opt.calm)
     node.position.applyEuler(o.rotation).add(o.position)
-    node.children[0].scale.setScalar(0.48 + charge * 2.8 + 0.91 * fire)
+    node.children[0].scale.setScalar(0.48 + charge * 2.8 + 0.91 * fire + 2.7 * pose.flash + 0.49 * pose.power)
     node.children[1].scale.setScalar(broken ? (opt.calm ? 1.1 : 1.8 + 0.68 * Math.sin(t * 17 + j)) : 0)
   }
   return drive

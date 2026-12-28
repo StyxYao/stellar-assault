@@ -1,0 +1,5 @@
+Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas
+390 3 { maxDelta: 0.00485687206693199, minWhite: 255, n: 24 }
+844 3 { maxDelta: 0.00486445268657931, minWhite: 255, n: 24 }
+1180 2 { maxDelta: 0.007224729767725592, minWhite: 255, n: 24 }
+1920 1.25 { maxDelta: 0.009686634761146576, minWhite: 255, n: 24 }

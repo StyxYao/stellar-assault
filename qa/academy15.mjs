@@ -68,9 +68,10 @@ try {
       g.timer = t - 0.002
       g.step(1 / 60)
     }
-    g.timer = g.spawnTime * 0.5 - 2.4
+    const { at } = g.miniRun.schedule[0]
+    g.timer = at - 2.4
     g.step(1 / 60)
-    g.timer = g.spawnTime * 0.5 + 0.05
+    g.timer = at + 0.05
     g.step(1 / 60)
     const m = g.actors.find((a) => a.mini)
     g.hit(m, m.max * 2)

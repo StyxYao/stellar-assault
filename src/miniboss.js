@@ -20,23 +20,20 @@ export const MINI_SKILLS = {
   13: 'TWIN SPIRAL',
   14: 'MIRROR FAN',
 }
-// Old 2D used lastT * .50 for stages 1-4 and .55/.70/.85 for stage 5. The 3D
-// flight clock is the existing campaign spawnTime, so the same fractions keep
-// the mini in the second/third movement telegraph without using 2D seconds.
+// The last chapter keeps all six opponents in three consecutive duels.
+// These are the earliest starts. A slow clear never stacks two pairs.
 export const MINI_TIMING = {
-  single: 0.5,
+  single: 0.55,
   pairs: [
-    [9, 10, 0.55],
-    [11, 12, 0.7],
-    [13, 14, 0.85],
+    [9, 10, 0.5],
+    [11, 12, 0.55],
+    [13, 14, 0.6],
   ],
 }
 export const MINI_WARN_LEAD = 2.4
 export const MINI_DROP_INTERVAL = 14
-// Legacy mini HP was 0.75 / 0.22 of the 2D boss total. Those totals would make
-// a 3D mini nearly as long as a boss, so we keep the layer but re-anchor it to
-// the 3D boss reference (same endurance/difficulty/coop formula as spawnBoss).
-export const MINI_HP_FRACTION = { single: 0.24, pairs: [0.105, 0.12, 0.135] }
+// Per ship, scaled against the campaign boss at the same difficulty/team size.
+export const MINI_HP_FRACTION = { single: 0.52, pairs: [0.14, 0.155, 0.17] }
 const MINI_ENDURANCE = [6.0, 4.6, 3.5, 2.9, 2.35]
 
 export function miniEnabled(g) {
@@ -124,7 +121,8 @@ export function miniColour(type) {
 
 function spawnMini(g, entry, type, i, count, hp) {
   const pair = count > 1
-  const baseX = pair ? (i === 0 ? -3.25 : 3.25) : 0
+  const miniScale = pair ? 1.22 : 1.32
+  const baseX = pair ? (i === 0 ? -3.8 : 3.8) : 0
   const baseY = pair ? (i === 0 ? 0.35 : -0.35) : 0
   const a = g.uidFor({
     mini: true,
@@ -142,8 +140,9 @@ function spawnMini(g, entry, type, i, count, hp) {
     t: 0,
     hp,
     max: hp,
-    r: 1.68,
-    fire: 1.3 + i * 0.45,
+    miniScale,
+    r: 1.68 * miniScale,
+    fire: 0.88 + i * 0.52,
     seed: g.stage * 0.83 + type * 0.41 + i,
     volley: 0,
     miniAtk: 0,
@@ -239,6 +238,8 @@ export function driveMini(g, a, dt) {
     y += Math.cos(q * 1.2) * 1.05
   }
   const px = a.x
+  // Keep a clear lane between the enlarged silhouettes in paired fights.
+  if (a.baseX) x = Math.sign(a.baseX) * Math.max(a.r + 0.12, Math.abs(x))
   a.x = lerp(a.baseX ?? 0, clamp(x, -6.6, 6.6), e)
   a.y = lerp(a.baseY ?? 0, clamp(y, -3.15, 3.15), e)
   a.vx = clamp((a.x - px) / Math.max(dt, 0.001), -12, 12)
@@ -301,7 +302,7 @@ export function miniAttack(g, a) {
   const p = living[a.volley % living.length] || living[0],
     x = p.x,
     y = p.y,
-    speed = (16.5 + s * 1.05) * (g.opts.difficulty === 0 ? 0.82 : 1) * (a.rage ? 1.1 : 1),
+    speed = (19 + s * 1.1) * [0.82, 1, 1.05][g.opts.difficulty] * (a.rage ? 1.12 : 1),
     beat = a.rage ? 2 : 3,
     v = a.volley++
   const aim = (dx = 0, dy = 0, kind = 0, f = 1) =>
@@ -382,5 +383,5 @@ export function miniAttack(g, a) {
     }
   }
   a.fire =
-    (1.85 - s * 0.05 + (type - 9) * 0.03) * (a.rage ? 0.78 : 1) * [1.12, 1, 0.9][g.opts.difficulty]
+    (1.56 - s * 0.04 + (type - 9) * 0.03) * (a.rage ? 0.75 : 1) * [1.16, 1, 0.9][g.opts.difficulty]
 }

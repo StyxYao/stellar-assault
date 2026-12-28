@@ -1,0 +1,11 @@
+# Dorsal optical gyro. Bore is local Z. Eight apertures between twelve field windings.
+Block = pipe(3.20,2.64,1.78,segs=16,at=(0,0,-.78)) | mat("steel")
+Shadow = pipe(2.68,.86,1.36,segs=24,at=(0,0,-.78)) | mat("rubber")
+Fixed = pipe(3.23,3.00,.15,segs=16,at=(0,0,.18)) | mat("aluminum")
+Etch = pipe(2.97,2.81,.13,segs=32,at=(0,0,.21)) | mat("neon")
+Arm = extrude2d([(2.79,-.46),(3.02,-.68),(3.53,-.33),(3.53,.33),(3.02,.68),(2.79,.46)],1.3) | move(0,0,-.90) | radial(4) | mat("steel")
+Index = box(.48,.15,.09,at=(3.16,0,.44)) | radial(4) | mat("gold")
+Inner = pipe(1.30,.86,.48,segs=16,at=(0,0,.16)) | mat("brass")
+Gate = extrude2d([(1.48,-.07),(2.03,-.54),(2.62,-.56),(2.73,-.34),(2.43,.44),(1.42,.49)],.26) | move(0,0,.08) | radial(8) | mat("aluminum")
+Coil = extrude2d([(1.67,-.17),(2.21,-.48),(2.54,-.40),(1.82,-.09)],.17) | move(0,0,.34) | radial(8) | mat("neon")
+Guide = box(.22,.34,.12,at=(1.06,0,.445)) | radial(12) | mat("gold")

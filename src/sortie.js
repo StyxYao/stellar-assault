@@ -1,8 +1,11 @@
 import { cast } from './encounters.js'
+import { firstInterlude, omenTime } from './story.js'
 import { STAGE_WAVES, STAGE5_WAVES, ET, clamp, lerp } from './heritage.js'
 const routes = [...STAGE_WAVES, STAGE5_WAVES]
 const tau = Math.PI * 2
 export const movements = ['前哨接触', '交叉拦截', '纵深穿插', '重装封锁', '两翼合围', '突入核心']
+export const campaignSeconds = 6 * 60
+export const movementAt = (g) => Math.min(movements.length - 1, Math.floor((g.timer / g.spawnTime) * movements.length)) || 0
 const packs = [
   'v',
   'line',
@@ -20,7 +23,7 @@ const packs = [
 ]
 export function wave(g, w) {
   const route = routes[g.stage],
-    part = Math.min(5, Math.floor((g.timer / g.spawnTime) * 6)) || 0
+    part = movementAt(g)
   const pattern = route[(w + part * 5) % route.length],
     next = route[(w + part * 5 + 1) % route.length]
   const gap = next.t > pattern.t ? next.t - pattern.t : 4.2
@@ -34,14 +37,12 @@ export function wave(g, w) {
   else if (surge === 5) interval *= 0.78
   // Let the radio finish before the chapter's signature formation breaks across it.
   if (Number.isFinite(g.spawnTime) && !g.opts.mode) {
-    for (const mark of [0.31, 0.647]) {
-      const eta = mark * g.spawnTime - g.timer
+    // Tighten normal formations a little, retaining the longer supply gaps.
+    if (surge !== 7) interval *= 0.93
+    for (const at of [firstInterlude(g), omenTime(g)]) {
+      const eta = at - g.timer
       if (eta > 0 && eta <= interval) interval = eta + 4.15
     }
-  }
-  if (part !== g.movement) {
-    g.movement = part
-    if (part) g.event('brief', { text: '0' + (part + 1) + '　/　' + movements[part] })
   }
   const motif = ['pincer', 'ring', 'spiral', 'arc', 'mandala'][g.stage]
   const accent = part > 0 && w % 9 === 2
@@ -158,10 +159,11 @@ export function fly(a, dt) {
   }
   const exit = ease((21 - z) / 22)
   a.z = z
-  const px = a.x
+  const px = a.x, py = a.y
   a.x = lerp(lerp(side * 11, clamp(x, -7.3, 7.3), entry), side * 12, exit)
   a.y = lerp(lerp(4 * sw, clamp(y, -3.54, 3.54), entry), side * 5, exit)
-  a.vx = clamp((a.x - px) / dt, -14, 14)
+  a.vx = dt ? clamp((a.x - px) / dt, -14, 14) : 0
+  a.vy = dt && Number.isFinite(py) ? clamp((a.y-py)/dt,-12,12) : 0
   a.vz = -speed
   a.bank = lerp(a.bank || 0, -a.vx * 0.062, 1 - Math.exp(-dt * 6))
 }

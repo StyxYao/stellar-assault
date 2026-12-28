@@ -1,7 +1,9 @@
-import { endings, reels, failedBridge } from './story.js'
+import { lightfold } from './lightfold36.js'
+import { passage, head } from './passage22.js'
+import { endings, reels, failedBridge, reelFor } from './story.js'
 import { evidence } from './evidence.js'
 import { coverage } from './coverage.js'
-import { shotAt, travel } from './edits.js'
+import { shotAt, travel, mines36 } from './edits.js'
 import { coronaArc, plasma } from './current.js'
 import * as T from 'three'
 import { factory, dress, random, accents, truss, instrument } from './production.js'
@@ -16,6 +18,7 @@ export { reels, failedBridge }
 export const runtime = (i) => (i === 9 ? 15 : 12)
 const pi = Math.PI
 export function projection(renderer, pass, environment, ship, flare, skies) {
+  const shadowAim = new T.Vector3()
   const stage = new T.Scene(),
     camera = new T.PerspectiveCamera(44, 1, 0.05, 580)
   stage.environment = environment
@@ -25,14 +28,22 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
     ambient = new T.HemisphereLight(0xdbeaff, 0x66422b, 0.66),
     flash = new T.PointLight(0xff8833, 0, 70, 1.5)
   stage.add(sun, rim, ambient, flash)
-  const cover = coverage(stage, camera, flare)
+  const cover = coverage(stage, camera)
   const arc = coronaArc(stage),
     batch = factory(),
+    props22 = passage(stage, batch),
     sets = [],
     props = new Map(),
     cloud = ashField(stage, 78),
     lava = molten()
   stage.add(lava)
+  // Gold identifies the return channel. Keep it separate from the shared gate
+  // geometry so the unpowered relay in the next reel retains its own colour.
+  const channel = new T.Mesh(
+    new T.TorusGeometry(13.1, 0.21, 6, 96),
+    new T.MeshBasicMaterial({ color: 0xffbb45, transparent: true }),
+  )
+  stage.add(channel)
   const tex = skies.map((im) => {
     const m = new T.Texture(im)
     m.colorSpace = T.SRGBColorSpace
@@ -40,11 +51,20 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
     else im.addEventListener('load', () => (m.needsUpdate = true), { once: true })
     return m
   })
+  const projectFold = lightfold(stage, tex)
   const blueprints = {
     liner: carrier,
-    boat: lifeboat,
+    boat: () => {
+      const boat = lifeboat()
+      boat.add(head(batch))
+      return boat
+    },
     cargo: freighter,
-    box: () => instrument(batch),
+    box: () => {
+      const recorder = instrument(batch)
+      recorder.add(head(batch, true))
+      return recorder
+    },
     bridge: () => truss(batch),
   }
   const masters = {}
@@ -68,7 +88,8 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
           jet.scale.setScalar(0.78)
           a.add(jet)
         }
-      } else if (name === 'spark' || name === 'ice') a = flare(name === 'ice' ? 0x55ceff : 0xff8f38, 1)
+      } else if (name === 'spark' || name === 'ice')
+        a = flare(name === 'ice' ? 0x55ceff : 0xff8f38, 1)
       else {
         masters[name] ??= blueprints[name]()
         a = masters[name].clone()
@@ -111,16 +132,17 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
             fire.position.set(dx, 0, dx ? 1.72 : 2.52)
             a.add(fire)
           }
-          a.add(
-            batch((box) => {
-              for (let k of [-1, 1])
-                for (let j = 0; j < 13; j++) {
-                  box(0x464d61, k * 0.92, 0.22, j * 0.286 - 1.9, 0.36, 0.27, 0.23)
-                  box(0x6f8c9b, k * 1.56, 0.31, j * 0.21 - 1.31, 0.63, 0.088, 0.178)
-                  box(0xffaa50, k * 1.56, 0.36, j * 0.21 - 1.31, 0.27, 0.023, 0.037, 0, 0, 0, 1)
-                }
-            }),
-          )
+          if (a.name !== 'Ark26')
+            a.add(
+              batch((box) => {
+                for (let k of [-1, 1])
+                  for (let j = 0; j < 13; j++) {
+                    box(0x464d61, k * 0.92, 0.22, j * 0.286 - 1.9, 0.36, 0.27, 0.23)
+                    box(0x6f8c9b, k * 1.56, 0.31, j * 0.21 - 1.31, 0.63, 0.088, 0.178)
+                    box(0xffaa50, k * 1.56, 0.36, j * 0.21 - 1.31, 0.27, 0.023, 0.037, 0, 0, 0, 1)
+                  }
+              }),
+            )
         }
         if (name === 'boat')
           a.add(
@@ -256,9 +278,11 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
       last = loc
     }
     gears.forEach((g) => (g.visible = false))
+    channel.visible = false
     const field = sets[loc].field
     field.visible = true
     field.position.set(0, 0, 0)
+    field.scale.set(1, 1, 1)
     field.rotation.set(0, 0, 0)
     let fog = [0x244775, 0x422678, 0x491d14, 0x824730, 0x211932][loc]
     stage.fog = new T.FogExp2(fog, [0.007, 0.008, 0.009, 0.009, 0.005][loc])
@@ -266,7 +290,8 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
     flash.intensity = 0
     chips.count = 0
     cloud.reset()
-    const sky = tex[loc]
+    // Keep the real sky beyond the gate until the reverse angle.
+    const sky = tex[atHome && t < 11 ? 4 : loc]
     stage.background = sky.image.naturalWidth ? sky : new T.Color(fog)
     const ar = sky.image.naturalWidth / sky.image.naturalHeight || 1.78
     const mag = seg === 1 ? 0.84 : 0.946
@@ -300,11 +325,13 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
       rim.intensity = 3.2 + 2.3 * sin
       rim.position.set(7 * Math.sin(t * 0.42 + i), 4 - 5 * sin, -6)
       stage.environmentRotation.y = 0.13 * i + 0.16 * a
+      shadowAim.set(tx, ty, tz)
       camera.lookAt(tx, ty, tz)
       camera.rotateZ(roll * (store.calm ? 0.19 : 1))
       camera.aspect = ratio
       camera.fov =
-        (360 / pi) * Math.atan(Math.tan((fov * pi) / 360) * Math.min(2.3, Math.max(1, 1.33 / ratio)))
+        (360 / pi) *
+        Math.atan(Math.tan((fov * pi) / 360) * Math.min(2.3, Math.max(1, 1.33 / ratio)))
       camera.updateProjectionMatrix()
     }
     function gate(j, z, size = 1, spin = 0, tilt = 0, x = 0, y = 0) {
@@ -317,7 +344,7 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
     function wing(x, y, z, bank = 0, k = 1, tag = 0) {
       const o = put(
         tag,
-        tag ? (i === 9 && tag <= 5 ? timelineCode(root, tag - 1) : side) : root,
+        tag && i !== 8 ? (i === 9 && tag <= 5 ? timelineCode(root, tag - 1) : side) : root,
         x,
         y + 0.11 * Math.sin(t * 2 + tag),
         z,
@@ -337,7 +364,28 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
       return o
     }
     const f = p * 2 - 1
-    if (i === 0) {
+    const outcome = finale ? endings.indexOf(finale) : 3
+    const crossing = projectFold({
+      i,
+      t,
+      shot,
+      calm: store.calm,
+      quality: store.quality,
+      wing,
+      gate,
+      put,
+      lens,
+      flash,
+      rim,
+      codes,
+      outcome,
+      success,
+    })
+    dust.visible = crossing === null
+    if (crossing !== null) {
+      boost = crossing
+      field.visible = lava.visible = false
+    } else if (i === 0) {
       if (seg === 0) {
         field.visible = false
         put(0, 'liner', -14 + 7 * a, 4, -24, 1, -0.14, -0.55, 0.16)
@@ -349,42 +397,67 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
         gate(0, -32 + 29 * a, 0.84, t * 0.08)
         wing(0, 0, 0, 0.15 * f)
         lens(-4.25 + a * 0.84, 1.43 - 0.52 * a, -3.2 + a * 5.6, 0, 0.16, -0.52, 34 + 0.8 * a, -0.17)
-      } else {
-        field.position.z = 62 * a
-        wing(0, -0.8, a ** 3 * -18, -0.28 * Math.sin(a * pi))
-        wing(-4.8, 1, 1 - 13 * a, 0.4, 1, 1)
-        wing(5.5, 0.4, 3 - 19 * a, -0.4, 0.85, 2)
-        gate(0, -36 + 53 * a, 1, t * 0.08)
-        gate(1, -42 + 53 * a, 1.04, -t * 0.06)
-        lens(2.8 - 3 * a, 1.5 + a, 12 + 2 * a, 0, 0, -3, 48, -0.14 + 0.22 * a)
-        boost = a
+      } else if (shot.name === 'beacon') {
+        // Cut to the far side of the gate. The silent pod will be heard on our return.
+        const q = shot.q
+        field.visible = false
+        put(0, 'boat', -0.88, 0.24 - 0.27 * q, 0, 1.24, 0.23, 0.66 - q, 0.18 + 0.32 * q)
+        put(1, 'boat', 2.8, 0.8, -9, 1, -0.38, -0.24, -0.32 * q)
+        wing(3 - 3.4 * q, -1.4 + 1.78 * q, -1 - 17 * q, 0.58 - 0.87 * q)
+        lens(1.6 - 2.3 * q, 0.46, 6.4 - 3 * q, 0.43 - q, 0, -1.5, 38, -0.12 + 0.2 * q)
+        rim.intensity += 2.2 * Math.sin(pi * q)
       }
-    }
-    if (i === 1) {
+    } else if (i === 1) {
       field.visible = false
       put(0, 'liner', -19, -5, -68, 0.85, -0.18, -1.27, -0.24)
-      const k = seg === 1 ? 1.4 : 1
-      put(0, 'boat', 0, 0, 0, k, 0.38, t * 0.21, t * 0.15)
+      const k = seg === 1 ? 1.31 : 1
+      // Two capsules for a full retrieval. Lost signal replays a single spectral
+      // cross-section, then leaves the pilot alone on the reverse shot.
+      if (success) {
+        put(0, 'boat', seg === 1 ? 0.37 : 0, 0, 0, k, 0.24, 0.46 * Math.sin(t * 0.47), t * 0.27)
+        put(
+          1,
+          'boat',
+          seg === 1 ? 2.58 : -1.95,
+          seg === 1 ? 1.03 : 0.76,
+          -1.65,
+          0.95,
+          -0.24,
+          -0.41,
+          t * -0.26,
+        )
+      } else if (seg !== 2) {
+        gate(0, -3.3, 0.135, -0.7 * t, 0.24)
+        put(31, 'ice', 0, 0, 0, 1.41)
+      }
       if (seg === 0) {
         wing(7 - 5 * a, 1, -10 + 4 * a, -0.32, 1.25)
         lens(-7 + a * 4, 0.6 + 2 * a, 11 - 4 * a, 1, 0, -1, 30, -0.1)
       }
       if (seg === 1) {
-        lens(-2.2 + 3.7 * a, 0.4 - 0.47 * a, 4.4, 0, 0, 0, 34, 0.12)
+        lens(-1.83 + 3.36 * a, 0.73 - 0.67 * a, 4.63, 0.18, -0.06, 0, 34, 0.12)
         let pulse = 0
         for (let beat of beats) pulse += t < beat ? 0 : Math.exp(-12 * (t - beat))
         flash.color.set(0x90ffff)
         flash.intensity = 0.22 + 1.88 * pulse
         flash.position.set(0.8, 0, 1.2)
-        put(0, 'ice', 0, 0, 0.94, 0.6 + pulse * 1.54)
+        const glow = put(0, 'ice', 0, 0, 0, 0.26 + pulse * 1.63)
+        if (success) {
+          const boat = props.get('boat:0')
+          glow.position
+            .set(0, 0, 0.829)
+            .multiplyScalar(k)
+            .applyQuaternion(boat.quaternion)
+            .add(boat.position)
+        }
       } else flash.color.set(0xff8833)
       if (seg === 2) {
         wing(3, -1, 0, -0.16)
         lens(1 - 6 * a, 1 + 3 * a, 8 + 15 * a, 1, 0, 0, 33, 0.25 * a)
-        gate(0, -58, 1.8, t * 0.12, 0.65, 49, 12)
+        put(5, 'ice', 6, 1, -19, 5 + a * 8)
+        gate(0, -58, 1.8, t * 0.12, 0.41, 9, 5)
       }
-    }
-    if (i === 2 || i === 3) {
+    } else if (i === 2 || i === 3) {
       field.position.z = 40 * a
       for (let j = 0; j < 4; j++)
         gate(
@@ -404,6 +477,12 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
           lens(4.5, 1.75, -3.8 + 8 * a, 0, 0, 0, 41, 0.14)
         }
         if (seg === 2) {
+          const relay = gears[1]
+          channel.visible = true
+          channel.position.copy(relay.position)
+          channel.quaternion.copy(relay.quaternion)
+          channel.scale.copy(relay.scale)
+          channel.material.opacity = store.calm ? 0.9 : 0.85 + 0.15 * Math.sin(6 * t)
           wing(4 - 9 * a, -1, 1 - 4 * a, -0.82 * f)
           lens(-3 + 6 * a, 0.6, 11, 0, 0, -5, 54, 0.24 * f)
           boost = 0.56
@@ -417,8 +496,8 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
         }
         if (seg === 1) {
           for (let j = 0; j < 4; j++) gate(j, -29 * j, 0.59 + j * 0.18, t * 0.12, j * 0.6 * f)
-          lens(1, 1, 24 - 14 * a, 0, 0, -7, 42, 1.19 * f)
-          put(0, 'ice', 0, 0, -21, 5 + 26 * a ** 3)
+          lens(1, 0.52, 19 - 4 * a, 0, 0, -2, 42, 0.27 * f)
+          put(0, 'ice', 0, 0, -21, success ? 4 + 14 * a ** 4 : 3 + 23 * a ** 3)
           for (let j = 0; j < 5; j++) gate(j, -15 * j, 0.53 + j * 0.055, t * 0.32, j * 0.63 * f)
         }
         if (seg === 2) {
@@ -428,10 +507,15 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
           boost = a
         }
       }
-    }
-    if (i === 4) {
+    } else if (i === 4) {
       field.position.z = a * 48
-      put(0, 'liner', -11, 5, -54, 0.65, 0.24, -1.16, 0.12)
+      // Four records, four carriers. Flak bursts in front of the convoy, leaving
+      // the ships intact for the interception during gameplay.
+      for (let n = 0; n < 4; n++) {
+        if (seg === 0)
+          put(n, 'cargo', -8 + n * 5 + 9 * a, 2 - 1.6 * n, -35 + n * 4, 1.35, -0.07, -1.09, -0.19)
+        else put(n, 'cargo', -15 + 9 * n + 5 * a, 4.7 + n, -44 - 4 * n, 1.66, -0.07, -0.56, -0.19)
+      }
       if (seg === 0) {
         wing(1, -3, -3 - 22 * a, 0.3)
         lens(-14 + 23 * a, 13 - 9 * a, 23 - a * 9, 0, -2, -21, 50, 0.28 - 0.52 * a)
@@ -442,12 +526,24 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
         rupture(-5, -8, -7 + 13 * a, t - 4.32, 2, 1.7)
       }
       if (seg === 2) {
-        wing(-2 + 5 * a, -4 + 6 * a, -11 * a, 0.58 - 0.91 * a)
-        for (let j = 0; j < 4; j++) rupture(-7 + j * 5, 3 + j, -35, t - 8.36 - 0.39 * j, j, 1.77)
-        lens(-4, 1, 10, 0, -1, -16, 44, 0.19 * f)
+        const gunship = wing(-2 + 5 * a, -4 + 6 * a, -11 * a, 0.23 - 0.47 * a)
+        gunship.rotation.x = 0.23 * (1 - smooth((t - 9.53) * 2))
+        gunship.rotation.y =
+          (0.15 - 0.44 * smooth((t - 8.18) / 1.25)) * (1 - smooth((t - 9.53) * 2))
+        for (const [j, { target, impact }] of mines36.entries())
+          rupture(...target, t - impact, j, 0.88)
+        lens(
+          -3 + 5 * a,
+          -2.2 + 6 * a,
+          8 - 11 * a,
+          -1 + 3 * a,
+          -3.1 + 5 * a,
+          -13 - 11 * a,
+          45,
+          0.075 * f,
+        )
       }
-    }
-    if (i === 5) {
+    } else if (i === 5) {
       field.position.z = t
       field.position.y = -19
       if (seg === 0) {
@@ -456,15 +552,15 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
         lens(4 - 5 * a, 1, 12, 0, 0, 0, 31, 0.31)
       }
       if (seg === 1) {
-        put(0, 'box', 0, 0, 0, 1, 0.28, t * 0.7, 0.2)
-        lens(3 - 4 * a, 1 - 0.36 * a, 4.65, 0, 0, 0, 32, -0.29)
+        put(0, 'box', 0.19, 0, 0, 0.93, -0.12 + 0.24 * a, -0.36 + 0.84 * a, 0.13 + 0.23 * a)
+        lens(2.13 - 3.6 * a, 1.17 - 0.92 * a, 5.78, -0.24, 0, 0, 33, -0.14)
         flash.position.set(-1, 0, 1.6)
         flash.intensity = 6 + 3 * Math.sin(t * 9)
       }
       if (seg === 2) {
-        for (let j = 0; j < 5; j++) {
-          const phase = t * 0.19 + j * pi * 0.4,
-            r = 4.8 * smooth(a * 1.8)
+        for (let j = 0; j < (success ? 4 : 2); j++) {
+          const phase = t * 0.19 + j * pi * (success ? 0.5 : 1),
+            r = 5.46 * smooth(a * 1.8)
           put(
             j,
             'box',
@@ -479,10 +575,10 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
         }
         lens(-2 + 4 * a, 2, 7 + 13 * a, 0, 0, 0, 34, 0.1)
         put(0, 'spark', 0, 0, -2, 10 * a)
+        if (!success) rupture(0, -2, -4, t - 8.68, 17, 0.42)
       }
-    }
-    if (i === 6 || i === 7) {
-      field.scale.x = 1.43
+    } else if (i === 6 || i === 7) {
+      field.scale.x = shot.name === 'breakout' ? 2.5 : 1.43
       field.position.z = 19 * a
       if (i === 6) {
         put(0, 'cargo', 0, 0, -7 * a, 3.5, 0.03, -0.11, 0.045)
@@ -492,13 +588,37 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
             put(j + 1, 'cargo', (j % 2 ? 1 : -1) * (6 + j * 0.78), j * 0.73 - 5, -20 - j * 8, 0.9)
         }
         if (seg === 1) {
+          // Formation peels outward while the freighter takes a burst on its flank.
+          rupture(5.1, 1.18, -2.6, t - 4.83, 21, 0.46)
+          rupture(-4.92, 1.71, -6, t - 5.34, 22, 0.34)
           wing(10, 1, 2 - 6 * a, 0.28)
           lens(16, 4 + a, 9 - 12 * a, 6.5, 1, -3, 48, -0.15)
         }
         if (seg === 2) {
-          wing(-5, 0, 14 - 2 * a, 0.32)
-          wing(4.8, -1, 14 - 8 * a, -0.29, 1, 1)
-          lens(2 - 7 * a, 2, 23, 0, 0, -4, 46, 0.18 * f)
+          // Escorts peel out, overtake the freighter, then cross ahead of its bow.
+          const q = shot.name === 'breakout' ? shot.q : 0
+          const bank = Math.sin(q * pi)
+          wing(-5 - 6 * bank + 9 * q * q, 5 * bank + q, 14 - 2 * a - 38 * q, 0.32 - 0.96 * bank)
+          wing(
+            4.8 + 5 * bank - 8 * q * q,
+            -1 - 4 * bank,
+            14 - 8 * a - 26 * q,
+            -0.29 + 0.85 * bank,
+            1,
+            1,
+          )
+          if (shot.name === 'breakout')
+            lens(
+              -14 + 8 * q,
+              8 - 3 * q,
+              -24 - 9 * q,
+              -3,
+              0,
+              -5 - 9 * q,
+              48 + 9 * bank,
+              0.23 - 0.4 * q,
+            )
+          else lens(2 - 7 * a, 2, 23, 0, 0, -4, 46, 0.18 * f)
         }
       } else {
         for (let j = -6; j <= 6; j++) {
@@ -542,34 +662,30 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
           gate(0, -53, 1.38, -t * 0.12, 0.12)
         }
       }
-    }
-    if (i === 8 || (i === 9 && !atHome)) {
-      for (let j = 0; j < 6; j++) {
-        const spin = t * (j % 2 ? 0.21 : -0.16) + j * 0.63
-        gate(
-          j,
-          -j * 4,
-          1 + j * 0.32,
-          spin,
-          (i === 9 ? 1.57 * a : seg === 1 ? 0.86 : 0.48) * Math.sin(j * 0.93 + t * 0.68),
-        )
-        if (i === 9) gears[j].position.z += a * a * (j % 2 ? 110 : -90)
-      }
+    } else if (i === 8 || (i === 9 && !atHome)) {
       if (i === 8) {
         if (seg === 0) {
           wing(9 - 16 * a, 1, 33 - 12 * a, -0.44)
           lens(31 - 26 * a, 12 - 9 * a, 56, 0, 0, -1, 42, -0.29 + 0.42 * a)
         }
         if (seg === 1) {
-          lens(7 - 11 * a, 2.5, 19, 7, 1, -9, 46, 0.45 * f)
-          put(0, 'spark', 0, 0, -3, 17)
+          // The same fighter retraces its own approach on the sixth tick.
+          // Stagger by time rather than world position so the echoes turn in sequence.
+          for (let j = 0; j < 5; j++) {
+            const phase = ((flightTime - 4 - 0.23 * j) * pi) / 2
+            const x = 6 * Math.sin(phase)
+            const z = -6 + 10 * Math.cos(phase)
+            wing(x, 1.8 * Math.sin(phase * 2), z, -0.52 * Math.cos(phase), 1, j)
+            put(j, 'ice', x, 1.8 * Math.sin(phase * 2), z + 1.6, 1.1 + 0.48 * j)
+          }
+          lens(7 - 11 * a, 2.5, 19, 4, 1, -9, 46, 0.45 * f)
         }
         if (seg === 2) {
           for (let j = -2; j <= 2; j++)
             wing(
-              j * 5 * (1 - a),
+              j * (5 - 3 * a),
               j * j * 0.68,
-              7 - j * j - 16 * a,
+              7 - j * j * (1 + 4 * a) - 16 * a,
               -j * 0.23,
               1,
               Math.abs(j) * 2 + (j < 0 ? 1 : 0),
@@ -578,47 +694,64 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
           boost = a * 0.87
         }
       } else {
+        for (let j = 0; j < 6; j++) {
+          const spin = t * (j % 2 ? 0.21 : -0.16) + j * 0.63
+          gate(j, -j * 4, 1 + j * 0.32, spin, 1.57 * a * Math.sin(j * 0.93 + t * 0.68))
+          gears[j].position.z += a * a * (j % 2 ? 110 : -90)
+        }
         for (let j = 0; j < 6; j++)
-          rupture(14 * Math.cos((j * pi) / 3), 14 * Math.sin((j * pi) / 3), 0, t - j * 0.41, j, 1.38)
+          rupture(
+            14 * Math.cos((j * pi) / 3),
+            14 * Math.sin((j * pi) / 3),
+            0,
+            t - j * 0.41,
+            j,
+            1.38,
+          )
         lens(0, 1, 42 - 37 * a, 0, 0, 0, 49, 0.79 * a)
         put(0, 'ice', 0, 0, -24, 7 + 110 * a ** 4)
         boost = a
       }
-    }
-    if (atHome) {
+    } else if (atHome) {
       field.visible = false
-      if (seg === 1) {
-        wing(0, 0, 0, 0.78 - 0.91 * a)
-        lens(-2.4 - a * 3, 1, 3 + a * 4, 0, 0, -0.5, 33 + 0.8 * a, 0.34 - 0.27 * a)
-      } else {
-        if (success) put(0, 'cargo', -14 + 7 * a, 3, -26, 1.9, 0.11, -0.18, 0.08)
-        put(0, 'liner', -28 - 14 * a, 6, -64, 0.92, 0.04, -1.21, -0.14)
-        for (let j = 0; j < 5; j++) {
-          const dir = j % 2 ? -1 : 1,
-            lane = 1 + (j >> 1)
-          wing(
-            dir * lane * 3.5,
-            (lane - 1) * 1.6,
-            -13 + lane * 3.1 - 24 * a,
-            -dir * lane * 0.065,
-            0.8,
-            j + 1,
-          )
-        }
-        if (codes.length > 1) wing(-10.5, 3.2, -3.7 - 24 * a, 0.2, 0.8, 6)
-        wing(0, -0.2, -32 * a, 0.34 - 0.26 * a)
-        lens(-5 + 8 * a, 2 + a * 7, 8 + 19 * a, 0, 1, -15, 40, -0.12 + 0.18 * a)
-      }
+      wing(0, 0, 0, 0.78 - 0.91 * a)
+      lens(-2.4 - a * 3, 1, 3 + a * 4, 0, 0, -0.5, 33 + 0.8 * a, 0.34 - 0.27 * a)
     }
-    const change = cover(shot, { i, t, a, lens, wing, put, field, props, gears, root, rim, sun }, store)
+    props22({
+      i: crossing === null || i === 9 ? i : -1,
+      t,
+      seg,
+      a,
+      h,
+      calm: store.calm,
+      beats,
+      flash,
+      put,
+      success,
+      outcome,
+      pilot: props.get(root + ':0'),
+    })
+    const change = cover(shot, { i, t, a, lens, props, root, rim, sun }, store)
     boost = Math.max(boost, change.boost)
-    arc(t, s === 1 && !store.calm)
+    arc(t, crossing === null && s === 1 && !store.calm && (i !== 3 || seg !== 1))
+    // Grade lights in scene space. Keep the gates legible behind the silhouette.
+    if (i === 3 && seg === 1) {
+      sun.intensity = 1.52
+      rim.intensity = 1.73
+    }
+    if (i === 9 && seg === 2 && outcome === 3) {
+      sun.color.set(0xffc17b)
+      rim.color.set(0xffcf9a)
+      rim.intensity += 1.7 * a
+    }
     chips.instanceMatrix.needsUpdate = true
     cloud.update()
     if (store.quality) camera.layers.enable(1)
     else camera.layers.disable(1)
     pass.draw(stage, camera, store.quality, store.calm ? 0 : boost * 0.56, true, store.calm, {
       time: t,
+      sun,
+      shadowAim,
       cut: 'film' + i + '-' + shot.name,
       kick: change.amp * 0.35,
       side: i % 2 ? -1 : 1,
@@ -636,19 +769,22 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
     c.restore()
   }
 }
-export const beats = [4.32, 4.65, 4.98, 5.82, 6.15, 6.78]
+import { beats } from './signal28.js'
+export { beats }
 function typography(c, w, h, { i, t, success, finale }, store) {
   const len = runtime(i),
     port = w < h,
-    bar = Math.min(0.158 * h, Math.max(port ? 0.14 * h : 0.082 * h, (h - w / 2.38) * 0.5)),
+    bar = Math.min(
+      0.177 * h,
+      Math.max(port ? 0.147 * h : 0.087 * h, Math.min(58, 0.166 * h), (h - w / 2.38) * 0.5),
+    ),
     s = i >> 1
-  const [name, from, line, to, reply] =
-    i === 7 && !success ? failedBridge : reels[i]
+  const [name, from, line, to, reply] = reelFor(i, success, finale)
   c.fillStyle = '#020306'
   c.fillRect(0, 0, w, bar)
   c.fillRect(0, h - bar, w, bar)
-  evidence(c,w,h,bar,{i,t,success,finale},store.calm,beats)
-  const font = Math.max(14, Math.min(w * 0.021, h * 0.039, 43)) * (store.large ? 1.13 : 1)
+  evidence(c, w, h, bar, { i, t, success, finale }, store.calm, beats)
+  const font = Math.max(14, Math.min(w * 0.046, h * 0.039, 43)) * (store.large ? 1.13 : 1)
   c.shadowColor = 'transparent'
   c.shadowBlur = 0
   if (t < 3.95) {
@@ -670,24 +806,51 @@ function typography(c, w, h, { i, t, success, finale }, store) {
     )
     c.font = '700 ' + size + 'px "PingFang SC","Microsoft Yahei",sans-serif'
     c.fillStyle = '#f3f6ff'
-    c.fillText(i % 2 ? name : sectors[s], x, y)
+    c.fillText(i % 2 ? name : sectors[s], x, y, w * 0.85)
     c.fillStyle = '#ffbd7f'
     c.fillRect(x, y + size * 0.31, size * 1.55 * smooth(t / 2), 2)
   }
   c.globalAlpha = 1
-  if (t > 3.98) {
-    const second = t >= 8,
-      fade = smooth((t - (second ? 8 : 4)) / 0.32) * smooth(((second ? len : 8) - t) / 0.48)
-    c.globalAlpha = fade
+  const pause = i === 9
+  if (t > 2.4 && !(pause && t >= 4.2 && t < 8)) {
+    const replyTime = pause ? 8 : 7.2
+    const second = t >= replyTime
+    const start = second ? replyTime : 2.4,
+      finish = second ? len : pause ? 4.2 : 7.2
+    const face = '"PingFang SC","Microsoft Yahei",sans-serif'
+    const words = second ? reply : line
+    const textSize = Math.min(font, bar * 0.47)
+    c.globalAlpha = smooth((t - start) / 0.17) * smooth((finish - t) / 0.22)
     c.textAlign = 'center'
-    c.font = '600 ' + Math.max(11, font * 0.6) + 'px "PingFang SC",sans-serif'
-    c.fillStyle = '#99deff'
-    // Match the four route portraits in the results screen.
-    const sender = i === 9 && finale ? ['沈砚', '陆遥', '舰长', '沈砚'][endings.indexOf(finale)] : to
-    c.fillText(second ? sender || to : from, w * 0.5, h - bar * 0.65)
-    c.font = '500 ' + font + 'px "PingFang SC","Microsoft Yahei",sans-serif'
-    c.fillStyle = '#fff'
-    c.fillText(second ? (i === 9 && finale ? finale : reply) : line, w * 0.5, h - bar * 0.23, w * 0.91)
+    c.textBaseline = 'middle'
+    c.font = '500 ' + textSize + 'px ' + face
+    let rows = [words]
+    const width = w * 0.9
+    if (c.measureText(words).width > width) {
+      const middle = Math.floor(words.length / 2)
+      let split = middle
+      for (let j = 0; j < words.length - 1; j++) {
+        if (
+          '，。？！、；'.includes(words[j]) &&
+          Math.abs(middle - j) < 4 &&
+          c.measureText(words.slice(0, j + 1)).width <= width &&
+          c.measureText(words.slice(j + 1)).width <= width
+        )
+          split = j + 1
+      }
+      rows = [words.slice(0, split), words.slice(split)]
+    }
+    const body = Math.min(textSize, bar / (rows.length * 1.34 + 1.46))
+    const gap = body * 1.31
+    const mid = h - bar * 0.5
+    c.font = '600 ' + Math.max(10, body * 0.65) + 'px ' + face
+    c.fillStyle = '#9bdfff'
+    c.fillText(second ? to : from, w * 0.5, mid - gap * rows.length * 0.5, width)
+    c.font = '500 ' + body + 'px ' + face
+    c.fillStyle = '#f8f9ff'
+    rows.forEach((row, j) =>
+      c.fillText(row, w * 0.5, mid + gap * (j + 1 - rows.length * 0.5), width),
+    )
   }
   if (!store.calm && ((i === 9 && t < 4.5 && t > 3.45) || (i === 3 && Math.abs(t - 8) < 0.22))) {
     c.globalAlpha =

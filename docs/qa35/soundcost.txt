@@ -1,0 +1,3 @@
+48000 {"escapement35":8,"foley":281,"energyBank33":30,"atmosphereBank":52,"prepareRoom32":4}
+44100 {"escapement35":6,"foley":264,"energyBank33":28,"atmosphereBank":48,"prepareRoom32":4}
+48000 {"escapement35":6,"foley":292,"energyBank33":31,"atmosphereBank":52,"prepareRoom32":4}

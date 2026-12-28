@@ -15,34 +15,61 @@ export function lighting(renderer) {
   sky.dispose()
   return env.texture
 }
-// Tangent-space normal texture, derivative of a tileable stamped metal height field.
-const N = 512,
-  bytes = new Uint8Array(N * N * 4)
-function height(x, y) {
-  x = (x + 512) % 512
-  y = (y + 512) % 512
-  const u = (x + Math.floor(y / 64) * 32) % 128,
-    v = y % 64
-  const border = Math.min(u, v, 128 - u, 64 - v)
-  const bolt = Math.hypot(Math.min(u, 128 - u) - 8, Math.min(v, 64 - v) - 8)
-  return (
-    (border < 2 ? -0.95 : border < 4 ? 0.32 : 0) +
-    (bolt < 2 ? -0.62 : bolt < 3 ? 0.4 : 0) +
-    (u > 48 && u < 81 && v > 19 && v < 45 ? 0.29 * Math.cos(u * 1.18) : 0.04 * Math.sin(x * 16 + y * 6))
-  )
+// Carbon19 master reduced to one 512² RGXY archive, decoded once for the fleet.
+// Geometry tools may run in node with no texture archive.
+function surface() {
+  if (typeof ASSETS === 'undefined') return [null, null, null]
+  const data = atob(ASSETS.armor18.split(',')[1])
+  const n = 512
+  if (data.length !== n * n * 4) throw Error('Bad armour data')
+  const layers = Array.from({ length: 3 }, () => new Uint8Array(n * n * 4))
+  const [base, wear, normal] = layers
+  for (let p = 0; p < data.length; p += 4) {
+    base[p] = base[p + 1] = base[p + 2] = data.charCodeAt(p)
+    wear[p + 1] = data.charCodeAt(p + 1)
+    const x = (normal[p] = data.charCodeAt(p + 2))
+    const y = (normal[p + 1] = data.charCodeAt(p + 3))
+    normal[p + 2] = Math.round(
+      127.5 + Math.sqrt(Math.max(0, 127.5 ** 2 - (x - 127.5) ** 2 - (y - 127.5) ** 2)),
+    )
+    base[p + 3] = wear[p + 3] = normal[p + 3] = 255
+  }
+  return layers.map((pixels) => {
+    const tex = new T.DataTexture(pixels, n, n)
+    tex.flipY = true
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    tex.generateMipmaps = true
+    tex.minFilter = T.LinearMipMapLinearFilter
+    tex.magFilter = T.LinearFilter
+    tex.anisotropy = 4
+    tex.needsUpdate = true
+    return tex
+  })
 }
-for (let i = 0; i < N * N; i++) {
-  const x = i % N,
-    y = i >> 9,
-    a = height(x - 1, y) - height(x + 1, y),
-    b = height(x, y - 1) - height(x, y + 1),
-    r = 127 / Math.hypot(a, b, 1)
-  bytes.set([128 + a * r, 128 + b * r, 128 + r, 255], 4 * i)
+export const [panels, wear, normalMap] = surface()
+
+// Project by face, never by individual vertex normals. At a bevel a single
+// triangle can span three normal axes, which would shear the weave. The Kit
+// and capital batches are non-indexed and already carry flat triangle splits.
+export function carbonUV(g, density) {
+  const xyz = g.attributes.position.array
+  const uv = new Float32Array((xyz.length / 3) * 2)
+  for (let i = 0, j = 0; i < xyz.length; i += 9) {
+    const ax = xyz[i + 3] - xyz[i],
+      ay = xyz[i + 4] - xyz[i + 1],
+      az = xyz[i + 5] - xyz[i + 2]
+    const bx = xyz[i + 6] - xyz[i],
+      by = xyz[i + 7] - xyz[i + 1],
+      bz = xyz[i + 8] - xyz[i + 2]
+    const x = Math.abs(ay * bz - az * by)
+    const y = Math.abs(az * bx - ax * bz)
+    const z = Math.abs(ax * by - ay * bx)
+    const u = x >= y && x >= z ? 2 : 0
+    const v = u === 0 && y > z ? 2 : 1
+    for (let k = i; k < i + 9; k += 3) {
+      uv[j++] = xyz[k + u] * density
+      uv[j++] = xyz[k + v] * density
+    }
+  }
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2))
 }
-export const normalMap = new T.DataTexture(bytes, N, N)
-normalMap.wrapS = normalMap.wrapT = T.RepeatWrapping
-normalMap.generateMipmaps = true
-normalMap.minFilter = T.LinearMipMapLinearFilter
-normalMap.magFilter = T.LinearFilter
-normalMap.anisotropy = 4
-normalMap.needsUpdate = true

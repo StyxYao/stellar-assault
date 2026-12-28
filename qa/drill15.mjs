@@ -14,6 +14,7 @@ for (let drill = 0; drill < 7; drill++) {
   const g = new Flight({ practice: true, drill, mode: drill % 2 }, (k) => events.push(k))
   assert.equal(g.stage, Math.min(drill, 4))
   assert.ok(g.task.disabled && !g.convoy)
+  assert.equal(g.team[0].level, 5)
   const ref = new Flight({ stage: g.stage })
   const entry = ref.miniRun.schedule[Math.max(0, drill - 4)]
   for (let i = 0; i < 150; i++) g.step(1 / 60)

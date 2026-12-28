@@ -1,0 +1,9 @@
+shot turn 01 frames 180
+shot turn 02 frames 300
+shot turn 03 frames 450
+shot turn 04 frames 600
+shot charge 05 frames 720
+shot merge 06 frames 900
+frames 900 exit [ 0, null ]
+browser closed
+release/Stellar-Assault-Alpha36-Preview.mp4 21604208

@@ -61,6 +61,7 @@ export function beginOrbit(g) {
   g.task.disabled = true
   g.timer = g.score = g.kills = g.damage = 0
   g.phase = 'run'
+  p.guard33 = false
   p.dash = p.roll = p.cool = p.reheat = p.vx = p.vy = p.z = 0
   g.slow = 0
   g.focus = 100
@@ -207,8 +208,6 @@ export function flyOrbit(g, real, i = {}) {
     o.bolts = o.bolts.filter((b) => !b.enemy)
     for (const a of o.mobs) if (a.pos.distanceTo(o.pos) < 49) damage(a, 9)
   }
-  let best = null,
-    dist = Infinity
   for (const a of o.mobs) {
     if (a.hp <= 0) continue
     a.flash = Math.max(0, a.flash - dt)
@@ -220,10 +219,6 @@ export function flyOrbit(g, real, i = {}) {
     a.pos.lerp(dest, 1 - Math.exp(-dt * 1.53))
     const v = a.pos.clone().sub(o.pos),
       d = v.length()
-    if (d < 108 && v.normalize().dot(forward) > Math.cos(0.176 + Math.min(0.18, 2.7 / d)) && d < dist) {
-      best = a
-      dist = d
-    }
     if ((a.fire -= dt) <= 0 && d < 68) {
       a.fire = 3.87 + (a.id % 3) * 0.4
       o.bolts.push({
@@ -239,21 +234,18 @@ export function flyOrbit(g, real, i = {}) {
       })
     }
   }
-  if (best && best.id !== o.lock) emit('lock', best.pos)
-  o.lock = best?.id || 0
-  if (best && !p.fire) {
+  // Keep fire automatic, but never steer or bind the rounds to a particular mob.
+  if (!p.fire) {
     p.fire = 0.102
     emit('shot')
     o.bolts.push({
       pos: o.pos.clone().addScaledVector(forward, 2.3),
       v: forward.clone().multiplyScalar(124),
       enemy: false,
-      to: best,
       age: 0,
     })
   }
   for (const b of o.bolts) {
-    if (!b.enemy && b.to.hp > 0) b.v.copy(b.to.pos).sub(b.pos).normalize().multiplyScalar(124)
     const step = b.enemy ? dt : real
     b.pos.addScaledVector(b.v, step)
     b.age += step
@@ -262,9 +254,23 @@ export function flyOrbit(g, real, i = {}) {
       b.age = 9
       if (g.phase === 'lost') return
     }
-    if (!b.enemy && b.pos.distanceTo(b.to.pos) < 2.6) {
-      damage(b.to, o.drive ? 3 : 1.45)
-      b.age = 9
+    if (!b.enemy) {
+      // Sweep the traversed segment so a low frame rate cannot skip a target.
+      let first = Infinity, contact
+      const length = b.v.lengthSq()
+      for (const a of o.mobs) {
+        if (a.hp <= 0) continue
+        const offset = a.pos.clone().sub(b.pos)
+        const t = Math.max(-step, Math.min(0, offset.dot(b.v) / length))
+        if (t < first && offset.addScaledVector(b.v, -t).lengthSq() < 2.6 ** 2) {
+          first = t
+          contact = a
+        }
+      }
+      if (contact) {
+        damage(contact, o.drive ? 3 : 1.45)
+        b.age = 9
+      }
     }
   }
   o.bolts = o.bolts.filter((b) => b.age < 3.9)

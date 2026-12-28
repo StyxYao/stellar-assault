@@ -1,15 +1,18 @@
+import { Plating } from './coating23.js'
 import * as T from 'three'
-import { normalMap } from './lighting.js'
+import { panels, wear, normalMap } from './lighting.js'
 
 // Shared render buffers for Blender's evaluated meshes. Keep the flat material
 // boundary splits and weighted bevel normals, even where positions coincide.
 const archive = new Map(),
   lights = new Map()
-const steel = new T.MeshStandardMaterial({
+const steel = new Plating({
+  map: panels,
+  roughnessMap: wear,
   normalMap,
-  normalScale: new T.Vector2(0.29, 0.29),
+  normalScale: new T.Vector2(0.54, 0.54),
   vertexColors: true,
-  roughness: 0.315,
+  roughness: 0.435,
   metalness: 0.68,
 })
 const crystalGlass = new T.MeshPhysicalMaterial({
@@ -88,6 +91,21 @@ function open() {
   }
   if (offset !== bytes.length) throw Error('Invalid foundry payload')
 }
+// Every station uses the same outer bevel. Only instance transforms belong
+// to the current encounter and are released when the hull leaves play.
+let farBevel
+function sharedBevel() {
+  if (farBevel) return farBevel
+  const geometry = new T.TorusGeometry(1.48, 0.226, 5, 5, 0.334)
+  geometry.translate(0, 0, 1.8)
+  const bevel = new T.Color(0x6b7d95)
+  const colors = new Float32Array(3 * geometry.attributes.position.count)
+  for (let i = 0; i < colors.length; i += 3) bevel.toArray(colors, i)
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3))
+  farBevel = geometry
+  return geometry
+}
+
 export function detail(name, tint, stage = 0) {
   if (!archive.size) open()
   if (!lights.has(tint))
@@ -112,6 +130,22 @@ export function detail(name, tint, stage = 0) {
     o.layers.set(1)
     part.add(o)
   })
+  if (name === 'iris' || name === 'pauldron') {
+    // These detail meshes sit above an existing functional eye and guns. Keep
+    // the same rim at long range using a single instanced bevel profile.
+    const lod = new T.LOD(),
+      far = new T.Group()
+    if (name === 'iris') {
+      const geometry = sharedBevel()
+      const ring = new T.InstancedMesh(geometry, steel, 16)
+      const transform = new T.Matrix4()
+      for (let i = 0; i < 16; i++) ring.setMatrixAt(i, transform.makeRotationZ((i * Math.PI) / 8))
+      ring.layers.set(1)
+      far.add(ring)
+    }
+    far.visible = false
+    return lod.addLevel(part, 0).addLevel(far, 44, 0.09)
+  }
   return part
 }
 export function articulate(hull, stage) {

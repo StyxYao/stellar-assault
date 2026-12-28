@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 const pi = Math.PI,
   tau = pi * 2,
   sat = (x) => Math.min(1, Math.max(0, x)),
@@ -42,7 +41,7 @@ export function lattice() {
     const u = mat.uniforms
     u.phase.value = t
     u.glow.value = heat
-    u.strength.value = crystal ? 0.39 : 0.113 + 0.24 * (1 - merge)
+    u.strength.value = crystal ? 0.064 : 0.033 + 0.031 * (1 - merge)
     const layers = q === 0 ? 4 : 7
     for (let l = 0; l < layers; l++) {
       const dir = l % 2 ? -1 : 1
@@ -87,11 +86,37 @@ export function lattice() {
   return shell
 }
 // Each spiral is batched by hull. Trailing copies sample the same trajectory at earlier times.
+// Copy visible facets into one untextured proxy per class. Never strip UVs
+// from live hulls: emergency lighting and metal share cached blueprints.
+// The distant echoes occupy only a few dozen pixels; drop tiny panel faces
+// while preserving lit edges. Keep flat normals for the standard material.
+function proxy(hull) {
+  const pos=[], ink=[]
+  for (const mesh of hull.children) {
+    if (!mesh.isMesh) continue
+    const {position,color}=mesh.geometry.attributes
+    const P=position.array, C=color.array
+    const lit=mesh.material.isMeshBasicMaterial
+    const gain=lit?1.8:1
+    for (let j=0;j<P.length;j+=9) {
+      const x=P[j+3]-P[j],y=P[j+4]-P[j+1],z=P[j+5]-P[j+2]
+      const a=P[j+6]-P[j],b=P[j+7]-P[j+1],d=P[j+8]-P[j+2]
+      const area=(y*d-z*b)**2+(z*a-x*d)**2+(x*b-y*a)**2
+      if(area<(lit?.000003:.0003))continue
+      for(let k=j;k<j+9;k++){pos.push(P[k]);ink.push(C[k]*gain)}
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(ink,3))
+  g.computeVertexNormals()
+  return g
+}
 export function procession(make) {
   const root = new T.Group()
   for (let i = 0; i < 5; i++) {
     const hull = make(i)
-    const geo = mergeGeometries(hull.children.filter((o) => o.isMesh).map((o) => o.geometry))
+    const geo = proxy(hull)
     const mat = new T.MeshStandardMaterial({
       vertexColors: true,
       metalness: 0.53,
@@ -102,8 +127,10 @@ export function procession(make) {
       emissive: [0xb71836, 0x823fff, 0xff6a12, 0xffd870, 0x41dfff][i],
       emissiveIntensity: 0.19,
     })
+    mat.forceSinglePass = true
     const ships = new T.InstancedMesh(geo, mat, 10)
     ships.frustumCulled = false
+    for(let k=0;k<10;k++)ships.setColorAt(k, new T.Color().setScalar(1.26 - 0.098*k))
     root.add(ships)
   }
   return root
@@ -117,22 +144,20 @@ export function spiral(root, t, quality, calm) {
       const u = sat((t - 0.37 - i * 0.17 - k * 0.187) / 5.58),
         f = smooth(u)
       const ang = (tau * i) / 5 + hand * (f * (calm ? 2.6 : 7.8) + k * 0.092)
-      const r = 25 * (1 - f) + 2.5 + i * 0.94
-      const z = -63 * (1 - f) + Math.sin(2 * pi * f) * 8 + Math.sin(ang * 2) * 3
+      const r = 18 * (1 - f) + 2.5 + i * 0.94
+      const z = -16 * (1 - f) + Math.sin(2 * pi * f) * 8 + Math.sin(ang * 2) * 3
       a.position.set(r * Math.cos(ang), r * Math.sin(ang), z)
       a.rotation.set(0.31 * Math.sin(ang), 0.25 * Math.cos(ang), ang - 1.57 + f * hand * 0.84, 'ZXY')
       a.scale.setScalar(
-        (0.49 + (0.12 - i * 0.021) * Math.sin(pi * f)) *
+        (0.74 + (0.44 - i * 0.043) * Math.sin(pi * f)) *
           smooth(u / 0.18) *
           (1 - smooth((u - 0.64) / 0.36)) *
-          (k === 0 ? 1 : 0.64 - k * 0.036),
+          (k === 0 ? 1.14 : 0.62 - k * 0.043),
       )
       a.updateMatrix()
       ships.setMatrixAt(k, a.matrix)
-      ships.setColorAt(k, new T.Color().setScalar(1.26 - 0.098 * k))
     }
     ships.instanceMatrix.needsUpdate = true
-    ships.instanceColor.needsUpdate = true
     ships.material.opacity = 1 - smooth((t - 6.6) / 1.67)
   }
 }

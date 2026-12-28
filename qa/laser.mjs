@@ -7,7 +7,7 @@ const bank = fs.readFileSync('classic/src/legacy/sfx-extra.js', 'utf8')
 const clips = JSON.parse(bank.slice(bank.indexOf('{'), bank.lastIndexOf('}') + 1))
 for (const file of ['build/site/index.html', 'release/Stellar-Assault-3D.html']) {
   const html = fs.readFileSync(file, 'utf8')
-  for (const key of ['b_charge', 'laser_fire'])
+  for (const key of ['b_charge', 'laser_fire', 'pickup_real'])
     assert.ok(html.includes('"extra-' + key + '":"data:audio/mpeg;base64,' + clips[key] + '"'))
 }
 for (let stage = 0; stage < 5; stage++) {
@@ -55,6 +55,7 @@ try {
       [1.27, 'ray', {}],
       [1.4, 'ray', {}],
       [3, 'ray', { minor: true }],
+      [3.6, 'pickup', { kind: 'power' }],
       [4, 'warning', { laserCharge: false }],
     ]) {
       qa.synth(c, k, { ...data, id: 2, x: 0, z: 0 }, 2, t)
@@ -65,13 +66,15 @@ try {
   console.log(rows)
   assert.equal(rows.length, 7)
   assert.equal(rows[0][1], 1)
-  for (const i of [1, 2]) assert.ok(Math.abs(rows[i][1] - 0.95) < 0.00001)
+  for (const i of [1, 2, 3]) assert.ok(Math.abs(rows[i][1] - 0.95) < 0.00001)
   assert.equal(rows[1][2], rows[2][2])
+  assert.equal(rows[1][2], rows[3][2])
+  assert.ok(Math.abs(rows[4][1] - 1.06) < 0.00001)
   assert.deepEqual(
     rows.map((r) => r[0]),
-    [0, 1.27, 1.4, 3, 3, 4, 4.22],
+    [0, 1.27, 1.4, 3, 3.6, 4, 4.22],
   )
-  console.log('PASS reference MP3 data, all 5 casts, minor fallback, simultaneous and staggered rays')
+  console.log('PASS reference MP3 data, all 5 casts, shared ray, classic pickup, simultaneous and staggered rays')
 } finally {
   await b.close()
 }

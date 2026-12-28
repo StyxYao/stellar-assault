@@ -1,4 +1,5 @@
-import { edits, detonations, speedCuts } from './edits.js'
+import { escapement35 } from './gear35.js'
+import { edits, detonations, speedCuts, contactTime, mines36 } from './edits.js'
 import { beats, runtime } from './cinema.js'
 import { random } from './production.js'
 const sources = new WeakMap()
@@ -89,7 +90,7 @@ export function overture(ctx, i, offset, settings, when = ctx?.currentTime) {
   // Motor layers, panned air breaks, and a low impact under each major reveal.
   for (const [j, [at, shot]] of edits[i].entries()) {
     const side = j % 2 ? 0.82 : -0.82
-    if (shot === 'listen') continue
+    if (shot === 'listen' || (i === 7 && settings.arkFilm && at < 3)) continue
     if (['blade', 'under', 'chase'].includes(shot)) {
       const hit = at + (edits[i][j + 1]?.[0] ?? len) * 0.5 - at * 0.5
       voice(hit - 0.31, 0.89, shot === 'under' ? 540 : 1780, 99, fx * 0.89, 0.31, side, 1.24)
@@ -103,14 +104,39 @@ export function overture(ctx, i, offset, settings, when = ctx?.currentTime) {
         voice(at + 0.13, 1.5, 45, 66, fx * 0.41, 0.17, -0.22)
       }
     } else if (
-      ['station', 'angel', 'fold', 'copies', 'last', 'lock', 'home', 'fleet', 'clock', 'launch'].includes(
-        shot,
-      )
+      [
+        'beacon',
+        'breakout',
+        'fold',
+        'copies',
+        'last',
+        'lock',
+        'home',
+        'fleet',
+        'rewind',
+        'launch',
+      ].includes(shot)
     ) {
       voice(at, 2.9, 74, 29, fx * 0.44, 0.032)
       voice(at, 2.85, 630, 75, fx * 1.15, 0.12, side, 0.63)
-      if (shot === 'angel' || shot === 'home' || shot === 'copies')
+      if (shot === 'breakout' || shot === 'home' || shot === 'copies')
         for (const h of [440, 660, 882, 1110]) voice(at, 2.3, h, h * 0.999, 0.049 * fx, 0.18, side)
+    }
+  }
+  // Pressure swell, a short vacuum at the rim, then the wake. Keep every
+  // layer on the existing transport so a pause, skip or rejoin retires it.
+  const horizon = contactTime[i]
+  const arriving = i > 0 && i % 2 === 0
+  if (!arriving) {
+    voice(horizon - 0.76, 0.78, 97, 4100, fx * 1.18, 0.58, -0.35, 1.4)
+    voice(horizon - 0.55, 0.52, 42, 117, fx * 0.32, 0.38, 0.15)
+  }
+  voice(horizon - 0.045, 0.52, arriving ? 5700 : 3140, 104, fx * 1.23, 0.045, 0.73, 0.53)
+  voice(horizon, 0.94, arriving ? 145 : 121, 31, fx * 0.42, 0.014)
+  voice(horizon + 0.035, 1.18, 1110, 127, fx * 0.89, 0.061, -0.69, 0.72)
+  if (i === 9) {
+    for (let k = 0; k < 4; k++) {
+      voice(11.18 + k * 0.51, 1.85, 1190, 61, fx * 0.49, 0.27, k % 2 ? 0.82 : -0.82, 0.68)
     }
   }
   if (i === 2 || i === 3 || i === 8)
@@ -118,10 +144,75 @@ export function overture(ctx, i, offset, settings, when = ctx?.currentTime) {
       voice(at, 0.42, 7250, 240, fx * 0.62, 0.04, -0.7, 0.84)
       voice(at + 0.12, 1.18, 247, 56, fx * 0.69, 0.037, 0.41, 0.37)
     }
+  // Clock detent. The brass pawl and the longer enclosure resonance are
+  // phase-locked to the hand, including after a join or a transport seek.
+  if (fx && (i === 3 || i === 8 || i === 9)) {
+    const clip = escapement35(ctx)
+    for (let j = i === 3 ? 4 : 0; j < (i === 3 ? 8 : i === 8 ? 12 : 4); j++) {
+      const rate = j % 2 ? 0.939 : 1
+      const passed = Math.max(0, offset - j) * rate
+      if (passed >= clip.duration) continue
+      const stroke = ctx.createBufferSource(),
+        level = ctx.createGain(),
+        stereo = ctx.createStereoPanner()
+      stroke.buffer = clip
+      stroke.playbackRate.value = rate
+      level.gain.value = (j % 6 === 0 ? 0.94 : 0.71) * fx
+      stereo.pan.value = 0.43 * Math.sin((j * Math.PI) / 3)
+      stroke.connect(level).connect(stereo).connect(out)
+      stroke.start(when + Math.max(0, j - offset), passed)
+      voices.push(stroke)
+    }
+  }
+  // Hull pass, the cut to the wide formation and the engine failure at frame 18.
+  if (i === 6) {
+    voice(0, 2.64, 173, 57, fx * 0.39, 1.36, -0.64, 0.74)
+    voice(0.87, 1.47, 494, 144, fx * 0.45, 0.57, 0.81, 1.05)
+    voice(1.47, 2.26, 74, 36, fx * 0.23, 0.058, 0.14)
+    voice(2.08, 1.83, 340, 88, fx * 0.45, 0.42, -0.57, 0.95)
+  }
+  if (i === 4) {
+    for (const { launch: at } of mines36) {
+      for (const side of [-0.44, 0.44]) {
+        voice(at, 0.22, 4740, 840, fx * 0.54, 0.007, side, 1.62)
+        voice(at, 0.24, 413, 91, fx * 0.13, 0.006, side)
+      }
+    }
+  }
+  if (i === 6) {
+    for (let at = 3.93; at < 9.92; at += 2 / 1.58) {
+      voice(at, 0.57, 2460, 284, fx * 0.59, 0.103, -0.86, 1.84)
+      voice(at + 0.12, 0.49, 1070, 89, fx * 0.47, 0.08, 0.77, 1.13)
+      voice(at + 0.28, 0.77, 780, 56, fx * 0.48, 0.078, 0.69, 0.97)
+    }
+    for (const at of [4.83, 5.34]) {
+      voice(at, 0.93, 1902, 71, fx * 0.76, 0.013, 0.72, 0.41)
+      voice(at, 0.84, 131, 42, fx * 0.19, 0.008, 0.23)
+    }
+  }
   if (i === 7) {
-    for (let j = 0; j < 9; j++)
-      voice(0.73 + 0.26 * j, 1.1, 5400, 280, fx * 0.32, 0.047, j % 2 ? 0.76 : -0.76, 1.03)
-    if (settings.rescued === false) voice(4.3, 2.85, 637, 45, fx * 1.86, 0.093, -0.56, 0.61)
+    if (settings.rescued === false) {
+      voice(0.56, 0.4, 3760, 931, fx * 0.68, 0.018, -0.38, 1.2)
+      voice(0.73, 1.62, 115, 29, fx * 0.42, 0.017, -0.14)
+      voice(0.745, 2.14, 963, 83, fx * 1.47, 0.03, -0.47, 0.57)
+      for (let j = 0; j < 7; j++)
+        voice(
+          0.79 + j * 0.083 + j * j * 0.018,
+          0.53,
+          5400,
+          310,
+          fx * 0.28,
+          0.016,
+          Math.cos(2 * j) * 0.78,
+          1.16,
+        )
+      voice(4.3, 2.85, 637, 45, fx * 1.86, 0.093, -0.56, 0.61)
+    } else {
+      for (const side of [-1, 1]) {
+        voice(0.15 + side * 0.1, 2.96, 363, 67, fx * 0.57, 0.68, 0.86 * side, 0.89)
+        voice(0.36 + side * 0.12, 2.73, 119, 42, fx * 0.14, 0.4, 0.37 * side)
+      }
+    }
   }
   if (i === 1 || i === 9)
     for (let at of beats) {
@@ -135,7 +226,7 @@ export function overture(ctx, i, offset, settings, when = ctx?.currentTime) {
       voice(at, 0.18, 2630, 620, 0.6 * fx, 0.002, 0.2, 0.67)
       voice(at + 0.174, 0.67, 302, 301, 0.08 * fx, 0.017, 0.56)
     }
-  const blasts = detonations
+  const blasts = i === 7 && settings.arkFilm ? {} : detonations
   for (const [n, t] of (blasts[i] || []).entries()) {
     const p = n % 2 ? 0.6 : -0.6
     voice(t, 1.83, 89, 23, 0.39 * fx, 0.016, p)

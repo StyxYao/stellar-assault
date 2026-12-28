@@ -1,4 +1,8 @@
-import { wave, slot, fly, assault, bossPattern } from './sortie.js'
+import { voices } from './chorus29.js'
+import { timingRoll, timingTick, warningLead, rollGate } from './timing28.js'
+import { intercept, flyRaid, bossSalvo } from './contacts22.js'
+import { furyCast, furyCycle, furyPose } from './fury29.js'
+import { wave, slot, fly, assault, bossPattern, campaignSeconds, movementAt, movements } from './sortie.js'
 import {
   danger,
   cast,
@@ -6,6 +10,7 @@ import {
   during,
   distance,
   forecast,
+  beamPoint,
   logTrace,
   academy,
   fracture,
@@ -13,9 +18,11 @@ import {
   riftDuration,
   echoPosition,
   driveFractal,
+  incoming,
   releasePilot,
   flyEchoes,
 } from './encounters.js'
+import { modules, canTake, magnetRange, catchRadius, isAmmo } from './pickup.js'
 import { radioTick } from './story.js'
 import {
   createMiniRun,
@@ -42,6 +49,7 @@ import {
   FORCE_SPEED,
   AEGIS_CHARGE_MAX,
   AEGIS_AUTO_RELEASE,
+  AEGIS_HOLD_MIN,
   AEGIS_CHARGE_COOLDOWN,
   AEGIS_CHARGE_BASE_DAMAGE,
   AEGIS_CHARGE_PROFILES,
@@ -55,6 +63,7 @@ import {
   aegisPower,
   aegisChargeSeconds,
   bombCap,
+  RUSH_INTERVAL, RUSH_PACKS,
   cloneCap,
   cloakDuration,
   forceShieldMax,
@@ -74,6 +83,7 @@ export const boostNames = ['火控升级', '纳米修复', '过载核心']
 export const colours = [0x42eaff, 0xffbd4e, 0xe486ff]
 export const scaleAt = (z) => 1 + z * 0.023
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+const WING_DAMAGE = 0.30
 // Single source for wingmen visibility and their world-space attach points.
 // Both the simulation's firing ports and world.js's models use these helpers.
 export function wingCount(p) {
@@ -82,23 +92,155 @@ export function wingCount(p) {
 export function wingOffset(j) {
   return (j % 2 ? -1 : 1) * (1.93 + Math.floor(j / 2) * 1.16)
 }
-import { introLength, chapter, progress, pickupRadius, environment, mission, hunt, finishConvoy } from './ops.js'
+import { introLength, chapter, progress, pickupRadius, environment, mission, hunt, finishConvoy, assistObjective } from './ops.js'
 const tau = 2 * Math.PI
 export const meters = 4
-export function targets(game, p) {
-  const cone = [2.4, 1.36, 0.92][game.opts.difficulty] + (p.cloak > 0 ? 2 : 0)
-  return game.actors
-    .filter(
-      (a) =>
-        a.hp > 0 &&
-        !(a.fractal && a.guard) &&
-        a.z > p.z + 1 &&
-        a.z < 100 &&
-        !(a.big && a.z > 60) &&
-        dist(p, a) < a.r + cone,
-    )
-    .sort((a, b) => Number(!!b.node) - Number(!!a.node) || dist(p, a) - dist(p, b) + (a.z - b.z) * 0.013)
+// A rack reloads in 24 simulation ticks (26 on AEGIS). An on-axis rack
+// delivers about 88% of gun DPS; tracking and splash make up the difference.
+const MISSILE_RELOAD = 2.45
+const SWARM_PERIOD = 0.66
+const inFront = (a, p) =>
+  a.hp > 0 && !(a.fractal && a.guard) && a.z > p.z + 1 && (a.big ? a.z <= 60 : a.z < 100)
+const reachable = (a, source) => dist(a, source) < a.r + Math.min(11, (a.z - source.z) * 0.55 + 0.5)
+const { sin, cos, PI } = Math
+const sat = (x) => Math.min(1, Math.max(0, x))
+const ease = (x) => sat(x) ** 2 * (3 - 2 * sat(x))
+// Timings leave a quiet pocket around each intercept, then a last descent
+// before the flagship. Integrate the speed analytically so checkpoints and
+// LAN joins recover the same distance without an accumulator or network field.
+const cues = [
+  [3, 24, 39, 1, 0.62, 1, 0],
+  [30, 29, 12, -1, -0.91, 0, 1],
+  [62, 18, -15, 0.51, 1, 0, 0],
+  [81, 32, 48, -0.95, 0.52, 1, 1],
+  [119, 27, 18, 0.73, -1, 0, 0],
+  [145, 28, 55, 1, 0.6, 1, 1],
+  [228, 31, 28, -1, -0.86, 0, 1],
+  [266, 24, 54, 0.84, 0.88, 1, 0],
+  [294, 25, -12, -0.44, -1, 0, 1],
+  [319, 35, 63, -1, 0.7, 1, 1],
+]
+export function course(g, calm = false) {
+  const plan = {
+    active: false,
+    distance: 0,
+    speed: 0,
+    yaw: 0,
+    rise: 0,
+    bank: 0,
+    split: 0,
+    run: 0,
+    phase: 0,
+    sprint: 0,
+  }
+  if (
+    !g ||
+    g.orbit ||
+    g.opts.mode ||
+    g.opts.range ||
+    g.lesson ||
+    g.drill >= 0 ||
+    !Number.isFinite(g.spawnTime) ||
+    g.entry > 0
+  )
+    return plan
+  const { stage, timer: t } = g
+  plan.active = !g.boss && !g.beyond && g.phase === 'run' && t < g.spawnTime
+  const motion = calm ? 0.22 : 1
+  for (const [start, duration, peak, turn, alt, pursuit, tear] of cues) {
+    const u = sat((t - start) / duration)
+    if (!u) continue
+    plan.distance += peak * duration * (u - sin(2 * PI * u) / (2 * PI)) * 0.5 * motion
+    if (!plan.active || u >= 1) continue
+    const k = sin(u * PI) ** 2
+    const bend = (stage % 2 ? -1 : 1) * turn * k * cos((u - 0.38) * PI * 1.26) * motion
+    plan.speed = peak * k * motion
+    plan.sprint = Math.max(0, plan.speed) / 63
+    plan.yaw = bend * 0.38
+    plan.rise = alt * k * (stage === 2 ? -0.22 : 0.22) * motion
+    plan.bank = -bend * 0.129
+    plan.split = tear * ease((u - 0.19) * 4) * ease((0.91 - u) * 4)
+    plan.run = pursuit && !calm ? k : 0
+    plan.phase = u
+  }
+  return plan
 }
+
+// Simulation stays in local lanes. Rendering adds the same curvature to the
+// pilot, aim point, terrain and every moving object (corridor33).
+export function flightAxis(g, p) {
+  const dx = p.x * .023, dy = p.y * .023
+  return { yaw: -Math.atan(dx), pitch: Math.atan2(dy, Math.hypot(dx, 1)), bank: 0 }
+}
+export function flightPoint(g, p, z, offset = 0) {
+  return { x: p.x + offset, y: p.y, z }
+}
+// One nudge per salvo in lane space, sampled at launch. A round never
+// retains the actor. Parallel wings and the entire fan use the same slope.
+const cone36 = Math.tan(PI / 180)
+export function assist36(g, p) {
+  let best = null, slope = cone36 + 1e-12
+  for (const a of g.actors) {
+    if (!inFront(a, p)) continue
+    const dz = a.z - (p.z + 1)
+    const d = Math.hypot(a.x - p.x, a.y - p.y)
+    if (d > dz * (cone36 + 1e-12)) continue
+    const s = d / dz
+    if (best && (s > slope + 1e-12 || (Math.abs(s - slope) <= 1e-12 &&
+      (a.z > best.z || (a.z === best.z && a.id >= best.id))))) continue
+    best = a
+    slope = s
+  }
+  if (!best) return null
+  const x = best.x - p.x, y = best.y - p.y
+  // Leave an already centred hit alone, and ease out of the dead zone.
+  const off = Math.hypot(x, y) - Math.min(.25, .5 * best.r)
+  if (off < 1e-9) return null
+  const k = ease(off / .1) / (best.z - (p.z + 1))
+  return { x: x * k, y: y * k }
+}
+function beamRay(g, p, offset, od, radius, pierce = false, aim = assist36(g, p)) {
+  const start = flightPoint(g, p, p.z + 1, offset)
+  const point = z => {
+    const q = flightPoint(g, p, z, offset)
+    if (aim) {
+      q.x += aim.x * (z - start.z)
+      q.y += aim.y * (z - start.z)
+    }
+    return q
+  }
+  const lane = []
+  for (const a of g.actors) {
+    if (a.hp <= 0 || (a.fractal && a.guard) || a.z < start.z || a.z > (a.big ? 60 : 100)) continue
+    const hit = point(a.z)
+    if (dist(a, hit) <= radius + a.r) lane.push({ a, hit })
+  }
+  lane.sort((u, v) => u.a.z - v.a.z || u.a.id - v.a.id)
+  if (!pierce && lane.length > 1) lane.length = 1
+  const first = pierce ? null : lane[0]
+  const end = first?.hit ?? point(od ? 220 : 165)
+  const id = first?.a.id || 0
+  return { lane, segment: { ...start, tx: end.x, ty: end.y, tz: end.z, target: id, targetId: id, echo: first?.a.echo } }
+}
+export function targets(game, p, weapon = p.weapon || 0) {
+  if (weapon !== 3) return []
+  const lock = game.actors.filter((a) => inFront(a, p) && reachable(a, p))
+  return lock.sort((a, b) =>
+    Number(!!b.node) - Number(!!a.node) ||
+    dist(p, a) - dist(p, b) + (a.z - b.z) * 0.013 || a.id - b.id)
+}
+
+// Count live reservations from both pilots and their escorts. Never reserve
+// the same enemy twice in a rack until every eligible one got a missile.
+function reservations(shots) {
+  const counts = new Map()
+  for (const o of shots) {
+    if (o.weapon !== 3 || o.dead || !o.target || o.target.z <= o.z) continue
+    counts.set(o.target, (counts.get(o.target) || 0) + 1)
+  }
+  return counts
+}
+
 export function thrust(t) {
   if (t <= 0) return 0
   const u = clamp(Math.min((1.8 - t) / 0.34, t / 0.86), 0, 1)
@@ -142,6 +284,157 @@ export function approach(p, o, slow = 0) {
     x = o.x + o.vx * age + dx - (o.bx || 0),
     y = o.y + o.vy * age + dy - (o.by || 0)
   return { t, x, y, z: depthAt(p, t), d: Math.hypot(x - p.x, y - p.y) }
+}
+// The damage volume is a cylinder, not a disc at the ship's centre.
+// Solve the straight projectile in mission time, intersecting both intervals.
+// The player holds this lane. A boost still moves in depth during focus.
+const pilotHalfDepth = .68, pilotRadius = .35
+function shotContact32(o, p, slow, limit) {
+  const speed = -o.vz
+  const zMin = p.dash ? p.depth || 0 : p.z
+  const zMax = p.dash ? 9 : p.z
+  let lo = Math.max(0, (o.z - zMax - pilotHalfDepth) / speed)
+  let hi = Math.min(missionTime(limit, slow), (o.z - zMin + pilotHalfDepth) / speed)
+  if (!(hi > lo)) return Infinity
+  const x = o.x - p.x, y = o.y - p.y
+  const r2 = (o.r + pilotRadius) ** 2
+  if (!o.bend) {
+    const a = o.vx * o.vx + o.vy * o.vy
+    if (!a) {
+      if (x*x + y*y >= r2) return Infinity
+    } else {
+      const projection = -(x*o.vx + y*o.vy)
+      const disc = a*r2 - (x*o.vy - y*o.vx)**2
+      if (!(disc > 0)) return Infinity
+      const span = Math.sqrt(disc)
+      lo = Math.max(lo, (projection - span)/a)
+      hi = Math.min(hi, (projection + span)/a)
+      if (!(hi > lo)) return Infinity
+    }
+    if (!p.dash) return realTime(lo, slow)
+  }
+  // Only curved or boosted shots require sampling. Restrict the search
+  // to feasible depths and refine the earliest intersection to < 0.1 ms.
+  const first = realTime(lo, slow), last = realTime(hi, slow)
+  function inside(dt) {
+    const age = missionTime(dt, slow), z = o.z - age * speed
+    if (p.dash && Math.abs(z - depthAt(p, dt)) >= pilotHalfDepth) return false
+    if (!o.bend) return true
+    const [bx, by] = bendAt(o, z)
+    return (x + o.vx*age + bx - (o.bx || 0))**2 +
+      (y + o.vy*age + by - (o.by || 0))**2 < r2
+  }
+  if (inside(first)) return first
+  for (let left=first; left<last;) {
+    let right = Math.min(last, left + 1/180)
+    if (inside(right)) {
+      for (let i=0; i<6; i++) {
+        const mid=(left+right)*.5
+        if (inside(mid)) right=mid
+        else left=mid
+      }
+      return right
+    }
+    left=right
+  }
+  return Infinity
+}
+// Sweep lasers can reach the pilot long after ignition. Intersect the
+// moving ray at the pilot's current depth with the lateral collision band.
+// Returning no crossing avoids warning on a ray moving away from the pilot.
+function sweepContact(b,p) {
+  const start = beamPoint(b,p.z,0)
+  const span2 = b.r*b.r - (p.y-start.y)**2
+  if (!(span2>0)) return Infinity
+  const offset = p.x-start.x
+  if (offset*offset<span2) return b.t
+  const dx = beamPoint(b,p.z,-b.life).x - start.x
+  if (!dx) return Infinity
+  const u = (offset-Math.sign(dx)*Math.sqrt(span2))/dx
+  return u>=0 && u<1 ? b.t + u*b.life : Infinity
+}
+// During a boost the pilot can cover nine depth units while a laser winds up.
+// The pilot advances in real time. The hazard advances in mission time.
+// Search only its live interval, then refine the first crossing.
+function boostContact31(b, p, slow, limit) {
+  const travelling = b.type < 5
+  const earliest = b.t - (travelling ? (p.dash ? 9 : p.z) / 23 : 0)
+  const last = b.t + b.life - (travelling ? (p.dash ? p.depth || 0 : p.z) / 23 : 0)
+  if (last <= 0 || earliest > missionTime(limit, slow)) return Infinity
+  const lo = realTime(Math.max(0, earliest), slow)
+  const hi = Math.min(limit, realTime(last, slow))
+  const at = {x:p.x, y:p.y, z:0}
+  function overlaps(dt) {
+    at.z = p.dash ? depthAt(p, dt) : p.z
+    const t = b.t - missionTime(dt, slow)
+    const remaining = travelling ? t - at.z / 23 : t
+    return remaining <= 0 && remaining > -b.life && distance(b, at, t) < 0
+  }
+  if (overlaps(lo)) return lo === 0 ? Infinity : lo
+  for (let left=lo; left<hi;) {
+    let right = Math.min(hi, left + 1/120)
+    if (overlaps(right)) {
+      for (let k=0; k<6; k++) {
+        const mid = (right + left) * .5
+        if (overlaps(mid)) right = mid
+        else left = mid
+      }
+      return right
+    }
+    left = right
+  }
+  return Infinity
+}
+// Colour and sound forecast contact. The concentric blue gate and the
+// perfect-roll reward share the shorter window, including in slow motion.
+export { warningLead, rollGate }
+export const rollCooldown = 1.65
+// Cooldown is the authoritative clock, including on hydrated LAN pilots.
+// Crystal rewards also grant riposte, so the buff alone cannot indicate immunity.
+export const perfectGuard33 = (p) => !!p.guard33 && p.cool > 0
+export function rollThreat(g, p, activeOnly = false, protectedUntil = 0) {
+  let best, covered
+  // Keep a protected contact for the readiness display, but never let a
+  // projectile absorbed during invulnerability mask the next damaging one.
+  function consider(contact, active, beam) {
+    const safe = contact < protectedUntil
+    const prev = safe ? covered : best
+    if (prev && (!active && prev.active || active === prev.active && contact >= prev.contact)) return
+    const threat = {eta:contact, active, contact}
+    if (beam !== undefined) threat.beam = beam
+    if (safe) covered = threat
+    else best = threat
+  }
+  const slow = g.slow || 0
+  for (const o of g.shots) {
+    if (!o.hostile || o.dead || o.vz >= 0 || o.z > p.z + (activeOnly ? 14 : Math.max(30, -.82*o.vz+9))) continue
+    const contact = shotContact32(o, p, slow, .82)
+    if (!Number.isFinite(contact)) continue
+    const active = contact < rollGate && o.z <= p.z + 14
+    if (activeOnly) {
+      if (active) return true
+    } else consider(contact, active)
+  }
+  for (const beam of g.beams) {
+    let eta
+    // Translating and rotating map hazards can miss on ignition and
+    // strike later in their live interval, even without a pilot boost.
+    if (p.dash > 0 || beam.type===0 || beam.type===2 || beam.type===3) {
+      eta = boostContact31(beam, p, slow, activeOnly ? rollGate : 1.5)
+      if (!Number.isFinite(eta)) continue
+    } else {
+      const ray = beam.type===5
+      const remaining = ray ? sweepContact(beam,p) : during(beam,p)
+      if (remaining < 0 || !Number.isFinite(remaining)) continue
+      eta = realTime(remaining,slow)
+      if (eta > 1.5 || (!ray && !forecast(beam,p))) continue
+    }
+    const active = eta < rollGate
+    if (activeOnly) {
+      if (active) return true
+    } else consider(eta, active, beam.type)
+  }
+  return activeOnly ? false : best || covered
 }
 const cloneOffset = (slot) => (slot % 2 ? 1 : -1) * (1.05 + 1.1 * Math.floor(slot / 2))
 function pilot(slot, code) {
@@ -189,13 +482,17 @@ export class Flight {
     this.drill = o.practice === true && !o.training && !o.range && !o.orbit && drillStage(o.drill) >= 0
       ? o.drill : -1
     if (this.drill >= 0) o.stage = drillStage(this.drill)
+    this.rush = o.mode === 1 && !o.practice && !o.training && !o.range && !o.orbit
+    if (this.rush) for (const p of this.team) p.level = 4
     this.begin(o.stage)
     if (this.opts.orbit) beginOrbit(this)
   }
   begin(s, keepWeapon = false, restored = false) {
     const weapons = keepWeapon ? this.team.map((p) => p.weapon || 0) : null
     const previousMini = this.keepMini ? this.miniRun : null
+    if (!restored || this.stage !== s) this.nextFury30 = 0
     this.stage = s
+    this.dialogue = null
     this.lastBurst = -1
     this.cause = ''
     this.freeze = 0
@@ -219,12 +516,13 @@ export class Flight {
     this.evades = 0
     mission(this)
     this.entry = 0
+    this.shift25 = this.cross25 = this.crossAt25 = 0
     this.focus = 100
     this.slow = 0
     this.nextWave = 1.3
     this.rally = null
     this.movement = -1
-    this.spawnTime = this.opts.mode === 1 ? 1.5 : [461, 458, 458, 454, 425][s]
+    this.spawnTime = this.opts.mode === 1 ? 1.5 : campaignSeconds
     if (this.lesson) {
       this.spawnTime = this.nextWave = Infinity
       this.task.disabled = true
@@ -253,6 +551,7 @@ export class Flight {
         reheat: 0,
         riposte: 0,
         perfect: 0,
+        guard33: false,
         roll: 0,
         cool: 0,
         hp: Math.min(p.max, Math.max(3, p.hp) + (!restored && this.rescued && s === 1 ? 1 : 0)),
@@ -265,10 +564,14 @@ export class Flight {
         laserTick: 0,
       })
       resetPilotCombat(p)
+      // A stable carrier from the previous chapter precharges both pilots.
+      // Assign after reset so retries and save imports cannot stack it.
+      if (s === 2 && this.route.includes('穿越星门')) p.od = OD_MAX * 0.4
     })
     if (weapons) this.team.forEach((p, i) => (p.weapon = weapons[i] || 0))
     if (this.lift) this.drop('flux', 0, 0, 44)
     if (this.opts.range) {
+      this.rangeTargets = false
       this.task.disabled = true
       this.spawnTime = Infinity
       this.nextWave = 0.35
@@ -279,6 +582,8 @@ export class Flight {
       this.task.disabled = true
       this.convoy = null
       this.spawnTime = this.nextWave = Infinity
+      // Match a mid-stage loadout without making the pilot farm opening waves.
+      for (const p of this.team) p.level = 5
     }
     this.miniRun = createMiniRun(this, this.drill >= 0 ? null : previousMini)
     this.keepMini = false
@@ -295,6 +600,7 @@ export class Flight {
     )
   }
   retry() {
+    this.shift25 = this.cross25 = this.crossAt25 = 0
     if (this.orbit) {
       this.begin(0)
       beginOrbit(this)
@@ -316,8 +622,15 @@ export class Flight {
       assemble(this, !!this.anchor.fused)
       return
     }
+    // Keep the deck cursor outside both checkpoint snapshots. A death
+    // during the wind-up has not shown the move yet. A full set rotates
+    // the opener by one, so a retry never repeats a completed set verbatim.
+    const b = this.boss
+    if (b?.fury29 && !b.fractal && !b.crystal)
+      this.nextFury30 = ((b.opening30 || 0) + (b.fury29 % 3 || 1)) % 3
     if (this.rally) {
       Object.assign(this, structuredClone(this.rally))
+      this.miniRun.lastClear = null
       Object.assign(this, {
         shots: [],
         beams: [],
@@ -379,6 +692,14 @@ export class Flight {
     o.id = ++this.uid
     return o
   }
+  // A change of route must never add steering to ballistics.
+  launchRound(source, o, aim = o.weapon === 3 ? null : assist36(this, source)) {
+    if (aim) {
+      o.vx += o.vz * aim.x
+      o.vy += o.vz * aim.y
+    }
+    return this.uidFor(o)
+  }
   saveRally() {
     const o = {}
     for (const k of [
@@ -403,22 +724,25 @@ export class Flight {
       o[k] = this[k]
     this.rally = structuredClone(o)
   }
-  addWave() {
-    if (
-      !this.opts.mode &&
-      !this.opts.practice &&
-      !this.opts.range &&
-      this.timer >= (this.spawnTime * (this.movement + 1)) / 6 &&
-      this.movement >= 0
-    ) {
-      this.saveRally()
+  // A long paired encounter can span a movement without spawning a wave.
+  // Keep the chapter clock running, but never snapshot a half-finished pair.
+  advanceMovement() {
+    const part = movementAt(this)
+    if (part === this.movement) return
+    if (!this.opts.practice && this.movement >= 0) {
+      if (!miniAlive(this)) this.saveRally()
       if (this.opts.difficulty < 2)
         for (const p of this.team) if (p.hp > 0) p.hp = Math.min(p.max, p.hp + 1)
     }
+    this.movement = part
+    if (part) this.event('brief', { text: '0' + (part + 1) + '　/　' + movements[part] })
+  }
+  addWave() {
     const w = this.wave++,
       plan = wave(this, w),
       s = this.stage
-    for (let i = 0; i < plan.size; i++) this.actors.push(this.uidFor(slot(this, plan, w, i, plan.size)))
+    if (!intercept(this, plan, w))
+      for (let i = 0; i < plan.size; i++) this.actors.push(this.uidFor(slot(this, plan, w, i, plan.size)))
     chapter(this, w, plan.size)
     for (const a of this.actors.slice(-plan.size))
       if (a.marked) {
@@ -445,7 +769,7 @@ export class Flight {
     if (w % 6 === 4 && s !== 1) this.drop('ring', 3.3 * Math.sin(w), 1.6 * Math.cos(w), 86)
     if (w % 5 === 1)
       this.drop(
-        ['spread', 'laser', 'missile'][Math.floor(w / 5) % 3],
+        modules[(1 + Math.floor(w / 5)) % modules.length],
         2.3 * Math.sin(w * 0.8),
         1.45 * Math.sin(w),
         80,
@@ -455,15 +779,59 @@ export class Flight {
       danger(this, s, this.team.find((p) => p.hp > 0) || this.team[0], w)
     this.nextWave += this.opts.range ? 2.24 : plan.interval
   }
-  drop(kind, x, y, z) {
-    this.drops.push(this.uidFor({ kind, x, y, z, age: 0 }))
+  drop(kind, x, y, z, supplySlot) {
+    const item = this.uidFor({ kind, x, y, z, age: 0 })
+    if (supplySlot != null) item.supplySlot = supplySlot
+    this.drops.push(item)
+  }
+  // Each new boss object, including both rift phases and retries, starts its
+  // own finite delivery schedule. Tagged crates cannot be stolen by a co-pilot.
+  rushSupply(b) {
+    const n = b.deliveries || 0
+    if (n >= RUSH_PACKS || b.t < n * RUSH_INTERVAL) return
+    b.deliveries = n + 1
+    const leg = b.fractal ? (b.crystal ? 5 : 6) : this.stage
+    for (const p of this.team) {
+      if (p.hp <= 0) continue
+      const ammo = modules[(leg + (n === 4 ? 2 : 1)) % modules.length]
+      let kind
+      if (n === 1 || n === 4) kind = ammo
+      else if (n === 0) kind = 'power'
+      else if (p.hp < p.max && n !== 3) kind = 'repair'
+      else kind = 'flux'
+      const side = p.slot ? 1 : -1
+      this.drop(kind, clamp(p.x + side * 1.9, -6.5, 6.5), clamp(p.y + 1, -3, 3), 40, p.slot)
+    }
+  }
+  skipBeat() {
+    const contact = this.entry > 0
+    this.entry = this.shift25 = this.cross25 = 0
+    if (contact) this.event('contact')
+  }
+  clearApproach() {
+    // Pause resources and pickups in place. No unresolved telegraphs on return.
+    this.shots = []
+    this.beams = []
+    for (const p of this.team) {
+      p.beam = p.odLinks = p.lance19 = null
+      p.grace = Math.max(p.grace, 1)
+    }
+    for (const a of this.actors) {
+      if (Number.isFinite(a.fire)) a.fire = Math.max(1.15, a.fire)
+      if (Number.isFinite(a.beam)) a.beam = Math.max(1.65, a.beam)
+    }
   }
   spawnBoss() {
     // D1: a live mini boss owns the encounter slot and must be cleared first.
     if (this.drill >= 0 || miniAlive(this)) return
-    // Campaign pilots usually arrive with fully upgraded firepower. Rush skips the pickup waves.
+    // Normal rush now starts at Lv.4 with a guaranteed opening core. Keep
+    // the old short encounter profile for practice and cinematic previews.
     const b = BOSSES[this.stage],
-      endurance = this.opts.mode === 1 ? [1.86,1.91,1.46,1.38,1.33] : [6.0,4.6,3.5,2.9,2.35],
+      endurance = this.rush
+        ? [5.4, 5.1, 4.1, 2.9, 2.35]
+        : this.opts.mode === 1
+          ? [1.86, 1.91, 1.46, 1.38, 1.33]
+          : [6.0, 4.6, 3.5, 2.9, 2.35],
       hp = Math.round(b.hp * 0.22 * endurance[this.stage] *
         (this.team.length === 2 ? 1.63 : 1) * [0.75, 1, 1.3][this.opts.difficulty])
     this.boss = this.uidFor({
@@ -475,7 +843,7 @@ export class Flight {
       t: 0,
       hp,
       max: hp,
-      r: 2.15,
+      r: [2.66, 2.72, 2.88, 2.76, 2.7][this.stage],
       fire: 3,
       beam: 5.8,
       seed: 0,
@@ -483,6 +851,7 @@ export class Flight {
       rage: false,
     })
     finishConvoy(this)
+    this.crossAt25 = this.cross25 = this.shift25 = 0
     this.entry = this.opts.cinema ? introLength : 0
     this.shots = []
     this.beams = []
@@ -528,15 +897,23 @@ export class Flight {
       a.fire = 2.7
       return
     }
-    bossPattern(this, a, x, y)
+    if (!bossSalvo(this, a, x, y)) bossPattern(this, a, x, y)
   }
   openGuard(b) {
     b.deployed = true
-    b.guard = 2
-    const hp = (12 + this.stage * 3) * (this.team.length > 1 ? 1.4 : 1)
+    if (b.arrayMask === undefined) this.deployCores(b)
+    b.guard = b.arrayMask === undefined || b.arrayMask === 3 ? 2 : b.arrayMask ? 1 : 0
+    if (b.guard) this.event('guard', b)
+  }
+  deployCores(b) {
+    // Station guns power both the crossing lasers and the later shield.
+    const arrayGun = this.stage === 0 && b.kind === 4 && !this.opts.practice
+    if (arrayGun) b.arrayMask = 3
+    const hp = (arrayGun ? 45 : 12 + this.stage * 3) * (this.team.length > 1 ? 1.4 : 1)
     for (let side of [-1, 1]) {
       const node = this.uidFor({
         node: true,
+        arrayGun,
         kind: 9,
         side,
         z: b.z - 13,
@@ -551,14 +928,44 @@ export class Flight {
       })
       this.actors.push(node)
     }
-    this.event('guard', b)
+    if (arrayGun && !b.deployed) this.event('arrayOpen', b)
+  }
+  resetRangeFire() {
+    if (!this.opts.range) return
+    const p = this.team[0]
+    p.beam = p.odLinks = p.lance19 = null
+    p.laserTick = p.fire = p.odShotT = 0
+    this.shots = this.shots.filter(o => o.hostile)
+    for (const a of this.actors) if (a.calibration) a.lastHit = -Infinity
+  }
+  toggleRangeTargets() {
+    if (!this.opts.range) return
+    this.rangeTargets = !this.rangeTargets
+    this.actors = []
+    this.shots = []
+    this.beams = []
+    this.drops = []
+    this.resetRangeFire()
+    this.nextWave = this.rangeTargets ? Infinity : this.timer + .35
+    if (!this.rangeTargets) return
+    // Central intercept and two rows offset in depth for the ion relays.
+    for (const [y, z, n] of [[0, 29, 5], [2.9, 35, 3], [-2.9, 38, 3]]) {
+      for (let i = 0; i < n; i++) {
+        this.actors.push(this.uidFor({
+          dummy: true, calibration: true, lastHit: -Infinity, kind: 0, t: 0,
+          seed: i, x: (i - (n - 1) / 2) * (n === 5 ? 3.55 : 5.4), y, z,
+          hp: 5000, max: 5000, r: .79, fire: 10, bank: 0,
+        }))
+      }
+    }
   }
   swapPilot(type) {
     if (!this.opts.range || ![0, 1, 2].includes(type)) return
     const p = this.team[0]
     const next = pilot(0, type * 3 + (this.opts.codes[0] % 3))
     Object.assign(p, next, {
-      level: 5,
+      level: p.level,
+      weapon: p.weapon,
       drive: 3.4,
       x: p.x,
       y: p.y,
@@ -569,7 +976,7 @@ export class Flight {
       laserTick: 0,
     })
     resetPilotCombat(p)
-    this.shots = this.shots.filter((s) => s.hostile)
+    this.resetRangeFire()
   }
   hurt(p, source = '碰撞') {
     if (
@@ -609,7 +1016,9 @@ export class Flight {
       p.odSpawned = false
       p.cloak = 0
       p.od = p.odT = 0
-      p.beam = null
+      p.beam = p.odLinks = p.lance19 = null
+      p.charge = 0
+      p.charging = p.chargeQueued = false
     }
     if (!this.team.some((x) => x.hp > 0)) {
       this.phase = 'lost'
@@ -618,23 +1027,47 @@ export class Flight {
     }
   }
   hit(a, d, shot) {
+    if (this.shift25 > 0 && a === this.boss) return
     if (a.node && !this.actors.includes(a)) return
     if (this.phase !== 'run' || (a.fractal && a.guard) || a.hp <= 0 || (a.big && a.z > 60)) return
     if (a.echo !== undefined && this.boss?.guard) d *= 0.83
+    // An area bomb can chip both guns. Aimed shots and the Force lane
+    // still get full credit, so a single stock cannot skip both guns.
+    if (a.arrayGun && shot?.screenBomb) d *= 0.15
+    // Five simultaneous echoes can otherwise erase an interceptor on entry.
+    // Primary weapons still hit at full strength, including during overdrive.
+    if (a.mini && shot?.clone) d *= 0.45
     if (a.big && a.guard) d *= 0.24
     if (a.big && a.stun > 0) d *= 1.45
     if (shot?.timeline && a.big) d = Math.min(d, Math.max(0, a.hp - 1))
     const before = a.hp
+    // Resolve before removal so the next surviving echo cannot inherit a
+    // partially wound attack. A simultaneous bomb can cancel only one cycle.
+    if (a.echo != null && d >= before && this.boss.guard > 1 &&
+        this.boss.beam > 0 && this.boss.beam < 1.55 &&
+        voices(this, this.boss).includes(a.echo)) {
+      this.boss.beam = 3.65
+      this.boss.cycle++
+      this.boss.cutAt28 = this.timer
+      this.boss.cutEcho28 = a.echo
+    }
     a.hp -= d
     a.guarded = !!a.guard
     a.critical = !!(a.stun > 0 || shot?.charged)
-    if (!a.flash || a.hp <= 0) {
+    // Fast volleys keep flash above zero. Give armour its own sampling
+    // interval so a continuous burst still produces visible contact points.
+    if (!a.flash || (a.big && this.timer >= (a.nextSpark27 ?? 0)) || a.hp <= 0 || (shot?.weapon === 2 && a.lastIonImpact !== this.timer)) {
+      if (a.big) a.nextSpark27 = this.timer + 0.058
+      if (shot?.weapon === 2) a.lastIonImpact = this.timer
       this.event('impact', {
         ...a,
         x: shot?.x ?? a.x,
         y: shot?.y ?? a.y,
         z: shot?.z ?? a.z,
         round: shot?.kind,
+        weapon30: shot?.weapon,
+        ion: shot?.weapon === 2,
+        missile: shot?.weapon === 3 && !shot.splash,
         damage: Math.min(before, d),
       })
     }
@@ -644,6 +1077,11 @@ export class Flight {
       this.event('crack', a)
     }
     a.flash = 0.075
+    if (a.calibration) {
+      a.hp = a.max
+      a.lastHit = this.timer
+      return
+    }
     if (a.hp > 0) {
       if (a.mini) {
         if (!a.rage && a.hp < a.max * 0.5) {
@@ -656,6 +1094,20 @@ export class Flight {
       if (a.big && a.hp < a.max * 0.5 && !a.rage) {
         a.rage = true
         a.enrageTime = a.t
+        if (a === this.boss && this.opts.cinema && !this.opts.practice && !this.beyond && !a.fractal && !a.crystal) {
+          this.shift25 = 2.8
+          this.clearApproach()
+          a.flash = 0
+        }
+        if (a === this.boss && !a.fractal && !a.crystal) {
+          a.fury29 = 0
+          a.opening30 = this.nextFury30
+          // Reserve the opening barrage before the first special winds up.
+          // A prior volley or active shield keeps its original recovery.
+          const open = !a.guard && !this.beams.length
+          a.beam = open ? (this.shift25 > 0 ? 3.64 : 2.94) : 1.65
+          if (open) a.fire = this.shift25 > 0 ? 1.02 : .32
+        }
         this.event('rage', a)
       }
       return
@@ -708,6 +1160,7 @@ export class Flight {
     this.event('explode', a)
     if (a.big) {
       this.entry = 0
+      this.shift25 = this.cross25 = this.crossAt25 = 0
       this.slow = 0
       this.drops = []
       if (this.stage === 4 && !a.fractal) {
@@ -735,7 +1188,7 @@ export class Flight {
       this.beams = []
       this.actors = []
       for (const p of this.team) {
-        p.beam = null
+        p.beam = p.odLinks = p.lance19 = null
         p.clones = []
         p.odSpawned = false
         p.cloak = 0
@@ -750,6 +1203,9 @@ export class Flight {
       )
       if (!remaining && this.miniRun?.stage === this.stage && this.miniRun.cleared <= a.miniGroup) {
         this.miniRun.cleared = a.miniGroup + 1
+        if (a.miniGroup === 0 && !this.opts.mode && this.opts.cinema && !this.opts.practice && this.drill < 0 && !this.beyond)
+          this.crossAt25 = this.timer + 0.72
+        this.miniRun.lastClear = { kind: 'miniClear', at: this.timer, stage: this.stage, group: a.miniGroup }
         // Old wave deadlines expire during a duel. Never replay the backlog
         // in successive frames, or drown the reward in the next formation.
         this.nextWave = Math.max(this.nextWave, this.timer + 2.4)
@@ -761,7 +1217,7 @@ export class Flight {
           this.drops = []
           this.actors = []
           for (const p of this.team) {
-            p.beam = null
+            p.beam = p.lance19 = null
             p.clones = []
             p.odLinks = null
           }
@@ -777,7 +1233,16 @@ export class Flight {
     if (a.node && this.boss?.hp > 0) {
       if (a.echo !== undefined) releasePilot(this, a)
       if (a.echo !== undefined) this.event('sever', { index: a.echo, x: a.x })
-      if (!--this.boss.guard) {
+      if (a.arrayGun) {
+        const b = this.boss
+        b.arrayMask &= ~(a.side < 0 ? 1 : 2)
+        this.beams = this.beams.filter(o => o.source !== a.id)
+        this.event('arrayCut', a)
+        if (b.arrayMask && !b.deployed) return
+        b.deployed = true
+        b.guard = b.arrayMask ? 1 : 0
+      } else this.boss.guard--
+      if (!this.boss.guard) {
         if (!this.opts.calm) this.freeze = 0.085
         this.boss.stun = 2.7
         this.boss.beam = 3.6
@@ -823,6 +1288,7 @@ export class Flight {
       p.bombs--
       p.manual = (p.manual || 0) + 1
       p.grace = Math.max(p.grace, SCREEN_BOMB_GRACE)
+      const cleared = this.shots.reduce((n, o) => n + Number(!!o.hostile && !o.dead), 0)
       this.shots = this.shots.filter((o) => !o.hostile)
       this.beams = []
       for (const a of [...this.actors])
@@ -832,9 +1298,10 @@ export class Flight {
           z: a.z,
           kind: p.type,
           owner: p.slot,
+          screenBomb: true,
           charged: true,
         })
-      this.event('bomb', p)
+      this.event('bomb', { ...p, cleared })
       return true
     }
     if (p.type === 1) {
@@ -856,9 +1323,6 @@ export class Flight {
         if (p.bombs <= 0) return false
         p.bombs--
         p.manual = (p.manual || 0) + 1
-        p.charging = false
-        p.charge = 0
-        p.chargeAuto = 0
         p.force = 'detached'
         p.forceX = p.x
         p.forceY = p.y
@@ -938,7 +1402,7 @@ export class Flight {
       p.forceT = Math.max(0, p.forceT - dt)
       if (p.forceT <= 0) {
         p.force = 'attached'
-        p.shield = Math.max(20, Math.round(forceShieldMax(p) * 0.5))
+        p.shield = Math.round(forceShieldMax(p) * 0.5)
         p.forceX = p.x
         p.forceY = p.y
         p.forceZ = p.z
@@ -960,7 +1424,9 @@ export class Flight {
           blocked++
         }
       }
-      if (blocked > 0 && p.shield > 0) {
+      // Force intercepts shots before hurt(). A perfect pilot can still
+      // screen a wingman without losing shield energy during the grace period.
+      if (blocked > 0 && p.shield > 0 && !perfectGuard33(p)) {
         p.shield = Math.max(0, p.shield - FORCE_SHIELD_COST * blocked)
         p.regen = FORCE_REGEN_DELAY
         p.grace = Math.max(p.grace, 0.18)
@@ -997,35 +1463,33 @@ export class Flight {
     if (p.aegisCool > 0) p.aegisCool = Math.max(0, p.aegisCool - dt)
     const pressed = !!i.charge
     if (p.odT > 0) {
-      if (p.charging) {
-        p.charging = false
-        p.charge = 0
-        p.chargeAuto = 0
-      }
+      p.chargeQueued = p.charging = false
+      p.charge = p.chargeAuto = 0
       p.odShotT = (p.odShotT || 0) - dt
       if (p.odShotT <= 0) {
-        p.odShotT = 0.5
+        p.odShotT = p.weapon === 3 ? SWARM_PERIOD : 0.5
         this.aegisAutoCharge(p)
       }
     } else {
-      if (pressed && !p.chargeHeld && p.aegisCool <= 0) {
-        if (!p.charging) {
+      // Tap once to auto-fire, tap again or release a deliberate hold to fire early.
+      // Preserve a quick press through cooldown, including a LAN edge between ticks.
+      const edge = i.chargeEdge || (pressed && !p.chargeHeld)
+      const release = !pressed && p.chargeHeld && p.charge * aegisChargeSeconds(p) >= AEGIS_HOLD_MIN
+      if (p.charging && (edge || release)) this.aegisRelease(p)
+      else {
+        if (edge) p.chargeQueued = true
+        if (p.chargeQueued && p.aegisCool <= 0) {
+          p.chargeQueued = false
           p.charging = true
-          p.charge = 0
-          p.chargeAuto = 0
-        } else if (p.charge * aegisChargeSeconds(p) >= 0.35) this.aegisRelease(p)
-        else {
-          p.charging = false
-          p.charge = 0
-          p.chargeAuto = 0
+          p.charge = p.chargeAuto = 0
         }
-      }
-      if (p.charging) {
-        p.charge = Math.min(1, p.charge + dt / aegisChargeSeconds(p))
-        if (p.charge >= 1) {
-          p.chargeAuto += dt
-          if (p.chargeAuto >= AEGIS_AUTO_RELEASE) this.aegisRelease(p)
-        } else p.chargeAuto = 0
+        if (p.charging) {
+          p.charge = Math.min(1, p.charge + dt / aegisChargeSeconds(p))
+          if (p.charge >= 1) {
+            p.chargeAuto += dt
+            if (p.chargeAuto >= AEGIS_AUTO_RELEASE) this.aegisRelease(p)
+          }
+        }
       }
     }
     p.chargeHeld = pressed
@@ -1041,11 +1505,11 @@ export class Flight {
   aegisNormalDps(p) {
     const tier = Math.min(3, Math.floor(p.level / 2)),
       base = 2 + tier,
-      lvl = 1 + p.level * 0.1,
+      lvl = (1 + p.level * 0.1) * (p.over || 1),
       mode = p.weapon || 0
     if (mode === 1) return (base * 1.2 * lvl) / (0.16 * 0.69 * 1.08)
     if (mode === 2) return (base * 0.455 * lvl * (p.skin?.laserRate?.[tier] || 1)) / 0.08
-    if (mode === 3) return (base * 2.12 * lvl) / (0.16 * 1.67 * 1.08)
+    if (mode === 3) return (base * 2.12 * lvl) / (0.16 * MISSILE_RELOAD * 1.08)
     return (base * lvl) / (0.16 * 1.08)
   }
   aegisAutoCharge(p) {
@@ -1056,12 +1520,12 @@ export class Flight {
     this.aegisRelease(p, true)
   }
   aegisFireNBurst(p) {
+    const aim = assist36(this, p)
     const count = Math.max(2, p.nBurstCount || 4),
-      dmg = (p.nBurstDamage || 0) / count,
-      lock = targets(this, p)
+      dmg = (p.nBurstDamage || 0) / count
     for (let n = 0; n < count; n++)
       this.shots.push(
-        this.uidFor({
+        this.launchRound(p, {
           x: p.x + (n - (count - 1) / 2) * 0.32,
           y: p.y,
           z: p.z + 1,
@@ -1072,10 +1536,9 @@ export class Flight {
           kind: p.type,
           owner: p.slot,
           charged: true,
-          target: lock.length ? lock[n % lock.length] : null,
           damage: dmg,
           r: 0.3,
-        }),
+        }, aim),
       )
   }
   aegisRelease(p, auto = false) {
@@ -1094,12 +1557,13 @@ export class Flight {
       (p.postOd > 0 ? 1 + (p.skin?.postOdBuff || 0) : 1)
     const lock = targets(this, p)
     if (prof.kind === 'fan') {
+      const aim = assist36(this, p)
       const count = (3 + power * 2) * 2,
         per = total / count
       for (let i = 0; i < count; i++) {
-        const a = (i - (count - 1) / 2) * 0.0475
+        const a = (i - (count - 1) / 2) * 0.021
         this.shots.push(
-          this.uidFor({
+          this.launchRound(p, {
             x: p.x,
             y: p.y,
             z: p.z + 1,
@@ -1110,47 +1574,32 @@ export class Flight {
             kind: p.type,
             owner: p.slot,
             charged: true,
-            target: lock.length ? lock[i % lock.length] : null,
             damage: per,
             r: 0.36,
-          }),
+          }, aim),
         )
       }
     } else if (prof.kind === 'beam') {
-      const half = 1.4 + (power - 1) * 0.25
-      for (const a of [...this.actors]) {
-        if (a.hp <= 0 || a.z <= p.z - 1) continue
-        if (Math.abs(a.x - p.x) > half + a.r * 0.3) continue
+      const radius = 1.4 + (power - 1) * 0.25, od = p.odT > 0
+      const { lane, segment } = beamRay(this, p, 0, od, radius, !od)
+      p.lance19 = {
+        ...segment, t: 0.45, life: 0.45, radius, level: p.level, od,
+        // A piercing lance has no target endpoint. Keep only numeric contacts
+        // so the receiver can place the flashes even after a lethal impact.
+        contacts: lane.map(({ a, hit }) => ({ ...hit, echo: a.echo })),
+      }
+      for (const { a, hit } of lane) {
         this.hit(a, total, {
-          x: a.x,
-          y: a.y,
-          z: a.z,
-          kind: p.type,
-          owner: p.slot,
-          charged: true,
-          weapon: 2,
+          ...hit, kind: p.type,
+          owner: p.slot, charged: true, weapon: 2,
         })
+        if (od) {
+          this.laserOdChain(p, a, total, 0.45, hit)
+          break
+        }
       }
     } else if (prof.kind === 'swarm') {
-      const per = total / 10
-      for (let m = 0; m < 10; m++)
-        this.shots.push(
-          this.uidFor({
-            x: -5.5 + 11 * (m / 9),
-            y: p.y,
-            z: p.z + 1,
-            vx: 0,
-            vy: 0,
-            vz: 62,
-            weapon: 3,
-            kind: p.type,
-            owner: p.slot,
-            charged: true,
-            target: lock.length ? lock[m % lock.length] : null,
-            damage: per,
-            r: 0.54,
-          }),
-        )
+      this.missileSalvo(p, p, total, lock, true)
     } else {
       const baseN = [2, 3, 4, 5][power - 1] || 2
       p.nBurstLeft = 3
@@ -1221,48 +1670,45 @@ export class Flight {
       tier = Math.min(3, Math.floor(power / 2)),
       base = 2 + tier,
       mode = c.weapon || 0,
-      target = this.findCloneTarget(p, c),
-      mult = 1 + power * 0.1
+      lock = targets(this, c, mode),
+      mult = (1 + power * 0.1) * (p.over || 1)
     if (mode === 2) {
-      if (!target) return
-      const dmg = base * 0.455 * (c.damageMult || CLONE_DAMAGE) * mult
-      this.hit(target, dmg * (target.big ? 0.7 : 1), {
-        x: target.x,
-        y: target.y,
-        z: target.z,
-        kind: p.type,
-        owner: p.slot,
-        charged: false,
-        weapon: 2,
-        clone: c.id,
-      })
-      c.beam = { tx: target.x, ty: target.y, tz: target.z, echo: target.echo }
+      const { lane, segment } = beamRay(this, c, 0, c.od, 0.14)
+      c.beam = segment
       c.beamT = 0.14
+      if (!lane.length) return
+      const { a, hit } = lane[0]
+      const dmg = base * 0.455 * (c.damageMult || CLONE_DAMAGE) * mult
+      this.hit(a, dmg * (a.big ? 0.7 : 1), {
+        ...hit, kind: p.type, owner: p.slot, charged: false, weapon: 2, clone: c.id,
+      })
       return
     }
-    const n = Math.max(1, mode === 1 ? base + 4 : mode === 3 ? Math.ceil(base / 2) : base),
+    const n = mode === 1 ? base + 4 : base,
       shape = [1, 1.2, 0.91, 2.12][mode] || 1,
       total = base * shape * mult * (c.damageMult || CLONE_DAMAGE),
       per = total / n
+    if (mode === 3) return this.missileSalvo(p, c, total, lock)
+    const aim = assist36(this, c)
     for (let j = 0; j < n; j++) {
       const off = j - (n - 1) / 2
       this.shots.push(
-        this.uidFor({
-          x: c.x + off * (mode === 3 ? 0.36 : 0.32),
+        this.launchRound(c, {
+          x: c.x + off * 0.32,
           y: c.y,
           z: c.z + 1,
-          vx: mode === 1 ? off * 4.5 : mode === 3 ? off * 4 : 0,
-          vy: mode === 3 ? Math.cos(j * 2.44) * 3 : 0,
+          vx: mode === 1 ? off * 2.4 : 0,
+          vy: 0,
           vz: [91, 83, 144, 62][mode],
+          rail29: mode === 0,
           weapon: mode,
           kind: p.type,
           owner: p.slot,
           charged: false,
-          target,
           damage: per,
           r: mode === 3 ? 0.54 : mode === 1 ? 0.36 : 0.24,
           clone: c.id,
-        }),
+        }, aim),
       )
     }
   }
@@ -1283,7 +1729,7 @@ export class Flight {
           damageMult: CLONE_DAMAGE,
           fire: 0.1 + i * 0.045,
           age: 0,
-          life: 1e9,
+          life: OD_TIME,
           slot: i,
           spawn: 0.3,
           targetId: 0,
@@ -1298,8 +1744,12 @@ export class Flight {
       this.event('odClones', p)
     } else if (p.odT <= 0 && p.odSpawned) {
       p.odSpawned = false
-      p.clones = p.clones.filter((c) => !c.od)
-      this.event('odClonesEnd', p)
+      // OD can outlive the five-second formation after an energy pickup.
+      // Do not play a second collapse when the extended drive finally stops.
+      if (p.clones.some((c) => c.od)) {
+        p.clones = p.clones.filter((c) => !c.od)
+        this.event('odClonesEnd', p)
+      }
     }
     // A clone shot can kill the boss and run the exit cleanup, which replaces
     // p.clones while this loop is running. Keep the launched array local.
@@ -1316,9 +1766,10 @@ export class Flight {
         c.beamT -= dt
         if (c.beamT <= 0) c.beam = null
       }
-      if (!c.od && (c.hp <= 0 || c.age > c.life)) {
+      if (c.hp <= 0 || c.age + 1e-8 >= c.life || (c.od && p.odT <= 0)) {
         clones.splice(i, 1)
-        this.event('cloneDown', c)
+        if (!c.od) this.event('cloneDown', c)
+        else if (!clones.some((other) => other.od)) this.event('odClonesEnd', p)
         continue
       }
       if (!c.od) {
@@ -1326,8 +1777,8 @@ export class Flight {
         let target = c.targetId
           ? this.actors.find((a) => a.id === c.targetId && a.hp > 0)
           : null
-        if (!target || c.retarget <= 0) {
-          target = this.findCloneTarget(p, c)
+        if (c.weapon !== 3 || !target || c.retarget <= 0) {
+          target = c.weapon === 3 ? this.findCloneTarget(p, c) : null
           c.targetId = target?.id || 0
           c.retarget = 0.45
         }
@@ -1349,46 +1800,81 @@ export class Flight {
       }
     }
   }
-  firePort(p, j, wings, main, mode, unit, lock) {
-    const target = lock.length ? lock[j % lock.length] : undefined
-    let origin, off
-    if (j < wings) {
-      origin = wingOffset(j)
-      off = (j - (wings - 1) * 0.5) * 0.45
-    } else {
-      const k = j - wings
-      off = (k - (main - 1) * 0.5) * 0.45
-      origin = off
+  // Only the main rack splits the volley budget. Wing launches are additional.
+  missileSalvo(p, source, budget, lock, charged = false) {
+    const clone = source !== p
+    const level = source.power || p.level
+    // PHANTOM's overdrive is carried by its copies. The real hull keeps
+    // its standard ports, pulse width and ordnance, plus the shared DPS buff.
+    const od = clone ? source.od : p.type !== 2 && p.odT > 0
+    const wings = clone ? 0 : wingCount(p)
+    const rack = clone ? 2 + Math.ceil(level / 2) : 3 + level + (od ? 8 : charged ? 2 : 0)
+    const count = rack + wings
+    const front = wings + (!clone && (charged || od) ? Math.ceil(rack / 2) : rack)
+    // Prefer uncovered targets when a wingman, co-op partner or previous
+    // salvo already covers some. Match the lanes left to right to avoid
+    // zig-zagging across the fuselage. Preserve the public port order.
+    if (lock.length > 1) {
+      const counts = reservations(this.shots)
+      lock = lock.slice().sort((a, b) => (counts.get(a) || 0) - (counts.get(b) || 0))
     }
+    const ports = []
+    for (let j = 0; j < count; j++) {
+      const row = Number(j >= front)
+      const columns = row ? count - front : front - wings
+      const index = row ? j - front : j - wings
+      const x = j < wings ? wingOffset(j) :
+        (index - (columns - 1) / 2) * (clone ? 0.4 : wings ? Math.min(0.48, 3.1 / (columns - 1)) : 0.58)
+      ports.push({ x, row, wing: j < wings, target: lock.length ? lock[j % lock.length] : null })
+    }
+    if (lock.length > 1) {
+      const lanes = ports.slice().sort((a, b) => a.x - b.x)
+      const sorted = ports.map(o => o.target).sort((a, b) => a.x - b.x)
+      for (let j = 0; j < count; j++) lanes[j].target = sorted[j]
+    }
+    for (const { x, row, wing, target } of ports) {
+      // Shorten the straight launch for close or off-axis targets.
+      const delay = target ? clamp((target.z - source.z - 10 - dist(target, source) * 1.5) / 110, 0, 0.14) : 0.1
+      this.shots.push(this.launchRound(source, {
+        x: source.x + x, y: source.y - row * 0.58, z: source.z + 1 + (1 - row) * 0.35,
+        vx: wing ? 0 : x * 1.8, vy: 0, vz: 62, delay, target, wing,
+        kind: p.type, weapon: 3, owner: p.slot, level, row, od,
+        charged: !!(charged || od || (!clone && p.riposte)), clone: clone ? source.id : undefined,
+        damage: budget / rack * (wing ? WING_DAMAGE : 1), r: 0.54,
+      }))
+    }
+  }
+  firePort(p, j, wings, main, mode, unit, aim) {
+    const wing = j < wings
+    const origin = wing ? wingOffset(j) : (j - wings - (main - 1) * 0.5) * 0.45
     this.shots.push(
-      this.uidFor({
+      this.launchRound(p, {
         x: p.x + origin,
         y: p.y,
         z: p.z + 1,
-        vx: mode === 1 ? off * 10.2 : mode === 3 ? off * 11 : off * 0.7,
-        vy: mode === 3 ? Math.cos(j * 2.44) * 6 : 0,
+        wing,
+        vx: wing ? 0 : origin * (mode === 1 ? 2.35 : 0.7),
+        vy: 0,
         vz: [91, 83, 144, 62][mode],
+        rail29: mode === 0,
         weapon: mode,
-        delay: mode === 1 ? 0.22 : mode === 3 ? 0.27 : 0,
         kind: p.type,
         owner: p.slot,
-        charged: !!(p.riposte || p.odT > 0),
-        target,
-        damage: unit,
+        charged: !!(p.riposte || (p.type !== 2 && p.odT > 0)),
+        damage: unit * (wing ? WING_DAMAGE : 1),
         r: mode === 3 ? 0.54 : mode === 1 ? 0.36 : 0.24,
-      }),
+      }, aim),
     )
   }
   // VECTOR OD volleys keep the normal wing shots and replace the main guns
   // with the old 2D special shapes. The main-gun damage budget is preserved
   // and gets the shared x1.2 OD factor, so the visible shape changes without
   // silently multiplying the whole volley's damage.
-  vectorOdPattern(p, mode, base, total, main, unit, lock) {
-    const pick = (j) => (lock.length ? lock[j % lock.length] : null)
+  vectorOdPattern(p, mode, main, unit, aim) {
     const budget = main * unit
     const push = (x, y, props) =>
       this.shots.push(
-        this.uidFor({
+        this.launchRound(p, {
           x,
           y,
           z: p.z + 1,
@@ -1397,7 +1883,7 @@ export class Flight {
           charged: true,
           r: mode === 3 ? 0.54 : mode === 1 ? 0.36 : 0.24,
           ...props,
-        }),
+        }, aim),
       )
     if (mode === 0) {
       const sum = 15 + 3,
@@ -1410,7 +1896,6 @@ export class Flight {
             vz: 96,
             weapon: 0,
             damage: per,
-            target: pick(row * 5 + i + 2),
           })
       push(p.x - 1.1, p.y - 0.1, {
         vx: -10,
@@ -1418,7 +1903,6 @@ export class Flight {
         vz: 90,
         weapon: 0,
         damage: per * 1.5,
-        target: pick(0),
       })
       push(p.x + 1.1, p.y - 0.1, {
         vx: 10,
@@ -1426,7 +1910,6 @@ export class Flight {
         vz: 90,
         weapon: 0,
         damage: per * 1.5,
-        target: pick(1),
       })
     } else if (mode === 1) {
       const n = 18,
@@ -1434,95 +1917,57 @@ export class Flight {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * tau + this.timer * 0.6
         push(p.x, p.y, {
-          vx: Math.cos(a) * 16,
-          vy: Math.sin(a) * 11,
+          vx: Math.cos(a) * (i % 2 ? 8 : 3),
+          vy: Math.sin(a) * (i % 2 ? 5 : 2),
           vz: 86,
           weapon: 1,
           damage: per,
-          target: pick(i),
         })
       }
-    } else if (mode === 3) {
-      const dirs = [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ],
-        per = budget / 12
-      for (let g = 0; g < 4; g++)
-        for (let j = -1; j <= 1; j++) {
-          const d = dirs[g]
-          push(p.x + (d[0] !== 0 ? j * 0.36 : j * 0.2), p.y + (d[1] !== 0 ? j * 0.2 : j * 0.36), {
-            vx: d[0] * 10,
-            vy: d[1] * 10,
-            vz: 62,
-            weapon: 3,
-            damage: per,
-            target: pick(g * 3 + j + 1),
-            delay: 0.08,
-          })
-        }
     }
   }
-  laserOdChain(p, primaries, tick) {
-    if (p.type !== 0 || p.odT <= 0) return
-    const seen = new Set(primaries.map((o) => o.actor.id)),
-      links = [],
-      first = []
-    const pick = (src) =>
-      this.actors
-        .filter(
-          (a) =>
-            a.hp > 0 &&
-            !a.big &&
-            !(a.fractal && a.guard) &&
-            !seen.has(a.id) &&
-            Math.hypot(a.x - src.x, a.y - src.y) < 6 &&
-            Math.abs(a.z - src.z) < 10,
-        )
-        .sort(
-          (l, r) =>
-            Math.hypot(l.x - src.x, l.y - src.y) - Math.hypot(r.x - src.x, r.y - src.y),
-        )
-    for (const { actor: src } of primaries.slice(0, 4))
-      for (const a of pick(src).slice(0, 3)) {
-        seen.add(a.id)
-        first.push({ actor: a, from: src })
-        this.hit(a, tick * 0.5, {
-          x: a.x,
-          y: a.y,
-          z: a.z,
-          kind: p.type,
-          owner: p.slot,
-          charged: true,
-          weapon: 2,
-        })
-        links.push({ x1: src.x, y1: src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z, e1: src.echo, e2: a.echo })
-      }
-    for (const { actor: src } of first.slice(0, 8))
-      for (const a of pick(src).slice(0, 2)) {
-        seen.add(a.id)
-        this.hit(a, tick * 0.25, {
-          x: a.x,
-          y: a.y,
-          z: a.z,
-          kind: p.type,
-          owner: p.slot,
-          charged: true,
-          weapon: 2,
-        })
-        links.push({ x1: src.x, y1: src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z, e1: src.echo, e2: a.echo })
-      }
+  laserOdChain(p, primary, tick, life, contact) {
+    if (!primary || p.odT <= 0 || this.phase !== 'run' || this.outro) return
+    const seen = new Set([primary.id]), links = []
+    const nearby = (src) => {
+      const distance = (a) => Math.hypot(a.x - src.x, a.y - src.y, a.z - src.z)
+      return this.actors.filter((a) =>
+        a.hp > 0 && !seen.has(a.id) && !(a.fractal && a.guard) &&
+        a.z > p.z + 1 && a.z < 100 && !(a.big && a.z > 60) && distance(a) <= 14,
+      ).sort((a, b) => distance(a) - distance(b) || a.id - b.id)
+    }
+    const arc = (src, a, hop) => {
+      seen.add(a.id)
+      this.hit(a, tick * (hop === 2 ? 0.5 : 0.25) * (a.big ? 0.7 : 1), {
+        x: a.x, y: a.y, z: a.z, kind: p.type, owner: p.slot, charged: true, weapon: 2,
+      })
+      links.push({
+        hop, fromId: src.id, toId: a.id,
+        x1: hop === 2 ? contact.x : src.x, y1: hop === 2 ? contact.y : src.y, z1: src.z, x2: a.x, y2: a.y, z2: a.z,
+        e1: src.echo, e2: a.echo,
+      })
+    }
+    // Reserve some neighbours for the third hop even in a compact three-ship formation.
+    const around = nearby(primary)
+    const forks = around.slice(0, Math.min(3, Math.ceil(around.length / 2)))
+    for (const a of forks) arc(primary, a, 2)
+    for (const src of forks)
+      for (const a of nearby(src).slice(0, 2)) arc(src, a, 3)
+    if (this.phase !== 'run' || this.outro) return
     p.odLinks = links
-    p.odLinkT = 0.12
+    p.odLinkT = life
   }
   updatePilot(p, i, dt) {
     // Beams are rebuilt every update; dropping this here also stops them on death/phase changes.
     p.beam = null
-    if (p.odLinkT > 0) p.odLinkT -= dt
-    else p.odLinks = null
+    if (p.lance19 && ((p.lance19.t -= dt) <= 1e-8 || p.hp <= 0 || p.weapon !== 2))
+      p.lance19 = null
+    if (p.odLinks && ((p.odLinkT -= dt) <= 1e-8 || p.hp <= 0 || p.weapon !== 2))
+      p.odLinks = null
     if (p.hp <= 0) return
+    // Resolve the press against the pose that lit the cue. Advancing only
+    // the boost clock first would move the ship, but not the incoming shot.
+    const perfect = i.roll && p.cool <= dt && rollThreat(this, p, true)
     for (let k of [
       'roll',
       'cool',
@@ -1538,11 +1983,13 @@ export class Flight {
       'postOd',
     ])
       p[k] = Math.max(0, p[k] - dt)
+    if (!p.cool) p.guard33 = false
     // Lock feedback is in seconds, not shot calls (lasers update every frame).
     p.lockDelay = Math.max(0, (p.lockDelay || 0) - dt)
     const wasOd = p.odT > 0
     p.odT = Math.max(0, p.odT - dt)
     if (wasOd && p.odT === 0) {
+      p.odLinks = null
       if (p.type === 1 && p.skin.postOdBuff) p.postOd = 2
       this.event('odEnd', p)
     }
@@ -1560,18 +2007,12 @@ export class Flight {
     p.vy = lerp(p.vy, vec(p.y, i.ty, i.y), 1 - Math.exp(-14 * dt))
     if (i.roll && !p.cool) {
       p.roll = 0.41
-      p.cool = 1.65
-      p.grace = Math.max(0.5, p.grace)
-      if (
-        this.shots.some((o) => {
-          if (!o.hostile || o.z > p.z + 14) return false
-          let a = approach(p, o, this.slow)
-          return a && a.t < 0.26 && a.d < o.r + 0.45
-        }) ||
-        this.beams.some(
-          (b) => during(b, p) >= 0 && realTime(during(b, p), this.slow) < 0.26 && forecast(b, p),
-        )
-      ) {
+      p.cool = rollCooldown
+      p.guard33 = !!perfect
+      p.grace = Math.max(perfect ? p.cool : 0.5, p.grace)
+      p.dir = p.vx < 0 ? -1 : 1
+      if (this.lesson?.timing) timingRoll(this.lesson, perfect)
+      if (perfect) {
         p.riposte = 2.1
         p.perfect = 0.52
         p.reheat = 0
@@ -1582,7 +2023,6 @@ export class Flight {
         if (this.stage === 4) progress(this)
         this.event('perfect', p)
       }
-      p.dir = p.vx < 0 ? -1 : 1
       this.event('roll', p)
     }
     const speed = dt * (p.roll > 0 ? 1.68 : 1)
@@ -1606,103 +2046,96 @@ export class Flight {
     p.laserTick = 0
     if (p.fire > 0) return
     const tier = Math.min(3, Math.floor(p.level / 2)),
-      extra = p.type === 0 ? p.variant : 0,
+      extra = p.skin?.extraBullets || 0,
       base = 2 + tier + extra,
       mode = p.weapon || 0,
-      n = mode === 1 ? base + 4 : mode === 2 ? Math.min(base, 3) : mode === 3 ? Math.ceil(base / 2) : base,
+      main = mode === 1 ? base + 4 : base,
       wings = wingCount(p),
-      total = Math.max(n, wings + 1),
-      main = total - wings
-    let lock = targets(this, p)
+      total = main + wings
+    const lock = targets(this, p)
     if (lock[0] && p.lockId !== lock[0].id && !p.lockDelay) {
       this.event('lock', lock[0])
       p.lockDelay = 0.45
     }
     p.lockId = lock[0]?.id || 0
     const unit =
-      (base / total) *
+      (base / main) *
       [1, 1.2, 0.91, 2.12][mode] *
       (p.riposte ? 1.45 : p.dash > 0.86 ? 1.23 : 1) *
       (1 + p.level * 0.1) *
       (p.over || 1) *
-      (p.type === 0 ? [1, 0.87, 0.76][p.variant] : 1) *
+      (p.skin?.damageMult ?? 1) *
       pilotDamage(p)
-    if (p.type === 0 && p.odT > 0) {
-      for (let j = 0; j < wings; j++) this.firePort(p, j, wings, main, mode, unit, lock)
-      this.vectorOdPattern(p, mode, base, total, main, unit, lock)
+    const aim = mode === 3 ? null : assist36(this, p)
+    if (mode === 3) this.missileSalvo(p, p, unit * main, lock)
+    else if (p.type === 0 && p.odT > 0) {
+      for (let j = 0; j < wings; j++) this.firePort(p, j, wings, main, mode, unit, aim)
+      this.vectorOdPattern(p, mode, main, unit, aim)
     } else {
-      for (let j = 0; j < total; j++) this.firePort(p, j, wings, main, mode, unit, lock)
+      for (let j = 0; j < total; j++) this.firePort(p, j, wings, main, mode, unit, aim)
     }
     p.fire =
-      [1, 1, 0.69, 1.67][mode] *
+      [1, 1, 0.69, MISSILE_RELOAD][mode] *
       (p.odT > 0 ? OD_FIRE : p.rapid || p.riposte ? 0.096 : 0.16) *
       [1, 1.08, 1][p.type]
     this.event('shot', p)
   }
-  // D7: weapon 2 is a continuous beam, not a piercing projectile. Each visible
-  // wingman contributes one beam, but the total tick damage stays the same as a
-  // single ship so wings do not multiply the old 0.91 projectile budget.
+  // VECTOR laserRate already converts the extra gun count to tick frequency.
+  // Applying extraBullets here too would count the same upgrade twice.
   laserFire(p, dt) {
     const tier = Math.min(3, Math.floor(p.level / 2)),
-      extra = p.type === 0 ? p.variant : 0,
-      base = 2 + tier + extra,
+      base = 2 + tier,
+      od = p.type !== 2 && p.odT > 0,
       wings = wingCount(p),
       total = wings + 1,
-      lock = targets(this, p),
       rate = p.skin?.laserRate?.[tier] || 1
-    if (lock[0] && p.lockId !== lock[0].id && !p.lockDelay) {
-      this.event('lock', lock[0])
-      p.lockDelay = 0.45
-    }
-    p.lockId = lock[0]?.id || 0
-    const segments = []
+    p.lockId = 0
+    const aim = assist36(this, p)
+    const segments = [], contacts = []
     for (let j = 0; j < total; j++) {
-      const origin = j < wings ? wingOffset(j) : 0,
-        target = lock.length ? lock[j % lock.length] : null
-      segments.push({
-        x: p.x + origin,
-        y: p.y,
-        z: p.z + 1,
-        tx: target ? target.x : p.x + origin,
-        ty: target ? target.y : p.y,
-        tz: target ? target.z : Math.min(100, p.z + 70),
-        target: target?.id || 0,
-        echo: target?.echo,
-        wing: j < wings,
-      })
+      const wing = j < wings
+      const { lane, segment } = beamRay(this, p, wing ? wingOffset(j) : 0, od, od ? 0.65 : 0.10 + 0.025 * p.level, false, aim)
+      segments.push({ ...segment, wing })
+      if (lane.length) contacts.push({ ...lane[0], wing })
     }
-    p.beam = { segments }
-    p.laserTick = (p.laserTick || 0) - dt
-    if (p.laserTick > 0) return
-    p.laserTick = 0.08 / rate
+    const primary = od && contacts.find(c => !c.wing)
+    if (p.odLinks?.length && p.odLinks[0].fromId !== primary?.a.id) p.odLinks = null
+    p.beam = { segments, level: p.level, od }
+    // Carry the fractional tick between frames. Resetting at every hit
+    // quantizes STARFALL and ABYSS to the same rate on 60 Hz displays.
+    // The OD beam must strike on its first visible frame even when a
+    // normal shot still has fractional cooldown left.
+    const remaining = od && !p.laserOd35 ? 0 : p.laserTick || 0
+    p.laserOd35 = od
+    p.laserTick = remaining - dt
+    if (p.laserTick > 1e-9) return
+    p.laserTick = Math.max(0, 0.08 / rate + (remaining > 0 ? p.laserTick : 0))
     const damage =
       base *
       0.455 *
       (p.riposte ? 1.45 : p.dash > 0.86 ? 1.23 : 1) *
       (1 + p.level * 0.1) *
       (p.over || 1) *
-      (p.type === 0 ? [1, 0.87, 0.76][p.variant] : 1) *
+      (p.skin?.damageMult ?? 1) *
       pilotDamage(p)
-    const tick = damage / total,
-      primaries = []
-    for (let j = 0; j < total; j++) {
-      const target = lock.length ? lock[j % lock.length] : null
-      if (!target) continue
+    for (const {a: target, hit, wing} of contacts) {
+      const tick = damage * (wing ? WING_DAMAGE : 1)
       this.hit(target, tick * (target.big ? 0.7 : 1), {
-        x: target.x,
-        y: target.y,
-        z: target.z,
+        ...hit,
         kind: p.type,
         owner: p.slot,
-        charged: !!(p.riposte || p.odT > 0),
+        charged: !!(p.riposte || od),
         weapon: 2,
       })
-      primaries.push({ actor: target, damage: tick })
     }
-    this.laserOdChain(p, primaries, tick)
-    if (lock.length) this.event('shot', p)
+    if (primary) this.laserOdChain(p, primary.a, damage, 0.12, primary.hit)
+    if (contacts.length) this.event('shot', p)
   }
   step(dt, inputs = []) {
+    for (const p of this.team) {
+      const lock = inputs[p.slot]?.weaponLock
+      if (typeof lock === 'boolean') p.weaponLock = lock
+    }
     if (this.orbit) return flyOrbit(this, dt, inputs[0])
     if (this.phase === 'rift') {
       const prev = this.warp
@@ -1745,9 +2178,18 @@ export class Flight {
       }
       return
     }
-    if (this.entry > 0) {
-      this.entry = Math.max(0, this.entry - dt)
-      if (!this.entry) this.event('contact')
+    if (this.crossAt25 && this.timer >= this.crossAt25) {
+      this.crossAt25 = 0
+      if (this.opts.cinema && !this.boss && !this.beyond && !miniAlive(this)) {
+        this.clearApproach()
+        this.cross25 = 4.5
+        return
+      }
+    }
+    if (this.entry || this.cross25 || this.shift25) {
+      const key = this.entry ? 'entry' : this.shift25 ? 'shift25' : 'cross25'
+      if (this[key] <= dt + 1e-8) this.skipBeat()
+      else this[key] -= dt
       return
     }
     if (
@@ -1772,11 +2214,12 @@ export class Flight {
     this.focus = Math.min(100, this.focus + real * 3.2)
     this.timer += dt
     radioTick(this, this.timer - dt, this.timer)
-    if (this.drill < 0 && !this.lesson && !this.opts.mode && this.stage === 0 && this.timer >= 3.45 && this.timer - dt < 3.45)
+    if (this.drill < 0 && !this.lesson && !this.opts.range && !this.opts.mode && this.stage === 0 && this.timer >= 3.45 && this.timer - dt < 3.45)
       this.event('knock')
     logTrace(this, dt)
     if (this.lesson) {
-      academy(this, inputs[0], real)
+      if(this.lesson.timing) inputs = [timingTick(this,inputs[0],real,shotContact32)]
+      else academy(this, inputs[0], real)
       if (this.phase !== 'run') return
       for (const k of ['dash', 'roll', 'focus', 'bomb'])
         if (this.lesson.step !== { dash: 3, roll: 2, focus: 4, bomb: 5 }[k] || this.lesson.pause > 0)
@@ -1786,6 +2229,8 @@ export class Flight {
     this.time += dt
     this.travel += dt * (this.speed + (this.team.some((p) => p.roll) ? 25 : 0))
     if ((this.comboTime -= dt) < 0) this.combo = 0
+    if (!this.opts.mode && Number.isFinite(this.spawnTime) && this.timer < this.spawnTime && !this.boss)
+      this.advanceMovement()
     updateMiniSchedule(this)
     // A queued pair owns its warning window even if a preceding duel
     // overran the main boss clock. No new formations during the fly-in.
@@ -1801,6 +2246,7 @@ export class Flight {
     )
       this.addWave()
     if (this.entry > 0) return
+    if (this.rush && this.boss) this.rushSupply(this.boss)
     this.team.forEach((p, i) => {
       if (this.phase === 'run' && !this.outro) this.updatePilot(p, inputs[i] || {}, real)
     })
@@ -1833,9 +2279,10 @@ export class Flight {
         if (!b || b.hp <= 0) continue
         const dir = a.side,
           r = a.t * 0.92 + this.stage * 0.38
-        a.x = clamp(b.x + dir * (3.65 + 0.64 * Math.sin(r)), -7.36, 7.36)
-        a.y = clamp(b.y + dir * 1.65 * Math.cos(r), -3.5, 3.5)
-        a.z = b.z - 13 + dir * 1.25 * Math.cos(r)
+        const open = a.arrayGun ? 1 - Math.max(0, 1 - a.t / 0.62) ** 3 : 1
+        a.x = clamp(b.x + dir * (1.62 + open * (2.03 + 0.64 * Math.sin(r))), -7.36, 7.36)
+        a.y = clamp(b.y + dir * 1.65 * Math.cos(r) * open, -3.5, 3.5)
+        a.z = b.z - 4 + open * (-9 + dir * 1.25 * Math.cos(r))
         if ((a.fire -= dt) < 0) {
           const p = this.team.find((p) => p.hp > 0)
           if (p) this.shoot(a, p.x, p.y, 17 + this.stage)
@@ -1850,7 +2297,8 @@ export class Flight {
       }
       if (a.big) {
         const count = a.crystal ? a.fire : a.beam
-        if (count > 1.55 && count - dt <= 1.55 && !a.stun) this.event('pulse', a)
+        const silenced = !a.rage && a.arrayMask === 0 && !(a.special % 2)
+        if (!silenced && count > 1.55 && count - dt <= 1.55 && !a.stun) this.event('pulse', a)
         if (a.stun > 0) {
           a.stun = Math.max(0, a.stun - dt)
           a.t -= dt
@@ -1866,16 +2314,33 @@ export class Flight {
         a.x = Math.sin(t * [0.63, 0.74, 0.55, 0.58, 0.81][s]) * (s === 2 ? 5 : 4.3)
         a.y = Math.sin(t * (s === 3 ? 1.28 : 0.87)) * 2.1
         if (s === 2) a.x = 5 * Math.tanh(a.x * 0.6)
+        if (a.rage) furyPose(a, s)
+        if (s === 0 && a.kind === 4 && !this.opts.practice && a.t >= 2 &&
+          !a.deployed && a.arrayMask === undefined) this.deployCores(a)
         if ((a.beam -= dt) <= 0) {
           let p =
             this.team[a.volley % this.team.length]?.hp > 0
               ? this.team[a.volley % this.team.length]
               : this.team.find((p) => p.hp > 0) || this.team[0]
-          if ((a.special || 0) % 2 === 0) cast(this, a, p)
-          else danger(this, s, p, a.volley)
-          a.special = (a.special || 0) + 1
-          a.beam = a.rage ? 4.7 : 6.8
+          if (a.rage) {
+            const cycle = a.fury29 || 0
+            const pilots = this.team.filter(q => q.hp > 0)
+            furyCast(this, a, pilots[cycle % pilots.length] || p, s, furyCycle(a))
+            a.release29 = a.t
+            a.fury29 = cycle + 1
+            a.beam = [4.3, 3.63, 3.32][this.opts.difficulty] + (cycle % 3 === 2 ? .65 : 0)
+            // Let the geometry read before reinforcing the pattern with bullets.
+            a.fire = Math.max(.86, a.fire)
+          } else {
+            if ((a.special || 0) % 2 === 0) cast(this, a, p)
+            else danger(this, s, p, a.volley)
+            a.special = (a.special || 0) + 1
+            a.beam = 6.8
+          }
         }
+      } else if (a.raid) {
+        flyRaid(this, a, dt)
+        continue
       } else {
         fly(a, dt)
         hunt(this, a)
@@ -1885,14 +2350,35 @@ export class Flight {
       if ((a.fire -= dt) <= 0 && a.z > 12 && a.z < 75) this.attack(a)
     }
     if (this.allies.length) flyEchoes(this, real)
+    let incoming
     for (let o of this.shots) {
       if (o.dead) continue
+      if (o.weapon === 3 && !o.hostile && o.delay <= 0 &&
+          (!o.target || o.target.hp <= 0 || o.target.z < o.z ||
+           (o.target.fractal && o.target.guard) || !this.actors.includes(o.target))) {
+        // Search ahead after a kill or a blind launch. A shared count per
+        // step spreads simultaneous retargets without sorting for each shot.
+        o.target = null
+        let best = Infinity
+        for (const a of this.actors) {
+          if (!inFront(a, o) || !reachable(a, o)) continue
+          incoming ??= reservations(this.shots)
+          const score = (incoming.get(a) || 0) * 20 + dist(o, a) + (a.z - o.z) * 0.04
+          if (score < best) {
+            o.target = a
+            best = score
+          }
+        }
+        if (o.target) incoming.set(o.target, (incoming.get(o.target) || 0) + 1)
+        else o.delay = 0.08
+      }
       if (o.delay > 0) o.delay -= real
-      else if (o.target?.hp > 0 && o.target.z > o.z) {
+      else if (o.weapon === 3 && o.target?.hp > 0 && o.target.z > o.z) {
         const a = o.target,
-          k = Math.min(13, 115 / (a.z - o.z + 0.01))
-        o.vx = clamp((a.x - o.x) * k, -30, 30)
-        o.vy = clamp((a.y - o.y) * k, -30, 30)
+          k = Math.min(22, 118 / (a.z - o.z + 0.01)),
+          limit = 42
+        o.vx = clamp((a.x - o.x) * k, -limit, limit)
+        o.vy = clamp((a.y - o.y) * k, -limit, limit)
       }
       const flightTime = o.hostile ? dt : real
       o.z += o.vz * flightTime
@@ -1927,9 +2413,9 @@ export class Flight {
           }
           if (!stopped)
             for (let p of this.team) {
-              if (p.hp <= 0 || Math.abs(o.z - p.z) >= 0.68) continue
+              if (p.hp <= 0 || Math.abs(o.z - p.z) >= pilotHalfDepth) continue
               let d = dist(p, o)
-              if (d < o.r + 0.35) {
+              if (d < o.r + pilotRadius) {
                 this.hurt(p, o.kind ? '重型能量弹' : '来袭弹幕')
                 o.dead = true
                 break
@@ -1953,6 +2439,13 @@ export class Flight {
             dist(a, o) < a.r + o.r
           ) {
             this.hit(a, o.damage, o)
+            // The first light hull strips the sabot. The penetrator carries
+            // 55% of its energy forward without changing heading or target.
+            if (o.rail29 && !o.pierced && !a.big && !a.node && !a.mini) {
+              o.pierced = a.id
+              o.damage *= .55
+              continue
+            }
             if (o.weapon === 3)
               for (const b of [...this.actors])
                 if (
@@ -1961,9 +2454,9 @@ export class Flight {
                   !b.node &&
                   b.hp > 0 &&
                   Math.abs(b.z - a.z) < 4.5 &&
-                  dist(b, a) < 2.2
+                  dist(b, a) < 2.2 + ((o.level || 1) - 1) * 0.15
                 )
-                  this.hit(b, o.damage * 0.39, o)
+                  this.hit(b, o.damage * 0.39, { ...o, splash: true, x: b.x, y: b.y, z: b.z })
             o.dead = true
             break
           }
@@ -1975,26 +2468,38 @@ export class Flight {
     for (let a of this.drops) {
       a.age += dt
       a.z -= dt * 17
+      if (a.kind === 'pod' || a.kind === 'ring') assistObjective(this, a, dt)
       if (a.z < 30 && a.z > 0 && !['ring', 'pod'].includes(a.kind)) {
-        const p = this.team.filter((p) => p.hp > 0).sort((p, q) => dist(p, a) - dist(q, a))[0]
-        if (p && dist(a, p) < (a.kind === 'repair' ? 5.2 : 3.34)) {
-          const h = 1 - Math.exp(-dt * 5.5)
+        const p = this.team
+          .filter((p) => p.hp > 0 && dist(a, p) < magnetRange(p, a))
+          .sort((p, q) => dist(p, a) - dist(q, a))[0]
+        if (p) {
+          const h = 1 - Math.exp(-(isAmmo(a) ? dt * 2.25 : a.supplySlot != null ? real * 18 : dt * 5.5))
           a.x = lerp(a.x, p.x, h)
           a.y = lerp(a.y, p.y, h)
         }
       }
       if (a.z < 11 && a.z > -1)
         for (let p of this.team)
-          if (p.hp > 0 && Math.abs(a.z - p.z) < 1.5 && dist(p, a) < pickupRadius(a.kind)) {
+          if (p.hp > 0 && Math.abs(a.z - p.z) < 1.5 && canTake(p, a) &&
+              dist(p, a) < catchRadius(p, a, pickupRadius(a.kind,this.stage))) {
             if (a.kind === 'pod' || (a.kind === 'ring' && this.stage === 1)) progress(this)
             this.score += 350
-            this.event('pickup', { ...a, z: p.z })
-            a.z = -9
-            const mount = ['', 'spread', 'laser', 'missile'].indexOf(a.kind)
-            if (mount > 0) p.weapon = mount
+            const mount = modules.indexOf(a.kind)
+            // Modules switch the emitter only. Power and over-cap upgrades
+            // belong to the pilot, including active PHANTOM copies.
+            if (mount >= 0 && mount !== p.weapon) {
+              p.weapon = mount
+              p.fire = p.laserTick = 0
+              p.beam = p.odLinks = p.lance19 = null
+              p.odLinkT = 0
+            }
             if (a.kind === 'power') {
-              if (p.level < 8) p.level++
-              else this.gainOd(p, 25)
+              a.capped = p.level >= 8
+              if (p.level < 8) {
+                p.level++
+                for (const c of p.clones) c.power = p.level
+              } else this.gainOd(p, 25)
             }
             if (a.kind === 'repair') p.hp = Math.min(p.max, p.hp + 2)
             if (a.kind === 'flux') {
@@ -2004,7 +2509,7 @@ export class Flight {
                 if (p.bombs < bombCap(p)) p.bombs++
               } else if (p.type === 1) {
                 if (p.bombs < bombCap(p)) p.bombs++
-                p.shield = Math.min(forceShieldMax(p), p.shield + 20)
+                p.shield = Math.min(forceShieldMax(p), p.shield + 12)
               } else if (p.cloneHp < CLONE_HP_MAX) {
                 p.cloneHp++
                 for (const c of p.clones) if (!c.od && c.hp > 0) {
@@ -2017,6 +2522,8 @@ export class Flight {
               p.rapid = 6
               this.gainOd(p, 25)
             }
+            this.event('pickup', { ...a, z: p.z, slot: p.slot, level: p.level, weapon: p.weapon })
+            a.z = -9
             break
           }
     }

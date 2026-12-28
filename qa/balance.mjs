@@ -1,3 +1,4 @@
+import { rollSignal } from '../src/guide27.js'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Flight} from '../src/sim.js'

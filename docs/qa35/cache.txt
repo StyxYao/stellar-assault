@@ -1,0 +1,210 @@
+0 {
+  sim: 22528,
+  frames: 1879,
+  shots: 1006,
+  curves: 642,
+  drops: 1457,
+  actors: 1253,
+  peakGeometry: 250,
+  err: 0.000003341322940288606,
+  over: 241,
+  guard: 0,
+  time: 360.000000000005,
+  boss: 4
+}
+1 {
+  sim: 22709,
+  frames: 1894,
+  shots: 762,
+  curves: 653,
+  drops: 1534,
+  actors: 1144,
+  peakGeometry: 337,
+  err: 0.0000036967184359383767,
+  over: 628,
+  guard: 0,
+  time: 360.01080000000474,
+  boss: 5
+}
+2 {
+  sim: 22816,
+  frames: 1903,
+  shots: 587,
+  curves: 654,
+  drops: 1626,
+  actors: 1077,
+  peakGeometry: 402,
+  err: 0.000003476046769144836,
+  over: 619,
+  guard: 8,
+  time: 360.013866666671,
+  boss: 6
+}
+3 {
+  sim: 22548,
+  frames: 1880,
+  shots: 1127,
+  curves: 641,
+  drops: 1360,
+  actors: 1349,
+  peakGeometry: 554,
+  err: 0.000003809609903279977,
+  over: 221,
+  guard: 0,
+  time: 360.0096000000044,
+  boss: 7
+}
+4 {
+  sim: 22719,
+  frames: 1895,
+  shots: 649,
+  curves: 650,
+  drops: 1352,
+  actors: 1056,
+  peakGeometry: 643,
+  err: 0.0000034050029670749928,
+  over: 369,
+  guard: 9,
+  time: 360.0158666666709,
+  boss: 8
+}
+0 {
+  sim: 22528,
+  frames: 1879,
+  shots: 1006,
+  curves: 642,
+  drops: 1457,
+  actors: 1253,
+  peakGeometry: 643,
+  err: 0.000003341322940288606,
+  over: 241,
+  guard: 0,
+  time: 360.000000000005,
+  boss: 4
+}
+1 {
+  sim: 22709,
+  frames: 1894,
+  shots: 762,
+  curves: 653,
+  drops: 1534,
+  actors: 1144,
+  peakGeometry: 656,
+  err: 0.0000036967184359383767,
+  over: 628,
+  guard: 0,
+  time: 360.01080000000474,
+  boss: 5
+}
+2 {
+  sim: 22816,
+  frames: 1903,
+  shots: 587,
+  curves: 654,
+  drops: 1626,
+  actors: 1077,
+  peakGeometry: 655,
+  err: 0.000003476046769144836,
+  over: 619,
+  guard: 8,
+  time: 360.013866666671,
+  boss: 6
+}
+3 {
+  sim: 22548,
+  frames: 1880,
+  shots: 1127,
+  curves: 641,
+  drops: 1360,
+  actors: 1349,
+  peakGeometry: 644,
+  err: 0.000003809609903279977,
+  over: 221,
+  guard: 0,
+  time: 360.0096000000044,
+  boss: 7
+}
+4 {
+  sim: 22719,
+  frames: 1895,
+  shots: 649,
+  curves: 650,
+  drops: 1352,
+  actors: 1056,
+  peakGeometry: 653,
+  err: 0.0000034050029670749928,
+  over: 369,
+  guard: 9,
+  time: 360.0158666666709,
+  boss: 8
+}
+0 {
+  sim: 22528,
+  frames: 1879,
+  shots: 1006,
+  curves: 642,
+  drops: 1457,
+  actors: 1253,
+  peakGeometry: 643,
+  err: 0.000003341322940288606,
+  over: 241,
+  guard: 0,
+  time: 360.000000000005,
+  boss: 4
+}
+1 {
+  sim: 22709,
+  frames: 1894,
+  shots: 762,
+  curves: 653,
+  drops: 1534,
+  actors: 1144,
+  peakGeometry: 656,
+  err: 0.0000036967184359383767,
+  over: 628,
+  guard: 0,
+  time: 360.01080000000474,
+  boss: 5
+}
+2 {
+  sim: 22816,
+  frames: 1903,
+  shots: 587,
+  curves: 654,
+  drops: 1626,
+  actors: 1077,
+  peakGeometry: 655,
+  err: 0.000003476046769144836,
+  over: 619,
+  guard: 8,
+  time: 360.013866666671,
+  boss: 6
+}
+3 {
+  sim: 22548,
+  frames: 1880,
+  shots: 1127,
+  curves: 641,
+  drops: 1360,
+  actors: 1349,
+  peakGeometry: 644,
+  err: 0.000003809609903279977,
+  over: 221,
+  guard: 0,
+  time: 360.0096000000044,
+  boss: 7
+}
+4 {
+  sim: 22719,
+  frames: 1895,
+  shots: 649,
+  curves: 650,
+  drops: 1352,
+  actors: 1056,
+  peakGeometry: 653,
+  err: 0.0000034050029670749928,
+  over: 369,
+  guard: 9,
+  time: 360.0158666666709,
+  boss: 8
+}

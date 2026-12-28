@@ -15,8 +15,8 @@ function fire(type, level, variant, weapon) {
 }
 
 // Every visible VECTOR wingman fires in every weapon mode, and all main-gun
-// origins stay symmetric around the hull centreline. Total projectile damage
-// is unchanged. AEGIS and PHANTOM have no wingmen now: PHANTOM's old cast
+// origins stay symmetric around the hull centreline. Wingmen supply additional
+// firepower. AEGIS and PHANTOM have no wingmen now: PHANTOM's old cast
 // copies are real clones with their own HP/cap handled by qa/arsenal.mjs.
 for (const type of [0, 1, 2])
   for (const variant of [0, 2])
@@ -49,13 +49,14 @@ for (const type of [0, 1, 2])
             base *
             [1, 1.2, 0.91, 2.12][weapon] *
             (1 + level * 0.1) *
-            (type === 0 ? [1, 0.87, 0.76][variant] : 1),
-          shots = Math.max(
-            weapon === 1 ? base + 4 : weapon === 3 ? Math.ceil(base / 2) : base,
-            wings + 1,
-          )
-        assert.equal(total, shots, 'one port per wingman with a centre gun reserved')
-        const damage = g.shots.reduce((a, o) => a + o.damage, 0)
+            (type === 0 ? [1, 1.2, 1.4][variant] : 1),
+          shots = weapon === 1 ? base + 4 : weapon === 3 ? level + 3 : base
+        assert.equal(total, shots + wings, 'wingmen must never consume a main port')
+        const damage = g.shots.slice(wings).reduce((a, o) => a + o.damage, 0)
+        for (const wing of g.shots.slice(0, wings)) {
+          assert.ok(wing.wing && wing.vx === 0 && wing.vy === 0)
+          assert.ok(Math.abs(wing.damage - expected / shots * 0.3) < 1e-6)
+        }
         assert.ok(Math.abs(damage - expected) < 1e-6, 'weapon damage budget preserved')
       }
 

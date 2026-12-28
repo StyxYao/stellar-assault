@@ -1,0 +1,62 @@
+Stellar Assault 3D Alpha 34 | 2026-12-28
+Node 24, Three r187, 本机 Chrome 无头 WebGL，手机尺寸为桌面模拟。
+npm run build + npm test 完成，70 个脚本。另有以下独立浏览器测试。
+
+node qa/missile34.mjs  三采样率、连发替换、音量及双人模拟。见 missile.txt。
+node qa/solar34.mjs  实际绘制移动遮挡物和透明干扰物，遮挡像素由 142 降至 60。切换画质后重新读像素确认。下附原始数据。
+node qa/look34.mjs  固定种子与镜位，3 架机库战机、5 关航路、5 位首领、7 个晶核时间点。log 中 casters 是送入视锥剔除前的候选数。tri 包含阴影通道。
+node qa/particles34.mjs  40 次爆炸、三档、清理、弯道和 30/60/120 Hz 火花运动。
+node qa/crystal34.mjs  晶体网格与中心发光横竖屏抽测，另用 --film 重制 192 帧片段。
+node qa/cache34.mjs  自动补血、60 Hz 模拟、每 12 步取一帧，三轮五关直到各首领到场。339822 步、28341 帧。位置最大误差 0.000003863。每关数据见 cache.txt。此测试不代表实际连续 90 分钟帧率。
+node qa/alloc34.mjs  把创建栈跟踪器只装在临时构建，三轮每 48 步渲染一次。最后一轮 5 关常驻几何体创建栈计数无增长。
+node qa/soak28.mjs  三种视口各 3 轮首领攻击，见 soak-final.txt。390 竖屏第一轮有 1 次超过 100 ms 的间隔，尚需真机测试。
+node qa/contrast33.mjs  比较弹芯与暗边的亮度差，低于 50 的点仍需关注。下附各档明亮背景与全场样本。
+node qa/preview34.mjs && python3 forge/preview34.py  固定输入实机演示，含离线录制音频和项目已有第五关首领音乐。前 6 秒突出导弹，19 秒进入晶核出场。720p60 共 1800 帧，30 秒，AAC。
+
+{"q":2,"x":0,"map":2048,"left":60,"right":142,"reference":142,"glass":false,"gl":0}
+{"q":2,"x":1,"map":2048,"left":142,"right":60,"reference":142,"glass":false,"gl":0}
+{"q":1,"x":0,"map":1024,"left":60,"right":142,"reference":142,"glass":false,"gl":0}
+{"q":1,"x":1,"map":1024,"left":142,"right":60,"reference":142,"glass":false,"gl":0}
+{"q":0,"x":0,"map":0,"left":142,"right":142,"reference":142,"glass":false,"gl":0}
+{"q":0,"x":1,"map":0,"left":142,"right":142,"reference":142,"glass":false,"gl":0}
+{"q":2,"x":0,"map":2048,"left":60,"right":142,"reference":142,"glass":false,"gl":0}
+{"q":2,"x":1,"map":2048,"left":142,"right":60,"reference":142,"glass":false,"gl":0}
+{
+  maxDrift: 0,
+  samples: 72,
+  q0: [ 109, 3 ],
+  q1: [ 442, 4 ],
+  q2: [ 435, 4 ],
+  calm: 0,
+  expired: 0,
+  cleared: 0,
+  lines: 72,
+  routeError: 2.071401446621821e-7,
+  clearedTip: null
+}
+1280 all 1200 p10 p50 p90 105 171 196 below 50 43
+1280 bright 376 p10 p50 p90 86 160 198 below 50 17
+844 all 1200 p10 p50 p90 103 158 182 below 50 51
+844 bright 376 p10 p50 p90 76 143 181 below 50 22
+390 all 1200 p10 p50 p90 184 211 225 below 50 2
+390 bright 168 p10 p50 p90 177 207 222 below 50 1
+bay-0-0-4 {"shadows":{"size":2048,"casters":9,"receivers":9,"radius":3.8,"profile":null},"calls":38,"tri":56010}
+bay-0-3-4 {"shadows":{"size":2048,"casters":12,"receivers":12,"radius":3.8,"profile":null},"calls":47,"tri":61650}
+bay-0-6-4 {"shadows":{"size":2048,"casters":12,"receivers":12,"radius":3.8,"profile":null},"calls":47,"tri":57694}
+run-0-0-16 {"shadows":{"size":2048,"casters":42,"receivers":44,"radius":42,"profile":null},"calls":168,"tri":298562}
+run-1-3-43 {"shadows":{"size":2048,"casters":15,"receivers":19,"radius":42,"profile":null},"calls":74,"tri":553794}
+run-2-6-69 {"shadows":{"size":2048,"casters":19,"receivers":25,"radius":42,"profile":null},"calls":86,"tri":675162}
+run-3-1-95 {"shadows":{"size":2048,"casters":55,"receivers":59,"radius":42,"profile":null},"calls":218,"tri":731638}
+run-4-5-146 {"shadows":{"size":2048,"casters":24,"receivers":26,"radius":42,"profile":null},"calls":85,"tri":162260}
+boss-0-3-6 {"shadows":{"size":2048,"casters":22,"receivers":23,"radius":35,"profile":null},"calls":90,"tri":207242}
+boss-1-3-6 {"shadows":{"size":2048,"casters":16,"receivers":17,"radius":35,"profile":null},"calls":77,"tri":187076}
+boss-2-3-6 {"shadows":{"size":2048,"casters":19,"receivers":20,"radius":35,"profile":null},"calls":89,"tri":248482}
+boss-3-3-6 {"shadows":{"size":2048,"casters":21,"receivers":22,"radius":35,"profile":null},"calls":89,"tri":251068}
+boss-4-3-6 {"shadows":{"size":2048,"casters":32,"receivers":33,"radius":35,"profile":null},"calls":137,"tri":223298}
+crystal-4-0-1.6 {"shadows":{"size":2048,"casters":13,"receivers":13,"radius":35,"profile":null},"calls":74,"tri":91886}
+crystal-4-0-3.2 {"shadows":{"size":2048,"casters":13,"receivers":13,"radius":35,"profile":null},"calls":75,"tri":93358}
+crystal-4-0-4.2 {"shadows":{"size":2048,"casters":13,"receivers":13,"radius":35,"profile":null},"calls":75,"tri":93358}
+crystal-4-0-5.8 {"shadows":{"size":2048,"casters":13,"receivers":13,"radius":35,"profile":null},"calls":75,"tri":93358}
+crystal-4-0-7.5 {"shadows":{"size":2048,"casters":13,"receivers":13,"radius":35,"profile":null},"calls":75,"tri":93358}
+crystal-4-0-9.6 {"shadows":{"size":2048,"casters":13,"receivers":13,"radius":35,"profile":null},"calls":75,"tri":93358}
+crystal-4-0-10.5 {"shadows":{"size":2048,"casters":13,"receivers":13,"radius":35,"profile":null},"calls":76,"tri":93382}

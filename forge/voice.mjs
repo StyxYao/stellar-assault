@@ -1,19 +1,8 @@
-// Generate a provider-independent dubbing brief from live subtitles. No network calls.
+import { furyOrder } from '../src/fury29.js'
+// Offline ADR manifest generated from the exact game branches.
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-import {
-  spoken,
-  radioTimes,
-  endings,
-  endingNames,
-  endingLines,
-  riftLines,
-  mergeLines,
-  miniLine,
-  reels,
-  failedBridge,
-} from '../src/story.js'
-const read = (file) => fs.readFileSync(file, 'utf8')
+import {exchange,radioTimes,callDuration,debriefDelay,riftLines,mergeLines,miniLine,endings,reelFor,cue} from '../src/story.js'
 const roles = {
   LU: '陆遥，39岁女，塔台中低音，冷静省气',
   QI: '零七，25岁男，清亮中音，座舱近讲，吸气短',
@@ -22,6 +11,8 @@ const roles = {
 }
 const out = [],
   round = (x) => Number(x.toFixed(3))
+// The six knocks land at 4.32–6.78 seconds. Reserve the whole motif.
+const takeEnd = (id, end) => /^C(01F?|09E[0-3])A$/.test(id) ? 4.20 : end
 function add(id, scene, clock, start, end, delay, duration, by, text, note, condition = '', event = null) {
   const key = by.includes('零七')
     ? 'QI'
@@ -30,7 +21,7 @@ function add(id, scene, clock, start, end, delay, duration, by, text, note, cond
       : by.includes('舰长') || by.includes('缄默')
         ? 'CAP'
         : 'SHEN'
-  const max = round(end - start - delay - 0.06)
+  const max = round(takeEnd(id,end) - start - delay - 0.06)
   assert.ok(text && duration <= max && duration > 0, id)
   out.push({
     id,
@@ -52,233 +43,104 @@ function add(id, scene, clock, start, end, delay, duration, by, text, note, cond
       '普通话电影对白，干声。' + roles[key] + '。' + note + ' 目标约' + duration + '秒，保留自然内停。',
   })
 }
-const takes = (s) =>
-  s
-    .trim()
-    .split('\n')
-    .map((row) => row.trim().split('|'))
-const film = takes(`
-晨点两字平收，藏住没说完的半句|停在那，人数一气报出，轻问
-六十八逐字确认，最后一击前收音|先屏息，再低声辨认敲击位置
-做实验般快速发令|先等读数，实名两字发凉
-贴近话筒，哭了带微笑，不带哭腔|第一次叫博士时放轻，转回任务
-像怕唤醒地下的东西，压低声线|警觉上扬，句尾截短
-死前迟疑半拍，压住气息|两句之间停三百毫秒，答到落轻
-读完总人数才敢吐气，亲笔加重|册子后短顿，千万沉下去
-先松口气，最后一页读慢|像借一件日用品，别显露决心
-抓紧前半，毁掉咬实|我的加重，像递出钥匙
-错开敲击，指令后静半拍，问句很轻
-底册二字失去力量，像没看见结尾|记字发涩，第一页压住哭腔`)
-const len = (text, rate = 4.6, max = 3.52) =>
-  round(Math.min(max, text.replace(/[。？！，、]/g, '').length / rate + 0.27))
-for (const [n, notes] of film.entries()) {
-  const i = n === 10 ? 7 : n,
-    [name, a, x, b, y] = n === 10 ? failedBridge : reels[i]
-  notes.forEach((note, j) => {
-    const t = j ? 8 : 4,
-      line = j ? y : x
-    add(
-      'C' + String(i).padStart(2, '0') + (n === 10 ? 'F' : '') + (j ? 'B' : 'A'),
-      name,
-      'cut.t',
-      t,
-      t + 4,
-      0.18,
-      len(line),
-      j ? b : a,
-      line,
-      note + '。',
-      'cut.i=' + i + (i === 7 ? ' 且 success=' + (n === 7) : ''),
-    )
-  })
-}
-const directions = Object.fromEntries(
-  takes(`
-0|绿舱报清颜色，别接开始贴近耳机
-1|两个谁等长，空了落空
-2|沈砚独立，像认出一位同事
-3|短促自责，立刻给航向
-4|报全名，座位说得很具体，有点不耐烦
-5|暖和了带笑，最后追问放大音量
-6|头句急，名单读轻一点
-7|前半平，五次突然发紧
-8|五条时间线分开说，合并处收住
-9|求援沉稳，紫标清晰明快
-10|肉身后短停，像讲给自己听
-11|扫描轻而快，扣字咬紧
-12|没送到停一下，记忆带一口长气
-13|一停后换气，名字压低
-14|划掉拖半拍，现在短硬
-22|都在松一口气，追信号加速
-23|像等一个晚归的年轻人，下班带笑
-24|指纹轻提，胶片是工作口气
-24D|胶片两字清楚，后半感到意外
-25|重测了单独交代，偏慢有疑心
-26|假名咬实，结果平铺
-27|第一句贴耳，暖气两个字有急切
-28|五个一闪而过，听前留气
-29|吸气轻收，每个人认真分辨
-30|前半平，纸字坚定
-31|歪字一笑，像想起父亲签家长通知
-31F|烧了短收，我还记得稍哑
-32|饭字自然，最后四字若有所思
-33|抚恤金轻带过，没人两个字泄露不舍`),
-)
-const branches = {
-  3: '未接回逃生舱',
-  12: '未护送成功',
-  22: '已接回逃生舱',
-  23: '已护送成功',
-  24: 'task.done=false',
-  '24D': 'task.done=true',
-  31: 'task.failed=false',
-  '31F': 'task.failed=true',
-}
-const stages = ['晨曦轨道', '雷暴星云', '破碎地幔', '天穹圣域', '时间奇点']
-for (const [stage, spawnTime] of [461, 458, 458, 454, 425].entries()) {
-  for (const i of [0, 3, 1, 4, 2]) {
-    const original = i < 3 ? 3 * stage + i : 24 + stage * 2 + i - 3
-    const alt = { 3: 22, 12: 23, 24: '24D', 31: '31F' }[original]
-    for (const n of alt ? [original, alt] : [original]) {
-      const g = {
-        stage,
-        spawnTime,
-        rescued: n === 22,
-        lift: n === 23,
-        task: { done: n === '24D', failed: n === '31F' },
-      }
-      const [by, text] = spoken(g, i),
-        t = radioTimes(g)[i],
-        d = len(text, 4.55, 3.88),
-        note = directions[n] + '。'
-      add(
-        'R' + String(n).padStart(2, '0'),
-        stages[stage],
-        'game.timer',
-        t,
-        t + 4.1,
-        0.08,
-        d,
-        by,
-        text,
-        note,
-        'stage=' + stage + ' 槽' + i + ' ' + (branches[n] || '常规'),
-        parseInt(n),
-      )
-    }
-  }
-}
-const notes = [
-  '划掉短促，五个拔高。',
-  '晶体加重，急促。',
-  '活字轻颤。',
-  '卷字使力，五层截断。',
-  '两半平衡，像报手术步骤。',
-  '另一位零七的近讲，干脆。',
+const chapters=['空站','回声','坠机记录','唯一原件','第七秒']
+const mood=['刚收到失踪通报，克制焦灼。','从电流声中辨认对方，第二句比第一句近。','越接近真相，声音越低。','隔着炮火确认一个人的下落。','接受前五次失败，陈述决定时稳住气息。']
+const beats=[
+ ['失联人数说准，吞下后半口气。','先报家人的岗位，申请起飞时强行稳住。'],
+ ['在敲击前收声。轻声，像把耳朵贴在舱壁上。','按三、二、一的顺序轻声复述。爸字几乎脱口而出。'],
+ ['六秒稍慢，最后半句让开耳机里的回声。','抓住暗号这条线索，命令里带一点急切。'],
+ ['说出体重像在核对工号，镇定中有颤音。','空舱两字压低，最后才敢问她的下落。'],
+ ['裂口二字放慢，后半句说清坐标。','十年咬清，后半句贴近耳麦。'],
+ ['五次之后停半拍。压着震惊报告名单丢失。','抓住仅存的线索，双唇靠近话筒。'],
+ ['把册子交到别人手里之前，最后确认一遍。','放慢语速，给舰长信心。'],
+ ['送达像卸下重物，提到父亲时带一点笑意。','先因看见舰队而放松，发现又回到起点时突然压低嗓门。'],
+ ['读完仪器再说高维，像确认有东西进了屋。','别急着下结论，像是当面问那个陌生意识。'],
+ ['爸字贴近话筒，别喊。在第一下敲击前收声。','缓慢呼气后才回答。']
 ]
-for (const [i, [by, text]] of [...riftLines, ...mergeLines].entries()) {
-  const j = i % 3
-  add(
-    i < 3 ? 'R' + (15 + i) : 'M0' + j,
-    i < 3 ? '时空晶核' : '分形畸体',
-    'game.warp',
-    [0, 2.8, 5.5][j],
-    [2.8, 5.5, 7][j],
-    i < 3 ? [0.13, 0.06, 0.03][j] : 0.06,
-    len(text, 4.8, j === 2 ? 1.25 : 2.5),
-    by,
-    text,
-    notes[i],
-    'merging=' + (i >= 3),
-    i < 3 ? 15 + i : null,
-  )
+function emit(id,scene,clock,start,end,row,note,when,event=null){
+ const delay=end-start<3?.06:.13
+ const n=row[1].replace(/[，。！、？……]/gu,'').length
+ const duration=round(Math.min(takeEnd(id,end)-start-delay-.09,.24+n/4.9))
+ add(id,scene,clock,start,end,delay,duration,...row,note,when,event)
 }
-for (const [i, note] of [
-  '空椅子带寒意。',
-  '停转后听半拍，替人加重。',
-  '先提示看，编号像认出故物。',
-  '纸灰后忽然放轻。',
-  '计数清楚，仍在警戒。',
-  '姓字短收，害怕被听见。',
-  '碎了后停一瞬，没人近乎自语。',
-].entries()) {
-  const stage = Math.min(i, 4),
-    group = i - stage,
-    [by, text] = miniLine(stage, group)
-  add(
-    'D' + stage + group,
-    stages[stage] + ' · 残骸',
-    'miniClear',
-    0.65,
-    4.75,
-    0.09,
-    len(text),
-    by,
-    text,
-    note,
-    'stage=' + stage + ' group=' + group,
-  )
+for(let i=0;i<10;i++){
+ const options=i===9?[0,1,2,3]:i%2?[true,false]:[true]
+ for(const v of options){
+  const [title,a,x,b,y]=reelFor(i,v,i===9?endings[v]:null)
+  const prefix='C'+String(i).padStart(2,'0')+(i===9?'E'+v:v?'':'F')
+  const when='cut.i='+i+(i===9?' / ending.id='+(18+v):i%2?' / success='+v:'')
+  const note=i===9? [beats[9][0],['时间展开后第一次完整呼气，最后轻声指路。','核完指纹，停半拍，恢复塔台指挥的力度。','沉着，点名像在叫熟人的名字。','前半报人数，回头两字贴近耳麦，后半带笑意。'][v]]:v?beats[i]:['承认损失，报告还能用的线索。','轻吸一口气，马上说下一步。']
+  emit(prefix+'A',title,'cut.t',2.4,i===9?4.2:7.2,[a,x],i===1?beats[1][0]:note[0],when)
+  emit(prefix+'B',title,'cut.t',i===9?8:7.2,i===9?14.95:11.95,[b,y],i===1?beats[1][1]:note[1],when)
+ }
 }
-for (const [k, [by, text]] of endingLines.entries()) {
-  add(
-    'E' + (18 + k),
-    endingNames[k],
-    'cut.t',
-    8,
-    15,
-    0.35,
-    len(text, 3.4, 5.4),
-    by,
-    text,
-    [
-      '先试音，等回声，空的慢慢散掉。',
-      '醒来欣喜，没一个突然发疼。',
-      '像把找人当成余生的工作，手字落稳。',
-      '呼号叫给眼前的人，停半秒触摸，怎么带点笑和心疼。',
-    ][k],
-    'cut.i=9 且 ending.id=' + (18 + k) + (k === 3 ? ' 或影院预览' : ''),
-    18 + k,
-  )
+for(let stage=0;stage<5;stage++){
+ const g={stage,spawnTime:360}
+ for(const i of [0,3,1,4,2]){
+  const id=cue(g,i)
+  const alt={3:22,12:23,24:'24D',10:'10F',11:'11F',30:'30F',31:'31F'}[id]
+  const start=radioTimes(g)[i]
+  for(const key of alt?[id,alt]:[id]){
+   exchange(g,i,key).forEach((row,k)=>{
+    const when='stage='+stage+' / dialogue.key='+key
+    const text=row[1]
+    const anchor={
+      '1B':'氧气二字像在核对仪器，尾音轻轻降下来。',
+      '4A':'先确认身份，报出敲门的人时放轻声音。',
+      '7B':'我记得后停一拍。爸，开门四个字几乎用气声。结尾同样的四个字终于能用实音说出口。',
+      '10B':'好像正翻到那一页。夜班二字有一点温度。',
+      '14B':'不喊。五次和第六次形成停顿，最后带一点笑。',
+    }[key+(k?'B':'A')]
+    const note=anchor||mood[stage]+(String(key).endsWith('F')?'没有收到回音，向塔台求证。':text.includes('爸')?'说到父亲稍慢，尽量不让同伴听出私情。':text.includes('？')?'留出回答的空隙，尾音别扬得过高。':k?'接住上一句的末词，落实下一步行动。':'先确认现场，再报告异常，别念旁白。')
+    emit('R'+key+(k?'B':'A'),chapters[stage],'game.timer',start+k*callDuration,start+(k+1)*callDuration,row,note,when,k?null:parseInt(key))
+   })
+  }
+ }
+ for(let j=0;j<(stage===4?3:1);j++)
+  emit('D'+stage+j,chapters[stage],'miniClear + seconds',debriefDelay(j),debriefDelay(j)+4.1,miniLine(stage,j),mood[stage]+'爆炸过去，第一口气短，后一句恢复清晰。','stage='+stage+' / group='+j)
 }
-assert.equal(out.length, 67)
-assert.ok(out.every((row) => row.direction && !row.direction.includes('undefined')))
-assert.equal(new Set(out.map((r) => r.id)).size, 67)
-assert.equal(reels[9][4], endings[3])
-assert.deepEqual(
-  [...new Set(out.map((r) => r.event_line).filter((n) => n !== null))].sort((a, b) => a - b),
-  Array.from({ length: 34 }, (_, i) => i),
-)
-const folder = 'voice/'
-fs.writeFileSync(folder + 'lines.jsonl', out.map((r) => JSON.stringify(r)).join('\n') + '\n')
-const file = folder + '演绎交接.md'
-let guide = read(file).split('\n<!-- takes -->')[0].trimEnd() + '\n\n<!-- takes -->\n'
-let prev
-for (const r of out) {
-  if (r.scene !== prev) guide += '\n#### ' + r.scene + '\n'
-  prev = r.scene
-  guide +=
-    '\n**' +
-    r.id +
-    '　' +
-    r.speaker +
-    '**　' +
-    r.onset_s.toFixed(2) +
-    ' s 入　·　演 ' +
-    r.target_s.toFixed(2) +
-    ' s　·　最长 ' +
-    r.max_s.toFixed(2) +
-    ' s　·　' +
-    r.condition +
-    '\n\n> ' +
-    r.text +
-    '\n\n' +
-    r.direction +
-    '\n'
+for(const [n,lines] of [riftLines,mergeLines].entries()){
+ const t=[0,2.8,5.5,7]
+ lines.forEach((line,i)=>emit((n?'M':'W')+i,'门内','game.warp',t[i],t[i+1],line,['近乎失声，像突然听不到同伴。','一口气给出发现或对策。','爆发后立刻停住。'][i],'merging='+!!n))
 }
-fs.writeFileSync(file, guide)
-console.log(
-  'Verified',
-  out.length,
-  'takes, 34 event codes, four voices',
-  Object.fromEntries(Object.keys(roles).map((k) => [k, out.filter((r) => r.voice_key === k).length])),
-)
+// Read the exact subtitle literals without instantiating the WebGL renderer.
+const cross = fs.readFileSync('src/crossing25.js','utf8').split('const notes = [')[1].split('\n]')[0]
+const rows = [...cross.matchAll(/\['[^']+', '([^']+)', '([^']+)'/gu)].map(m=>m.slice(1))
+const hud = fs.readFileSync('src/hud.js','utf8')
+const lines = key => [...hud.split('const '+key+' = [')[1].split('][i]')[0].matchAll(/'([^']+)'/gu)].map(m=>m[1])
+const signals=lines('signal')
+for(const list of [rows,signals]) assert.equal(list.length,5)
+const directions=[
+ ['听字单独说，留出半拍静默，后半句像在确认。','先认出舱，再突然瞥见炮口，立刻加速。','讯号短促，重读交叉。'],
+ ['松手后先呼气，再急着确认对方看见了。','看着电流汇拢，声音压低，落在机体二字。','第一拍报蓄能，第二拍给规避指令。'],
+ ['先数到五，迟疑后轻声问，重音落在我的。','靠近麦克风，停一口气，张嘴二字压低。','像读仪表，延时两字说清。'],
+ ['听见援军稍松口气，确认航道时恢复指挥口吻。','先报位置，喊呼号后把信任交出去。','急但不吼，强调缺口。'],
+ ['先报剩余封锁数，听到钟声时突然收声。','两次和一格之间留一拍，像在核对自己的听觉。','前句快，后半句压实别字，立刻收尾。']
+]
+for(let i=0;i<5;i++){
+ const when='stage='+i+' / cinema'
+ emit('X'+i,chapters[i],'4.5 - game.cross25',.56,3.94,rows[i],directions[i][0],when)
+ emit('B'+i,chapters[i],'7.6 - game.entry',.08,3.61,signals[i].split('　'),directions[i][1],when)
+ for(let cycle=0;cycle<3;cycle++){
+  const order=furyOrder(i,cycle).split('　')
+  if(order.length===1) order.unshift('陆遥')
+  emit('T'+i+(cycle?'V'+cycle:''),chapters[i],'2.8 - game.shift25',.04,2.78,order,'前半句确认攻击方式。最后的方位或动作短促清楚。',when+' / optional / furyCycle % 3 = '+cycle)
+ }
+}
+assert.equal(new Set(out.map(x=>x.id)).size,out.length)
+assert.equal(out.length,136)
+const dir='voice/'
+fs.mkdirSync(dir,{recursive:true})
+fs.writeFileSync(dir+'lines.jsonl',out.map(x=>JSON.stringify(x)).join('\n')+'\n')
+const intro=[
+ '# 第七秒 · Alpha 36 配音交接',
+ '本版默认头像与字幕，无需联网。全表含互斥分支，切勿整表串播。按 voice_key 分配演员，甲乙分别录，保留接话感。相同台词在不同结局单独处理。',
+ 'C01 和 C09 共用六声敲击，按三、二、一分组。A 句必须在 4.20 秒前结束，留给音效完整的回响。C01 在 7.2 秒接话，C09 在 8 秒接话。C09 的四个结局都保留全员归航，11 秒穿门时语气从紧绷转为放松。',
+ 'X 为途中，B 为接敌，T 为可选战术提示。T 按当前狂暴招式三选一，未署名的 T4 由陆遥演绎。双门之间的 R 台词随战斗播放，途中镜头 X 暂停模拟时钟，D 的首组回报留在镜头结束后。跳过镜头取消对应音轨。',
+ ...Object.values(roles),
+ '数字零七逐字读，六十八公斤自然连读。人名沈砚读 shěn yàn，陆遥读 lù yáo。禁用机器人腔和播音腔。交付单声道 48 kHz 干声母带和同名 MP3，响度约 −18 LUFS，真峰值低于 −2 dBTP。对讲效果在游戏混音时统一做。',
+ '游戏计时会暂停或减速。按当前模拟时钟触发，台词本身保持原速。跳过过场立即淡出。射击提示优先于对白。切换存档或重试后丢弃旧队列。支线在一句话中途改变时，以接收第一句时冻结的 dialogue.key 选取整对。',
+ 'R 是战斗问答，D 是截击后回报，W 是坠入门内，M 是融合。C 是影片，尾缀 F 表示未完成支线。C09 的四个结局只播本次命中项。不要将黑匣子中保存的整数当作音频清单下标。',
+ '|编号|场景|起声秒|目标秒|角色|台词|演绎|','|---|---|---|---|---|---|---|']
+fs.writeFileSync(dir+'演绎交接.md',[...intro.map((v,i)=>i<11?v+'\n':v),...out.map(o=>[o.id,o.scene,o.onset_s,o.target_s,o.speaker,o.text,o.direction].join(' | '))].join('\n')+'\n')
+console.log('PASS',out.length,'takes')

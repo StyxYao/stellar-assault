@@ -15,7 +15,7 @@ assert.equal(reels.length, 10)
 for (let mask = 0; mask < 4; mask++) {
   const store = { transmissions: ['<script>', 'invalid'] }
   const route = ['接回逃生舱', '护送运输舰'].filter((_, i) => mask & (1 << i))
-  const g = { opts: {}, spawnTime: 425, rescued: !!(mask & 1), lift: !!(mask & 2), route }
+  const g = { opts: {}, spawnTime: 360, rescued: !!(mask & 1), lift: !!(mask & 2), route }
   g.event = (k, o) => {
     assert.equal(k, 'voice')
     assert.ok(logCue(store, g, o.line))

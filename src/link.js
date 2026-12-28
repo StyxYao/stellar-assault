@@ -49,6 +49,8 @@ export function connect(onData, onDisconnect) {
           roll: d.roll === true,
           bomb: d.bomb === true,
           charge: d.charge === true,
+          chargeEdge: d.chargeEdge === true,
+          weaponLock: typeof d.weaponLock === 'boolean' ? d.weaponLock : undefined,
         })
       } else {
         report.textContent =
@@ -98,13 +100,15 @@ export function transmit(stamp, data) {
     return
   last = stamp
   sock.send(
-    JSON.stringify(data, (k, v) =>
-      ['anchor', 'rally', 'traces', 'checkpoint', 'target', 'source', 'skin'].includes(k)
+    JSON.stringify(data, function (k, v) {
+      // Guests need only the ID for the missile's real lock, never a nested actor.
+      if (k === 'target' && this.weapon === 3 && v?.id) return v.id
+      return ['anchor', 'rally', 'traces', 'checkpoint', 'target', 'source', 'skin'].includes(k)
         ? undefined
         : typeof v === 'number'
           ? Math.round(v * 1000) / 1000
-          : v,
-    ),
+          : v
+    }),
   )
   return true
 }

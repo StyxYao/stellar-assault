@@ -1,0 +1,17 @@
+run-0-0-72 {"shadows":{"size":2048,"casters":37,"receivers":39,"radius":42,"profile":null},"calls":154,"tri":311652}
+run-0-0-75.8 {"shadows":{"size":2048,"casters":37,"receivers":39,"radius":42,"profile":null},"calls":155,"tri":337904}
+run-0-0-77.47 {"shadows":{"size":2048,"casters":37,"receivers":39,"radius":42,"profile":null},"calls":159,"tri":341610}
+run-0-0-77.99 {"shadows":{"size":2048,"casters":37,"receivers":39,"radius":42,"profile":null},"calls":160,"tri":341684}
+run-0-0-83 {"shadows":{"size":2048,"casters":28,"receivers":28,"radius":42,"profile":null},"calls":129,"tri":131772}
+run-0-0-98 {"shadows":{"size":2048,"casters":28,"receivers":28,"radius":42,"profile":null},"calls":130,"tri":134700}
+run-0-0-112 {"shadows":{"size":2048,"casters":30,"receivers":30,"radius":42,"profile":null},"calls":138,"tri":195470}
+run-0-0-115.7 {"shadows":{"size":2048,"casters":30,"receivers":30,"radius":42,"profile":null},"calls":138,"tri":192544}
+run-0-0-117 {"shadows":{"size":2048,"casters":37,"receivers":39,"radius":42,"profile":null},"calls":149,"tri":278142}
+run-1-3-92 {"shadows":{"size":2048,"casters":13,"receivers":13,"radius":42,"profile":null},"calls":65,"tri":109844}
+run-2-3-92 {"shadows":{"size":2048,"casters":12,"receivers":12,"radius":42,"profile":null},"calls":62,"tri":43122}
+run-3-3-92 {"shadows":{"size":2048,"casters":16,"receivers":16,"radius":42,"profile":null},"calls":72,"tri":82936}
+run-4-3-92 {"shadows":{"size":2048,"casters":18,"receivers":18,"radius":42,"profile":null},"calls":79,"tri":79548}
+run-4-6-245 {"shadows":{"size":2048,"casters":24,"receivers":25,"radius":42,"profile":null},"calls":97,"tri":184556}
+run-4-6-310 {"shadows":{"size":2048,"casters":25,"receivers":26,"radius":42,"profile":null},"calls":96,"tri":162300}
+crystal-4-0-10.5 {"shadows":{"size":2048,"casters":21,"receivers":21,"radius":35,"profile":null},"calls":113,"tri":135126}
+fusion-4-0-10.5 {"shadows":{"size":2048,"casters":60,"receivers":60,"radius":35,"profile":null},"calls":247,"tri":396754}

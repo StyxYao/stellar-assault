@@ -4,6 +4,7 @@ const items = {
   repair: ['修复', 0x47ff9a],
   power: ['强化', 0x42eaff],
   flux: ['充能', 0xffdb30],
+  rail: ['磁轨', 0xbafa62],
   spread: ['散射', 0xff932e],
   laser: ['光束', 0x74fff4],
   missile: ['追踪', 0xe790ff],
@@ -80,7 +81,7 @@ export function collectible(kind, flare) {
       body.box(silver, 0.48 * d, -0.24, 0, 0.13, 0.58, 0.5)
       body.box(c, 0.49 * d, -0.21, 0.26, 0.07, 0.37, 0.04, 0, true)
     }
-    const n = salvo ? 5 : long ? 2 : 3
+    const n = kind === 'rail' ? 1 : salvo ? 5 : long ? 2 : 3
     for (let i = 0; i < n; i++) {
       const j = i - (n - 1) / 2,
         angle = salvo ? j * 0.37 : 0,
@@ -105,6 +106,57 @@ export function collectible(kind, flare) {
       part(c, height * 0.93, long ? r * 0.75 : 0.014, r, height * 0.34, true)
     }
     body.box(c, 0, -0.41, 0.25, 0.68, 0.083, 0.06, 0, true)
+  }
+  // Machined retention lugs, insulated feeds and individual emitter tips.
+  // All pieces join the two existing batches; no per-item lights or draws.
+  if (kind === 'power' || kind === 'flux') {
+    const count = kind === 'power' ? 6 : 10
+    radial(rotor, count, .625, .352, .163, .056, .04, dark)
+    radial(rotor, count, .66, .383, .045, .035, .02, silver)
+    radial(body, count, .54, .11, .062, .064, .47, dark, false, Math.PI / count)
+    body.hoop(silver, .48, .016, .37, false, kind === 'power' ? 6 : 24)
+    if (kind === 'power') {
+      body.hoop(dark,.338,.041,.61,false,6)
+      rotor.hoop(c,.348,.018,.65,true,6)
+    }
+  } else if (kind === 'pod' || kind === 'repair') {
+    for (const d of [-1,1]) {
+      for (let j=-1; j<=1; j++) body.box(dark,d*.435,j*.13,.261,.088,.043,.025,-d*.38)
+      body.box(dark,d*.225,.48,.28,.14,.07,.08)
+      body.box(c,d*.225,.48,.33,.08,.035,.03,0,true)
+    }
+    if (kind === 'repair') {
+      body.hoop(alloy,.315,.023,.43,false,16)
+      radial(body,4,.295,.454,.034,.06,.024,silver,false,Math.PI/4)
+    } else body.hoop(silver,.29,.018,.29,false,16)
+  } else if (kind !== 'ring') {
+    for (const d of [-1,1]) {
+      body.box(dark,d*.37,-.24,.27,.084,.44,.063)
+      for (let j=0;j<3;j++) body.box(silver,d*.37,-.39+j*.105,.32,.083,.036,.041,-d*.33)
+      body.box(alloy,d*.41,-.57,.01,.2,.12,.38)
+      body.box(c,d*.41,-.64,.14,.11,.025,.08,0,true)
+    }
+    body.box(alloy,0,-.53,0,.6,.13,.42)
+    for(let i=-2;i<=2;i++)body.box(i===0?silver:c,i*.106,-.53,.235,.061,.042,.04,0,true)
+    if (kind === 'laser') {
+      for (const d of [-1,1]) {
+        rotor.box(dark,d*.198,.37,.201,.067,.61,.08)
+        rotor.box(c,d*.198,.41,.247,.03,.43,.03,0,true)
+        rotor.box(silver,d*.198,.68,.18,.26,.064,.18)
+      }
+    }
+    if (kind === 'rail') {
+      for (const d of [-1,1]) {
+        rotor.box(alloy,d*.28,.24,.17,.136,.96,.19)
+        rotor.box(c,d*.28,.26,.283,.053,.77,.032,0,true)
+        for(let j=0;j<4;j++) rotor.box(silver,d*.335,.04+j*.147,.22,.18,.043,.16,d*.2)
+      }
+      rotor.add(new T.ConeGeometry(.12,.51,6),silver,0,.69,.094)
+    }
+    if (kind === 'missile') {
+      for(let j=-1;j<=1;j++) for(const d of [-1,1])
+        rotor.box(silver,j*.31+d*.107,.045,.19,.071,.225,.074,d*.28)
+    }
   }
   const rim = rotor.done()
   root.add(body.done(), rim, flare(c, kind === 'ring' ? 0.01 : 2.12))
@@ -132,25 +184,42 @@ export function spin(m, a, t, camera) {
   else if (k === 'repair') r.scale.setScalar(1 + 0.13 * Math.sin(u * 2.1))
   else r.position.y = 0.082 * Math.sin(u * 1.36)
 }
-export function badge(c, kind, x, y, z, scale, small, t, radius) {
+export function badge(c, kind, x, y, z, scale, small, t, radius, owner = '', blocked = false, change = false) {
   const [title, color] = items[kind],
     col = '#' + color.toString(16).padStart(6, '0')
   if (z > 75 && kind !== 'pod') return
   const q = Math.min(1.2, Math.max(0.77, scale))
   c.save()
+  const name = owner + (blocked ? (owner ? '' : '锁 ') : change ? '换 ' : '') + title
+  const width = Math.max(42, 13 * name.length + 8)
   c.translate(x, y)
   c.scale(q, q)
   const offset = -Math.max(20, radius / q) - 9
   c.shadowBlur = 0
+  // Show the intake window for optional modules. A locked or reserved
+  // module gets a muted label and no guidance, even during slowdown.
+  if (change && z < 36) {
+    const r = Math.max(14, radius/q + 3)
+    c.strokeStyle = col
+    c.lineWidth = 1.65
+    c.globalAlpha = .52 + .25 * Math.max(0,1-z/36)
+    for(const side of [0,Math.PI]) {
+      const half=.22+.65*Math.max(0,1-z/36)
+      c.beginPath()
+      c.arc(0,0,r,side-half,side+half)
+      c.stroke()
+    }
+    c.globalAlpha=1
+  }
   c.fillStyle = '#030e1ada'
   c.beginPath()
-  c.roundRect(-21, offset - 9, 42, 18, 4)
+  c.roundRect(-width/2, offset - 9, width, 18, 4)
   c.fill()
-  c.fillStyle = col
+  c.fillStyle = blocked ? '#a2adbc' : col
   c.fillRect(-13, offset + 8, 26, 1.4)
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.font = '700 13px "PingFang SC",sans-serif'
-  c.fillText(title, 0, offset)
+  c.fillText(name, 0, offset)
   c.restore()
 }

@@ -10,8 +10,9 @@ export const keysFor = {
   ShiftLeft: '翻滚',
   KeyQ: '折时',
   Space: '炸弹 / Force / 相位',
-  KeyC: '蓄力 / 释放',
+  KeyC: 'AEGIS 蓄力 / 提前释放',
   KeyV: '切换视角',
+  KeyX: '锁定当前弹种',
 }
 export function codeFor(map, code) {
   return Object.keys(keysFor).find((k) => (map[k] || k) === code) || (code in keysFor ? 'Unbound' : code)

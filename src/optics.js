@@ -1,9 +1,12 @@
+import { solar34 } from './shadow34.js'
+import { distance33, bendUniform33 } from './corridor33.js'
+import { keyDirection } from './sun30.js'
 export function molten() {
   const material = new T.ShaderMaterial({
-    uniforms: { time: { value: 0 }, travel: { value: 0 } },
+    uniforms: { time: { value: 0 }, travel: { value: 0 }, full: {value:false} },
     vertexShader: `varying vec2 coord;void main(){vec4 pos=modelMatrix*vec4(position,1.);coord=pos.xz;gl_Position=projectionMatrix*viewMatrix*pos;}`,
     fragmentShader: `
- varying vec2 coord;uniform float time,travel;
+ varying vec2 coord;uniform float time,travel; uniform bool full;
  float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
  float n(vec2 p){
  vec2 i=floor(p);vec2 u=fract(p);u=u*u*(3.-2.*u);
@@ -17,10 +20,32 @@ export function molten() {
  vec2 uv=(coord-vec2(0.,travel))*.175;
  vec2 w=vec2(fbm(uv+vec2(.09*time,0.)),fbm(uv-vec2(0.,time*.11)));
  float f=abs(.5-fbm(uv*2.1+2.1*w));
- float lava=exp(-19.*f);
+ float lava=exp(-26.*f);
  vec3 rgb=mix(vec3(.024,.004,.007),vec3(.64,.039,.006),lava);
  rgb+=vec3(.74,.36,.019)*pow(lava,3.);
- gl_FragColor=vec4(mix(rgb,vec3(.067,.012,.019),smoothstep(12.,130.,-coord.y)),1.);
+ if(full){
+   // Plates move with the ground. Cool folds are lit at grazing angles
+   // by the hotter flow. Fade fine cracks before they fall below a pixel.
+   vec2 q=uv*3.2+w*1.4;
+   float grain=fbm(q*4.);
+   float wrinkle=abs(.49-fbm(q*.94+vec2(.8*grain,.04*time)));
+   float hair=(1.-smoothstep(.0,.071,wrinkle))*(1.-smoothstep(.018,.132,fwidth(wrinkle)));
+   float plate=smoothstep(.04,.21,f+.041*grain);
+   float h=plate+.18*grain-.072*hair;
+   vec3 slope=normalize(vec3(-dFdx(h),-dFdy(h),max(.012,length(fwidth(q))*.41)));
+   float glancing=max(0.,dot(slope,normalize(vec3(-.61,.78,.23))));
+   vec3 basalt=vec3(.026,.018,.022)*(.33+grain)+vec3(.132,.073,.041)*glancing*glancing;
+   float coal=smoothstep(.27,.78,grain);
+   float ember=hair*(.09+.7*coal)*(.24+.76*exp(-3.*f));
+   rgb=mix(rgb,basalt,plate*.91)+vec3(1.36,.177,.012)*ember;
+   rgb+=vec3(.54,.17,.014)*lava*lava*(.21+coal);
+ }
+ // Narrow hot flow between rafts of black glass. Keep the floor below
+ // the brightness of orange hostile rounds, even at grazing incidence.
+ float dist=smoothstep(6.,104.,-coord.y);
+ rgb*=vec3(.59,.39,.46)*(.55+.45*smoothstep(.16,.87,w.x));
+ rgb+=vec3(.19,.076,.024)*pow(lava,7.)*(1.-dist);
+ gl_FragColor=vec4(mix(rgb,vec3(.039,.013,.025),dist*.96),1.);
  #include <colorspace_fragment>
  }`,
   })
@@ -30,6 +55,7 @@ export function molten() {
   return plane
 }
 
+import {plane30} from './lens30.js'
 import * as T from 'three'
 import { colours } from './sim.js'
 const vert = `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`
@@ -75,6 +101,7 @@ varying vec2 v;
 uniform sampler2D sceneZ,src;
 uniform mat4 invP,P,eye;
 uniform vec2 px,key;
+uniform vec3 keyView;
 uniform float clock,phase;
 uniform bool full;
 uniform vec3 tint;
@@ -105,6 +132,27 @@ void main(){
      unit=mat2(-.737,.676,-.676,-.737)*unit;
    }
    vec3 base=texture2D(src,v).rgb;
+   // Short view-space contact rays. Reject distant foreground blockers,
+   // backfaces and off-screen projections instead of drawing black seams.
+   float facing=dot(n,keyView);
+   if(facing>.035 && z<(full?87.:48.)){
+     float range=clamp(.061*z,.32,3.2);
+     float blocked=0.;
+     for(int j=0;j<7;j++){
+       if(!full && j>=4)break;
+       float u=(float(j)+.58+.39*noise)/(full?7.:4.);
+       vec3 q=p+n*(.002*z+.009)+keyView*(range*u*(.28+.72*u));
+       vec4 clip=P*vec4(q,1.);
+       vec2 uv=.5+.5*clip.xy/clip.w;
+       if(any(greaterThan(abs(uv-.5),vec2(.497))))break;
+       float hit=at(uv).z-q.z;
+       float thickness=range*(.15+.22*u);
+       float cover=smoothstep(.001*z,.004*z+.004,hit)*(1.-smoothstep(thickness*.45,thickness,hit));
+       blocked=max(blocked,cover*(1.-u*u));
+     }
+     float opaque=1.-smoothstep(.85,2.1,max(base.r,max(base.g,base.b)));
+     occ+=blocked*smoothstep(.035,.37,facing)*opaque*1.42;
+   }
    vec3 world=(eye*vec4(p,1.)).xyz;
    bool deck=abs(world.y+10.2)<.12;
    float mask=deck?.67:.18*(1.-smoothstep(.14,.65,abs(base.r-base.b)));
@@ -119,7 +167,19 @@ void main(){
        if(clip.w<=.01||any(greaterThan(abs(uv-.5),vec2(.498))))break;
        float delta=at(uv).z-q.z;
        if(last<0. && delta>0. && delta<.36+s*.105){
-         float fade=1.-smoothstep(.34,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+         // Refine the coarse depth crossing in screen space. Reject an
+         // apparent hit that only crossed a foreground silhouette.
+         float lo=max(0.,s-1.),hi=s;
+         for(int k=0;k<3;k++){
+           float m=.5*(lo+hi);
+           vec3 test=p+n*.068+dir*(.065*m*m+.13*m);
+           vec4 probe=P*vec4(test,1.);
+           vec2 hit=.5+.5*probe.xy/probe.w;
+           float gap=at(hit).z-test.z;
+           if(gap>0.){hi=m;uv=hit;delta=gap;}else lo=m;
+         }
+         float fade=(1.-smoothstep(.34,.5,max(abs(uv.x-.5),abs(uv.y-.5))))*
+           (1.-smoothstep(.16+.016*s,.38+.053*s,delta));
          bounce=mask*fade*min(vec3(2.),texture2D(src,uv).rgb);
          break;
        }
@@ -140,24 +200,48 @@ void main(){
    fog+=T*medium*(.22+exposed*(.5+2.9*exp(-6.*length(key-v))));
    T*=1.-medium;
  }
- gl_FragColor=vec4(bounce+tint*fog,clamp(occ*.19,0.,.48));
+ gl_FragColor=vec4(bounce+tint*fog,clamp(occ*.31,0.,.63));
 }`
 // Camera reprojection plus depth rejection and neighbourhood clipping.
 const temporalPass = `
 varying vec2 v;
 uniform sampler2D src,oldFrame,sceneZ,light;
 uniform mat4 reproject,invP;
-uniform bool valid;
+uniform bool valid,refine;
+vec4 lightAtDepth(float depth) {
+  vec4 coarse=texture2D(light,v);
+  if(!refine)return coarse;
+  // Half-resolution AO and reflections are unsafe to bilinearly interpolate
+  // across a wing or a muzzle. Reconstruct from the four matching depths.
+  vec2 size=vec2(textureSize(light,0)), pos=v*size-.5, f=fract(pos);
+  vec4 sum=vec4(0.);
+  float weight=0.;
+  for(int i=0;i<4;i++){
+    vec2 corner=vec2(float(i%2),float(i/2));
+    vec2 uv=(floor(pos)+corner+.5)/size;
+    vec2 bilinear=mix(1.-f,f,corner);
+    vec4 eye=invP*vec4(0.,0.,texture2D(sceneZ,uv).r*2.-1.,1.);
+    float gap=abs(depth+eye.z/eye.w);
+    float w=bilinear.x*bilinear.y*(1.-smoothstep(.05+.009*depth,.12+.055*depth,gap));
+    sum+=texture2D(light,uv)*w;
+    weight+=w;
+  }
+  return sum/max(weight,.085);
+}
 uniform vec2 px;
 void main(){
  float d=texture2D(sceneZ,v).x;
  vec4 clip=vec4(v*2.-1.,d*2.-1.,1.),prev=reproject*clip;
  vec2 oldUV=prev.xy/prev.w*.5+.5;
- vec4 fx=texture2D(light,v);
- vec3 x=texture2D(src,v).rgb;
- vec3 c=x*(1.-fx.a)+fx.rgb;
  vec4 eye=invP*clip;
  float depth=-eye.z/eye.w;
+ vec4 fx=lightAtDepth(depth);
+ vec3 x=texture2D(src,v).rgb;
+ // Hot exhaust, gunfire and the specular core retain radiance across
+ // a dark contact seam. Use the same attenuation for history clamping.
+ float peak34=max(x.r,max(x.g,x.b));
+ fx.a*=1.-.96*smoothstep(.45,1.8,peak34);
+ vec3 c=x*(1.-fx.a)+fx.rgb;
  if(valid && prev.w>0. && all(lessThan(abs(oldUV-.5),vec2(.499))) && d<.99999){
    vec4 hist=texture2D(oldFrame,oldUV);
    vec3 lo=x,hi=x;
@@ -168,10 +252,20 @@ void main(){
    }
    vec3 mid=(hi+lo)*.5*(1.-fx.a)+fx.rgb;
    vec3 r=(hi-lo)*.49+.016;
-   float confidence=1.-smoothstep(.004,.045,abs(hist.a/prev.w-1.));
+   // A homogeneous reprojection of normalized clip coordinates returns the
+   // ratio of previous to current view depth. Alpha stores metres, not a ratio.
+   float expectedDepth=max(.001,prev.w*depth);
+   float confidence=1.-smoothstep(.004,.045,abs(hist.a/expectedDepth-1.));
+   // Bright moving tracers need a shorter history than the hull below.
+   float hot=max(max(hi.r,hi.g),hi.b);
+   confidence*=1.-.61*smoothstep(.85,3.8,hot)*smoothstep(.09,1.,length(c-hist.rgb));
    float motion=length((v-oldUV)/px);
    confidence*=.74/(1.+.065*motion+.91*length(c-hist.rgb));
-   c=mix(c,clamp(hist.rgb,mid-r,mid+r),confidence);
+   // Clip along the line to the neighbourhood centre to preserve hue.
+   vec3 delta=hist.rgb-mid;
+   vec3 ext=abs(delta)/r;
+   vec3 clipped=mid+delta/max(1.,max(ext.x,max(ext.y,ext.z)));
+   c=mix(c,clipped,confidence);
  }
  if(any(isnan(c))||any(isinf(c)))c=vec3(.036,.033,.037);
  gl_FragColor=vec4(clamp(c,0.,12.),depth);
@@ -179,7 +273,7 @@ void main(){
 const composite = `
 varying vec2 v;
 #include <tonemapping_pars_fragment>
-uniform float kick;
+uniform float kick,eclipse,focus30,rack30,planeZ30;
 uniform vec2 epicentre;
 uniform sampler2D sceneColor;
 uniform sampler2D photo,nearLight,midLight,farLight,glint;
@@ -191,7 +285,17 @@ vec4 antialias(vec4 p){
  float n=luma(texture2D(photo,v+vec2(0.,pixel.y))),s=luma(texture2D(photo,v-vec2(0.,pixel.y)));
  float e=luma(texture2D(photo,v+vec2(pixel.x,0.))),w=luma(texture2D(photo,v-vec2(pixel.x,0.)));
  float y=luma(p),lo=min(y,min(min(n,s),min(e,w))),hi=max(y,max(max(n,s),max(e,w)));
- if(hi-lo<max(.06,hi*.17))return p;
+ // Recover subtle panel detail after temporal accumulation. Reuse our
+ // four taps and limit the correction in luma, avoiding coloured halos.
+ float span=hi-lo;
+ if(span<max(.06,hi*.17)){
+   if(fine && y>.046 && y<1. && !calm){
+     float curve=y-.25*(n+s+e+w);
+     float relief=clamp(.58*curve/(y+.045),-.055,.094);
+     p.rgb*=1.+relief*smoothstep(.003,.038,span);
+   }
+   return p;
+ }
  vec2 t=vec2(n-s,w-e);
  t*=pixel/(max(abs(t.x),abs(t.y))+.001);
  vec4 a=(texture2D(photo,v+t*.56)+texture2D(photo,v-t*.56))*.5;
@@ -219,8 +323,41 @@ void main(){
    haze+=boost*edge*(texture2D(midLight,v-axis*.06).rgb+texture2D(midLight,v-axis*.12).rgb);
  }
  float gain=calm?.48:(movie?1.24:1.);
- vec3 light=front*.26+veil*.22+haze*.19;
+ // Reduce wide bloom around luminous backdrops but retain point glints.
+ float spill=dot(veil+haze,vec3(.2,.67,.13));
+ vec3 light=front*.25+(veil*.215+haze*.18)/(1.+.89*spill);
  light+=texture2D(glint,v).rgb*vec3(.135,.245,.43)*(movie?1.32:.56);
+ // A cool diffraction halo on passing under the aperture. The HUD is composited later.
+ light += eclipse*(front*.16+veil*.26+haze*.4)*vec3(.54,.83,1.);
+ // Compress scenery behind the action. Reconstructed depth is only
+ // available from floating point history. The LDR path gracefully skips it.
+ float z30=texture2D(photo,v).a;
+ // Depth-gated hexagonal aperture during the non-interactive reveal only.
+ // Scene alpha belongs to the HTML sky. Never spread depth across its edge.
+ if(rack30>.005 && raw.a>.97 && z30>1.){
+   float coc30=smoothstep(.135,.54,abs(planeZ30/z30-1.))*rack30;
+   if(coc30>.03){
+     vec3 sum30=raw.rgb;
+     float w30=1.;
+     vec2 tap30=vec2(1.,0.);
+     for(int i=0;i<6;i++){
+       vec4 px30=texture2D(photo,v+tap30*pixel*(2.55*coc30));
+       float same30=1.-smoothstep(.018,.17,abs(px30.a/z30-1.));
+       sum30+=px30.rgb*same30;
+       w30+=same30;
+       tap30=mat2(.5,.8660254,-.8660254,.5)*tap30;
+     }
+     raw.rgb=mix(raw.rgb,sum30/w30,.83*coc30);
+   }
+ }
+ float far30=focus30*smoothstep(51.,105.,z30);
+ float rim30=focus30*smoothstep(.29,.61,abs(axis.x));
+ float low30=1.-smoothstep(.54,1.85,max(max(raw.r,raw.g),raw.b));
+ raw.rgb*=1.-low30*(far30*.26+rim30*.24);
+ // Restore the shoulder of illuminated hull panels. Leave shadows and
+ // HDR blooms alone so distant gunfire stays readable in the smoke.
+ float panel34=dot(raw.rgb,vec3(.2126,.7152,.0722));
+ raw.rgb*=1.+.21*smoothstep(.038,.28,panel34)*(1.-smoothstep(.65,1.95,panel34));
  vec3 c=max(vec3(0.),raw.rgb+gain*light);
  float Y=dot(c,vec3(.2126,.7152,.0722));
  float toe=1.-smoothstep(0.,.23,Y);
@@ -229,13 +366,18 @@ void main(){
  c*=mix(vec3(1.025,1.,.975),vec3(.94,1.,1.08),toe);
  c=max(c,vec3(0.))*(movie?1.18:1.1)*(1.-(movie?.35:.17)*edge);
  // Gradual shoulder preserves colour around intense engine and plasma highlights.
+ // A luma-preserving shoulder keeps hot tracers distinct from explosions.
+ vec3 sceneHue=c/max(max(max(c.r,c.g),c.b),.0001);
+ float chroma30=smoothstep(.9,3.4,max(max(c.r,c.g),c.b));
  c=ACESFilmicToneMapping(c);
+ c=mix(c,sqrt(sceneHue)*max(max(c.r,c.g),c.b),.17*chroma30);
  float dither=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
  c+=dither*(movie&&!calm?.017:.006)*sqrt(c);
  gl_FragColor=vec4(c,clamp(raw.a,0.,1.));
  #include <colorspace_fragment>
 }`
 export function optics(renderer) {
+  const renderLit = solar34(renderer)
   const hdr =
     renderer.extensions.has('EXT_color_buffer_float') ||
     renderer.extensions.has('EXT_color_buffer_half_float')
@@ -268,6 +410,7 @@ export function optics(renderer) {
     eye: null,
     px: new T.Vector2(),
     key: new T.Vector2(),
+    keyView: new T.Vector3(),
     tint: new T.Color(),
     phase: 0,
     clock: 0,
@@ -282,6 +425,7 @@ export function optics(renderer) {
     invP: null,
     px: new T.Vector2(),
     valid: false,
+    refine: false,
   })
   let last = '',
     index = 0
@@ -300,6 +444,9 @@ export function optics(renderer) {
   const finish = pass(composite, {
     sceneColor: target.texture,
     kick: 0,
+    eclipse: 0,
+    focus30: 0,
+    rack30:0,planeZ30:0,
     epicentre: new T.Vector2(),
     toneMappingExposure: 0.96,
     photo: target.texture,
@@ -328,8 +475,8 @@ export function optics(renderer) {
     draw(world, camera, quality, boost, movie = false, calm = false, options = {}) {
       if (!quality) {
         last = ''
-        renderer.render(world, camera)
-        total = { ...renderer.info.render, hdr: false }
+        const shadows = renderLit(world,camera,quality,options)
+        total = { ...renderer.info.render, shadows, hdr: false }
         return
       }
       const { width: w, height: h } = renderer.domElement
@@ -347,8 +494,8 @@ export function optics(renderer) {
         inv.copy(P).invert()
       }
       renderer.setRenderTarget(target)
-      renderer.render(world, camera)
-      total = { ...renderer.info.render, hdr, temporal, ssr: quality === 2 }
+      const shadows = renderLit(world,camera,quality,options)
+      total = { ...renderer.info.render, shadows, hdr, temporal, ssr: quality === 2 }
       const f = shade.uniforms
       lights.setSize(Math.ceil(w / 2), Math.ceil(h / 2))
       f.invP.value = inv
@@ -356,6 +503,10 @@ export function optics(renderer) {
       f.eye.value = camera.matrixWorld
       f.px.value.set(1 / w, 1 / h)
       f.key.value.set(options.side === -1 ? 0.18 : 0.82, 0.77)
+      if(options.sun) {
+        const dir=keyDirection(options.sun,camera,f.keyView.value)
+        f.key.value.set(.5+.39*dir.x,.5+.44*dir.y)
+      } else f.keyView.value.set(0,0,0)
       f.tint.value.set(options.tint ?? 0x91bfff)
       f.phase.value = temporal ? index % 8 : 0
       f.clock.value = options.time || 0
@@ -369,6 +520,7 @@ export function optics(renderer) {
       const tp = taa.uniforms
       tp.invP.value = inv
       tp.oldFrame.value = src.texture
+      tp.refine.value = quality===2
       tp.valid.value = temporal && last === label
       tp.px.value.set(1 / w, 1 / h)
       run(taa, dest)
@@ -398,6 +550,10 @@ export function optics(renderer) {
       lens.uniforms.stepUV.value.set(1.25 / chain[1].width, 0)
       run(lens, streak)
       const u = finish.uniforms
+      u.rack30.value=temporal && movie ? options.rack||0 : 0
+      u.planeZ30.value=u.rack30.value?plane30(camera,options.focusGame,calm):0
+      u.focus30.value = options.bay ? 0 : options.capital ? 1 : .52
+      u.eclipse.value = calm ? 0 : options.eclipse || 0
       u.boost.value = calm ? 0 : boost
       u.calm.value = calm
       u.movie.value = movie
@@ -490,7 +646,11 @@ export function wakes(world) {
         .copy(a.point)
         .lerp(b.point, T.MathUtils.clamp((a.travel - g.travel + span) / (a.travel - b.travel || 1), 0, 1))
       if (!j) eye.copy(start)
-      eye.z += span * 0.66
+      const wakeLength = span*.66
+      const offset = distance33(-eye.z-wakeLength) - distance33(-eye.z)
+      eye.x += bendUniform33.x*offset
+      eye.y += bendUniform33.y*offset
+      eye.z += wakeLength
       dir.copy(eye).sub(prev)
       dir.z = Math.max(0.15, dir.z)
       if (!j) dir.set(0, 0, 1)

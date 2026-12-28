@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import fs from 'node:fs'
 const { b, p } = await launch()
+const trial = process.argv.includes('station17')
+const salvo = process.argv.includes('salvo')
 const intercept = process.argv.includes('intercept')
 const quick = process.argv.includes('quick')
 const encoder = quick
@@ -18,7 +20,7 @@ const encoder = quick
         '-f',
         'image2pipe',
         '-framerate',
-        '60',
+        trial ? '30' : '60',
         '-c:v',
         'mjpeg',
         '-i',
@@ -39,7 +41,7 @@ const encoder = quick
         '-shortest',
         '-movflags',
         '+faststart',
-        intercept ? 'build/intercept.mp4' : 'release/Stellar-Assault-3D-preview.mp4',
+        trial ? 'build/station17.mp4' : salvo ? 'build/salvo.mp4' : intercept ? 'build/intercept.mp4' : 'release/Stellar-Assault-3D-preview.mp4',
       ],
       { stdio: ['pipe', 'inherit', 'inherit'] },
     )
@@ -82,13 +84,15 @@ try {
     String(steer),
   )
   // Chapters, pilot, mode, start time, duration, co-op
-  const chapters = intercept
+  const chapters = trial ? [[0, 0, 1, 0, 16, false]] : salvo
+    ? [0, 1, 2, 3, 4].map((s) => [s, [1, 8, 3, 2, 0][s], 1, 0, 6, false])
+    : intercept
     ? [1,4,7,3,0,6,8].map((code,i)=>[Math.min(4,i),code,0,[0,1.8,2.9,3.2,2.4,1.9,0][i],i===6?6:4,false,Math.max(0,i-4)])
     : [0, 1, 2, 3, 4].map((s) => [s, [2, 8, 3, 6, 5][s], 1, 0, 6, false])
   for (let clip of chapters) {
     console.log(clip.join(' '), count)
     await p.evaluate(
-      async ([stage, code, mode, start, duration, duo, group], quick) => {
+      async ([stage, code, mode, start, duration, duo, group], quick, salvo, trial) => {
         let $ = (s) => document.querySelector(s)
         qa.act('home')
         if (!!$('[data-do=pilot]') !== duo) qa.act('team')
@@ -135,6 +139,18 @@ try {
             g.boss.beam = 0.34
             g.team[0].weapon = [0, 3, 2, 1, 0][stage]
           }
+        }
+        if (salvo) {
+          g.entry = stage === 0 ? 1.08 : 0
+          g.team[0].grace = 7
+          g.team[0].level = 4 + stage
+          if (stage === 3) g.team[0].weaponLock = true
+        }
+        if (trial) {
+          g.boss.t = 0
+          g.boss.beam = 3.25
+          g.entry = 1.25
+          g.team[0].grace = 17
         }
         let localT = 0
         const scene = () => {
@@ -241,15 +257,29 @@ try {
                 }
                 if (i === 116 && !j && !mode) a.dash = true
                 if ((i === 13 || i === 154) && !j && !mode) a.roll = true
+                if (salvo) {
+                  a.bomb = i === [126, 69, 86, 104, 124][stage]
+                  a.charge = stage === 2 && (i === 5 || i === 97)
+                  a.weaponLock = stage === 3
+                  if (i === 17 && stage === 3) g.drop('missile',p.x,p.y,35)
+                  if (i === 16 && stage === 0) g.drop('laser',p.x,p.y,24)
+                }
+                if (trial) {
+                  const target = g.actors.find(o=>o.arrayGun && o.hp>0) || g.boss
+                  if (target && i>134) { a.tx=target.x; a.ty=target.y }
+                  if (i===354) a.bomb = true
+                }
                 return a
               }),
             )
           if (i < -60 && i % 25 !== 0) continue
           if (i < 0 && i % 3 !== 0) continue
+          if (trial && frame%2) continue
+          if (trial && i%30===0) console.log(i,g.boss?.arrayMask,g.boss?.hp)
           scene()
           if (i === duration * 30 - 1 && start > 70) console.log(g.phase)
           if (i < 0) continue
-          const name = (mode === 4
+          const name = trial ? ([40,110,156,213,293,354,372,420,470].includes(i)?'../build/trial-'+i:null) : (mode === 4
             ? [
                 31, 88, 114, 144, 180, 249, 290, 341, 385, 423, 473, 514, 556, 626, 682, 732, 767, 811, 853,
                 874,
@@ -276,7 +306,7 @@ try {
             c.fillStyle = 'rgba(154,211,255,' + (0.3 - i * 0.06) + ')'
             c.fillRect(0, 0, 1280, 720)
           }
-          if ((mode === 4 || group===2) && duration * 30 - i < 22) {
+          if ((trial || mode === 4 || group===2) && duration * 30 - i < 22) {
             c.fillStyle = 'rgba(0,4,10,' + (1 - (duration * 30 - i) / 22) + ')'
             c.fillRect(0, 0, 1280, 720)
           }
@@ -287,11 +317,12 @@ try {
       },
       clip,
       quick,
+      salvo, trial,
     )
   }
   if (!quick) {
     console.log('Laser timeline', await p.evaluate(() => window.laserLog))
-    if (count !== 1800) throw Error('length')
+    if (count !== (trial ? 480 : 1800)) throw Error('length')
     const chunks = await p.evaluate(async () => {
       const buf = await window.audioFX.startRendering(),
         a = buf.getChannelData(0),
@@ -307,7 +338,7 @@ try {
         parts.push(btoa(String.fromCharCode(...data.subarray(i, i + 24000))))
       return parts
     })
-    fs.writeFileSync(intercept ? 'build/intercept.raw' : 'build/effects.raw', Buffer.concat(chunks.map((x) => Buffer.from(x, 'base64'))))
+    fs.writeFileSync(trial ? 'build/station17.raw' : salvo ? 'build/salvo.raw' : intercept ? 'build/intercept.raw' : 'build/effects.raw', Buffer.concat(chunks.map((x) => Buffer.from(x, 'base64'))))
   }
 } finally {
   if (encoder) {

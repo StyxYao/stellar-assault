@@ -9,34 +9,45 @@ function createVeil() {
     side: T.DoubleSide,
     forceSinglePass: true,
     blending: T.AdditiveBlending,
-    uniforms: { clock: { value: 0 }, stage: { value: 0 }, offset: { value: 0 } },
+    uniforms: { transmission: {value:1}, clock: { value: 0 }, stage: { value: 0 }, offset: { value: 0 } },
     vertexShader: `varying vec2 v; uniform float clock,stage,offset;
  void main(){v=uv;vec3 p=position;float w=p.x-offset;
  p.z+=2.4*sin(w*.23+clock*.84)+1.4*sin(w*.36-clock*.6);
  p.y+=1.83*sin(w*.22+clock*.57);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `varying vec2 v;uniform float stage,clock,offset;
+    fragmentShader: `varying vec2 v;uniform float stage,clock,offset,transmission;
  float hash(float a){return fract(sin(a*116.9)*43751.3);}
  float n(float x){return mix(hash(floor(x)),hash(floor(x)+1.),smoothstep(0.,1.,fract(x)));}
  void main(){
  float h=v.y;
  float x=v.x*18.-offset*.1;
  float f=.6*n(x*3.+.2*clock)+.28*n(x*11.+clock*.42)+.12*n(x*88.-clock);
+ // Layer two slanting curtains with a fine ionised fringe at the fold.
  float y=h-.29-.105*sin(x*1.6+clock*.39)-.061*sin(3.*x-clock);
  vec3 rgb;float a;
  if(stage<1.5){
  rgb=mix(vec3(.04,.68,.85),vec3(.5,.04,1.),smoothstep(-.1,.4,y));
  a=smoothstep(-.04,.04,y)*exp(-max(y,0.)*4.5)*(.07+f*f*.85)+.12*exp(-abs(y)*103.);
+ float fold=y+.058*sin(x*2.4-h*5.+clock*.31)+.095;
+ float strands=n(x*33.+sin(h*6.+x)*1.4-clock*.58);
+ float fringe=exp(-abs(fold)*26.)*strands*strands;
+ a+=.33*fringe;
+ rgb+=vec3(.04,.65,.38)*min(fringe*3.,1.);
  }else if(stage<2.5){
  float j=x*1.9+.26*sin(h*14.-clock*2.+x);
  float hot=pow(n(j)+.05,4.)*n(h*8.-clock*2.4+x);
- a=exp(-h*4.)*(.23+hot*5.)*smoothstep(0.,.18,h);
- rgb=mix(vec3(1.,.37,.013),vec3(.8,.023,.001),h*2.);
+ a=exp(-h*4.9)*(.115+hot*1.65)*smoothstep(0.,.18,h);
+ float ash=n(j*6.+n(h*3.-clock)*2.);
+ a*=.84+ash*.34;
+ rgb=mix(vec3(1.,.37,.013),vec3(.8,.023,.001),min(h*2.,1.));
+ rgb+=vec3(.28,.15,.043)*hot;
  }else{
  float beam=n(x-h*1.6)*.45+.55*n(x*6.-h*9.6);
- a=.34*pow(beam,3.)*sin(h*3.14159);rgb=vec3(1.,.76,.45);
+ float shaft=pow(n(x*10.-h*16.+clock*.13),6.);
+ a=(.34*pow(beam,3.)+.14*shaft)*sin(h*3.14159);
+ rgb=mix(vec3(1.,.68,.31),vec3(1.,.93,.76),beam);
  }
- gl_FragColor=vec4(rgb,a*smoothstep(0.,.09,v.x)*(1.-smoothstep(.84,1.,v.x))*(1.-smoothstep(.74,1.,h)));
+ gl_FragColor=vec4(rgb,transmission*a*smoothstep(0.,.09,v.x)*(1.-smoothstep(.84,1.,v.x))*(1.-smoothstep(.74,1.,h)));
  #include <colorspace_fragment>
  }`,
   })
@@ -68,6 +79,10 @@ export function atmosphere(scene) {
     objects = []
   return function tick(g, opt, t) {
     root.visible = !!g && !g.orbit && !g.entry && !g.beyond && g.phase !== 'rift' && !opt.calm
+    // Fly-through curtains can cross the lens during a reverse angle.
+    // Fade before the camera leaves the corridor and re-enter on the return.
+    const reveal=g?.shift25 ? T.MathUtils.smoothstep(Math.min(g.shift25,2.8-g.shift25),.035,.31) : 0
+    if(reveal>=1)root.visible=false
     if (!root.visible) return
     const k = g.stage,
       d = g.travel
@@ -104,7 +119,8 @@ export function atmosphere(scene) {
     veil.visible = other.visible = k >= 1 && k <= 3 && opt.quality > 0
     if (veil.visible) {
       const u = veil.material.uniforms
-      u.clock.value = t
+      u.transmission.value=1-reveal
+      u.clock.value = opt.calm ? 0 : t
       u.stage.value = k
       u.offset.value = d * 0.58
       for (const [i, m] of [veil, other].entries()) {
@@ -124,5 +140,6 @@ export function atmosphere(scene) {
       vert.setXYZ(j, x, y, z)
     }
     vert.needsUpdate = true
+    return k === 4 ? objects : null
   }
 }

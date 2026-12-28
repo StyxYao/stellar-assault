@@ -1,0 +1,132 @@
+
+> stellar-assault-3d@2.0.0-alpha.36 test
+> node qa/assist36.mjs && node qa/transit36.mjs && node qa/weapons35.mjs && node qa/director35.mjs && node qa/shadow34.mjs && node qa/cues34.mjs && node qa/corridor33.mjs && node qa/labels33.mjs && node qa/camera33.mjs && node qa/guard33.mjs && node qa/contact32.mjs && node qa/gyro31.mjs && node qa/dash31.mjs && node qa/star31.mjs && node qa/riposte31.mjs && node qa/ordnance31.mjs && node qa/rosette30.mjs && node qa/lens30.mjs && node qa/strata30.mjs && node qa/retry30.mjs && node qa/debris30.mjs && node qa/recovery29.mjs && node qa/herald29.mjs && node qa/chorus29.mjs && node qa/fury29.mjs && node qa/warning29.mjs && node qa/phase29.mjs && node qa/timing28.mjs && node qa/cut28.mjs && node qa/gate28.mjs && node qa/strike27.mjs && node qa/guide27.mjs && node qa/story27.mjs && node qa/nozzle26.mjs && node qa/impact26.mjs && node qa/free.mjs && node qa/response.mjs && node qa/finale.mjs && node qa/timelines.mjs && node qa/ops.mjs && node qa/depth.mjs && node qa/ports.mjs && node qa/arsenal.mjs && node qa/sim.mjs && node qa/weapons.mjs && node qa/mini-boss.mjs && node qa/scene.mjs && node qa/sentinel.mjs && node qa/flight15.mjs && node qa/blackbox15.mjs && node qa/drill15.mjs && node qa/progress15.mjs && node qa/rush16.mjs && node qa/pickup16.mjs && node qa/station17.mjs && node qa/vector18.mjs && node qa/pacing19.mjs && node qa/weapon19.mjs && node qa/material19.mjs && node qa/route19.mjs && node qa/guidance20.mjs && node qa/power20.mjs && node qa/range20.mjs && node qa/audio21.mjs && node qa/storm21.mjs && node qa/trajectory21.mjs && node qa/contacts22.mjs && node qa/fleet22.mjs && node qa/rescue22.mjs && node qa/aperture23.mjs && node qa/fleet24.mjs && node qa/duel25.mjs && node qa/crossing25.mjs && node qa/beats25.mjs
+
+PASS 1° cone, ties and invalid targets, 432 salvos, 6 clone modes, OD fork, frozen shots and 4 s damage 204.750 at 30/60/120 Hz
+Double gate: five stages with live fire and waves, 20 sound cues, 18378 continuous steps.
+PASS 288 loadouts, independent wing damage, OD isolation, beam cadence at 30/60/120 Hz, main rail damage [ 9, 12.96, 17.64 ]
+PASS 54,000 camera poses, all shoulders, keel, manual, reduced motion, route axes 13274
+Solar depth, frustum, quality, key restoration, translucent exclusion passed
+Crystal reveal and phase change cues start on the live and offline audio clocks
+Corridor33 20160 lane poses, 25 beam/hostile anchors and neutral resets passed
+Side labels 1280 35803 37920
+Side labels 844 13273 13728
+Side labels 667 10211 10584
+Side labels 390 12800 13536
+Side labels 1024 30734 32256
+PASS routed solo and co-op framing, pursuit and braking, quiet and special modes, six-minute continuity
+PASS 54 guard runs, shield, cooldown recovery, co-op, 9 formation collapses
+PASS hull entry, late map crossing, gate, protected volleys and swept shots { caught: 91, safe: 125, error: 0.0033829896860463338 }
+PASS gyro. Nine hulls with embedded sockets, articulated projection, calm, fallback and shared mesh
+{ caught: 324, safe: 652, active: 75 }
+PASS 54 directional star, gate, release and recovery sequences
+PASS nine airframes, wingtip anchoring, four shared batches, private uniforms and recovery
+PASS ordnance31 { contours: 6540, escaped: 2160, receded: 1332 }
+Folded cards, 5 finishes, 720 iris states, compact and exposed.
+5 reveals + 5 shifts across 3 aspects, focused frames 8715 min focus depth 33.50533376114691 max rad/s 0.8795223179561794
+Strata 30, route-relative clearance before field translation 11.355294459228077 near passes 15640 peak [ 8, 22, 22 ]
+PASS 90 phase entries, 120 casts, checkpoint, rally, co-op targeting, herald, practice and stage reset
+PASS five hit profiles, burst rate limit, pause reset and idle
+{
+  centre: { rings: 0, seconds: 513.8 },
+  collect: { rings: 4, seconds: 101.5 }
+}
+herald29 ok 3720 frames
+PASS 9 rail pickup and penetration paths, 480 final boss casts including 190 pairs
+PASS 15 named moves, 45 timed phase-II launches, 540 single and 2160 paired escape checks, 90288 footprint points
+PASS 216 half-second hull/audio cues, 9 ships/3 rates, sweep, focus, 16-shot salvo, LAN replacement and mute
+PASS 96 PHANTOM loadouts, all beam tiers, exact impact anchors, piercing contacts and six simultaneous arrivals/exits
+PASS timing school, 45 sequences / 360 rolls
+Five charge interrupts, same launch points, next casts and last release OK
+PASS apertures 144 min clearance 0.7214741179470012 100 unfreeze positions
+PASS boss armour hit sampling, transformation gate, pooled corona, nested crystal geometry and centre
+PASS 45 blue gate checks, cooldown, rescue tractor radius, retries, LAN target depth
+PASS 136 takes, branch scripts, 5 portal radio windows, knock timing, all 4 fleet returns and postflight evidence
+PASS 9 engines + fallback, two LOD meshes, axis lock, material sharing and iris stops, max tris 17520
+PASS 3 quality levels, sustained ion limits, buffer wrap, overflow, idle and teardown
+0 101 won 22.799999999999986 近地撤离 7 13350
+4 101 won 22.799999999999986 近地撤离 7 13350
+8 101 won 22.799999999999986 近地撤离 7 13350
+0 102 won 25.533333333333164 穿越日冕 10 18300
+4 102 won 25.533333333333164 穿越日冕 10 18300
+8 102 won 25.533333333333164 穿越日冕 10 18300
+PASS five-chain, burst, sustained response, remap, four endings, support and radio cues
+PASS 9 interactive tutorial runs
+PASS map hits, safe spaces, near miss timing and trace history
+PASS depth hold, time rupture, shield, no duplicated points on retry and ending
+PASS 30/60/120 Hz, charge gates, skip, non-sequential release, parry, assists and reset
+PASS objectives, payout, retry, convoy loss, shared focus, timing, entrance and flanking
+PASS simultaneous input shares one resource
+PASS thrust, pickups, moving collisions, defenses, timed counters, lock order and stun
+PASS wing firing ports, symmetric main guns, damage budget and laser beam ports
+PASS OD, VECTOR bombs, AEGIS Force/charge and PHANTOM clones
+0 [ 'won', 5, 2079, 1534501, 2047, 3 ] [ 'won', 5, 21, 84638, 239, 1 ]
+1 [ 'won', 5, 2137, 1576564, 1977, 1 ] [ 'won', 5, 21, 83583, 202, 0 ]
+2 [ 'won', 5, 2151, 1546882, 1935, 1 ] [ 'won', 5, 21, 73208, 159, 2 ]
+3 [ 'won', 5, 1921, 1568828, 2052, 4 ] [ 'won', 5, 21, 83629, 232, 1 ]
+4 [ 'won', 5, 1833, 1422544, 1990, 2 ] [ 'won', 5, 21, 86493, 222, 0 ]
+5 [ 'won', 5, 1821, 1539745, 2172, 3 ] [ 'won', 5, 21, 86963, 238, 1 ]
+6 [ 'won', 5, 2041, 1634816, 2068, 5 ] [ 'won', 5, 21, 88198, 218, 0 ]
+7 [ 'won', 5, 2037, 1588555, 2043, 2 ] [ 'won', 5, 21, 79598, 195, 1 ]
+8 [ 'won', 5, 2067, 1548875, 2036, 9 ] [ 'won', 5, 21, 78743, 158, 0 ]
+coop [ 'won', 5, 2524, 1985618, 2026, 1 ]
+PASS permanent weapons, continuous laser beam, tick/boss/depth and reset semantics
+PASS D1 mini bosses: schedule, mode gates, events, blocking, six patterns, retry and shared damage
+PASS scenery cue state machine
+9 2658 [ '3.16', '2.65', '1.67' ]
+10 2462 [ '3.29', '1.81', '2.37' ]
+11 2488 [ '2.71', '2.91', '1.99' ]
+12 2248 [ '2.90', '3.12', '1.95' ]
+13 1568 [ '2.92', '3.16', '2.02' ]
+14 2048 [ '3.07', '2.97', '1.94' ]
+PASS encounter pacing, continuous approach, immediate kills, clone slots, unguided beams, guard break
+PASS archive 4 routes × 39 transmissions, replay isolation and chapter filters
+drill 0 19.6
+drill 1 22.5
+drill 2 19.2
+drill 3 21.0
+drill 4 15.7
+drill 5 18.3
+drill 6 18.8
+PASS 36 two-player chapter transfers, upgrades, route, file limits and malformed progress
+PASS rush supply and checkpoints, all 9 loadouts, cross-weapon damage, co-op and bomb tally
+PASS 72 pickup paths, crossing, lock, team reservations, rebinding
+PASS station arrays, laser interruption, early shield bypass, standard fire, retry, co-op and isolation
+PASS VECTOR web geometry 7 10248 [ -2.2065999507904053, -0.3158000111579895, -2.9763998985290527 ] [ 2.2065999507904053, 0.9296000003814697, 1.7549999952316284 ]
+PASS locked engine roots and boost recovery
+Stage 1 93 waves, mini seconds [ 17.85 ]
+Stage 2 95 waves, mini seconds [ 12.5 ]
+Stage 3 96 waves, mini seconds [ 10.1 ]
+Stage 4 94 waves, mini seconds [ 19.27 ]
+Stage 5 64 waves, mini seconds [ 18.78, 17.53, 18.68 ]
+PASS six-minute chapters, dialogue, hazards, interceptors, co-op snapshots and boss entrance
+PASS 9 ships × 8 missile ranks, 3-hop damage, charge controls, 3D lane, shield and clone expiry
+PASS Carbon19 on nine jets, 15 raiders, six sentinels, five flagships, cores and emplacements. Flight triangles: 10524, 11832, 11468, 13148, 15780, 16564, 11040, 11244, 11544
+PASS campaign route speed integral, choreography, quiet mode and isolated modes
+PASS 4 camera views × 4 aspect ratios × 5 sectors, boundary positions and full thrust
+PASS 780 missiles, 8 beam tiers, exact moving refraction junctions and idle exhaust
+ship 0 ticks 24 OD ticks 13 missile/gun DPS 0.790
+ship 1 ticks 24 OD ticks 13 missile/gun DPS 0.816
+ship 2 ticks 24 OD ticks 13 missile/gun DPS 0.836
+ship 3 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 4 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 5 ticks 26 OD ticks 40 missile/gun DPS 0.897
+ship 6 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 7 ticks 24 OD ticks 13 missile/gun DPS 0.883
+ship 8 ticks 24 OD ticks 13 missile/gun DPS 0.883
+PASS Alpha 20 rack cadence, split locks, reacquisition, co-op, clones and fan divergence
+PASS distinct moving-target hits: 1584 in 144 single salvos
+PASS hangar 500×, unchanged combat and reduced motion, 9 airframes, OD, skills, quality and recovery
+PASS range, all nine variants, 11 separate hits, OD relay and clean wave restart
+PASS 9 sustained beams, 8 stage cues, 5 boss cues, mix ceiling, reference pickup and rays, matching ion hits
+PASS storm21 • both slopes, 160 collision edges, two draw calls, calm and cloned strikes
+PASS 40 flight axes and frozen volleys, 54 non-missile firing modes, beam range and pickup lock
+PASS 90 raids, 5 cancellation paths, convoy and radio spacing, 30 boss barrages
+PASS 15 independent wing actuators, 6 articulated sentries, 5 charge and damage palettes. Max raider and sentry triangles 1636 2658
+PASS fusion LOD triangles per capital [ 12698, 3973, 6262, 10073, 25184 ]
+PASS 32 campaign paths, 4 outcomes, paired radio, retry rewards, 50 gates
+PASS relay bridge, 1200 windows, 5 routes, calm and quality, seek, TAA depth
+PASS 9 aircraft plus VECTOR fallback, packed normals, index ranges and visor clones
+Five hulls, dual aspect and calm presets, entry, shift and persistent deployment passed.
+crossing25: five inserts, sightlines, replay, reduced motion, skip and teardown OK
+Five stages, two pilots, timed holds, skip, damage, retry and disabled cinematics passed.

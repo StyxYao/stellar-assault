@@ -1,0 +1,31 @@
+Alpha35 | 2026-12-28
+Local desktop Chrome | phone sizes simulated
+launch / web / source / video / slider / controls
+controls [autoView, responseEnd, domInteractive, loadEventEnd, menuObserved] in ms
+Play 星海强袭 · STELLAR ASSAULT 3D Stellar-Assault-3D.html
+PASS offline Play
+Source 星海强袭 · STELLAR ASSAULT 3D Stellar-Assault-3D.html
+PASS offline Source
+Chrome 星海强袭 · STELLAR ASSAULT 3D Stellar-Assault-Alpha35.html
+PASS offline Chrome
+1440 [ 'play', 6150 ]
+844 [ 'play', 6150 ]
+390 [ 'play', 6150 ]
+10 resources
+Rebuild offline and site byte identical
+All release tests passed
+Play {"map":[2048,0,1024,2048],"results":[36,42,42,43],"peak":246}
+Chrome {"map":[2048,0,1024,2048],"results":[],"peak":246}
+Web {"map":[2048,0,1024,2048],"results":[36,42,42,43],"peak":246}
+PASS 1280 10 pairs, slider, drag, audio and 72 filters
+PASS 390 10 pairs, slider, drag, audio and 72 filters
+1440 [true,626,1249,1273,1286]
+1440 [false,629,1291,1314,1334]
+1440 [true,618,995,1015,1027]
+844 [true,705,1130,1152,1163]
+844 [false,645,1144,1165,1172]
+844 [true,693,1128,1154,1161]
+390 [true,691,1782,1837,1848]
+390 [false,722,1227,1264,1271]
+390 [true,716,1257,1295,1302]
+PASS mouse + touch, offline toggle / reload / restore

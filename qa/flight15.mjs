@@ -89,7 +89,7 @@ function flight(stage = 0, code = 0, notify) {
     g.actors = [g.uidFor({ x: 0, y: 0, z: 20, hp: 100, r: 1 })]
     g.updatePilot(p, {}, dt)
   }
-  assert.equal(locks, 3, 'lock feedback tracks seconds under laser fire')
+  assert.equal(locks, 0, 'straight beams never trigger seeker feedback')
 }
 {
   const g = flight()
@@ -118,7 +118,7 @@ function flight(stage = 0, code = 0, notify) {
   assert.equal(g.team[0].hp, 4)
 }
 console.log(
-  'PASS encounter pacing, continuous approach, immediate kills, clone slots, lock cooldown, guard break',
+  'PASS encounter pacing, continuous approach, immediate kills, clone slots, unguided beams, guard break',
 )
 
 for (const stage of [0, 1]) {

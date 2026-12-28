@@ -5,16 +5,16 @@ const clamp = (x) => Math.min(1, Math.max(0, x))
 const accents = ['#a3eaff', '#ffcf93', '#b6f6ff', '#ffd2a6', '#dec3ff']
 const texts = [
   ['INERTIA     /     01', '+68.00 kg', '载员  0     ·     惯性质量差'],
-  ['THERMAL    /     02', '36.8 °C', '舱壁     ·     热成像'],
+  ['LOOP     /     02', '06.000 s', '星门     ·     循环周期'],
   ['VOICEPRINT    /    03', '07   ×   5', '同一呼号     ·     五份声纹'],
-  ['PAPER    /     04', '1200 / 1200', '底册     ·     原件入库'],
-  ['OFFLINE    /     05', 'INDEX  ∅', '总索引已断开'],
+  ['PAPER    /     04', '1200 / 1200', '舱号表     ·     原件入库'],
+  ['RESCUE    /     05', '00:00:07', '时间恢复正常'],
 ]
 const outcomes = [
-  '未检出接触',
-  '指纹在     ·     姓名缺失',
-  '姓名在     ·     指纹缺失',
-  '指纹吻合     ·     检出接触',
+  '全员归航　·　逐船核对',
+  '全员归航　·　重排泊位',
+  '全员归航　·　逐舱点名',
+  '全员归航　·　身份吻合',
 ]
 function touch(c, u, heat) {
   // Ridge flow bends round two deltas. Offset the innermost loop and bifurcate.
@@ -122,7 +122,7 @@ export function evidence(c, w, h, bar, { i, t, success, finale }, calm, beats) {
   c.fillText(lost ? 'LOST' : value, 0, 136, 181)
   c.font = '600 14px "PingFang SC","Microsoft Yahei",sans-serif'
   c.fillStyle = ink
-  c.fillText(k === 4 ? outcomes[outcome] : lost ? '底册     ·     原件焚毁' : label, 0, 160, 180)
+  c.fillText(k === 4 ? (t < 11 ? '时空展开　·　脱离循环' : outcomes[outcome]) : lost ? '舱号表　·　原件焚毁' : !success ? ['遥测记录　·　指纹不全','星门　·　信号衰减','五架同号机　·　残片'][k] : label, 0, 160, 180)
   c.restore()
 }
 

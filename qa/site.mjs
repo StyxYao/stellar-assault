@@ -14,13 +14,13 @@ const server = createServer((req, res) => {
     res.end()
     return
   }
-  if (f.endsWith('mp3')) {
+  if (f.endsWith('mp3') || f.endsWith('mp4')) {
     const buf = readFileSync(dir + f),
       range = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '')
     const first = range ? Number(range[1]) : 0,
       last = range?.[2] ? Math.min(+range[2], buf.length - 1) : buf.length - 1
     res.writeHead(range ? 206 : 200, {
-      'Content-Type': 'audio/mpeg',
+      'Content-Type': f.endsWith('mp4') ? 'video/mp4' : 'audio/mpeg',
       'Accept-Ranges': 'bytes',
       'Content-Length': last - first + 1,
       ...(range ? { 'Content-Range': 'bytes ' + first + '-' + last + '/' + buf.length } : {}),

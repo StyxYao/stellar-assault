@@ -1,0 +1,12 @@
+# One radial escapement. Cassette lies in XY with the illuminated face at +Z.
+_arch = extrude2d([(1.4,0),(2.6,-.63),(4.6,-.48),(7.15,-.16),(8.95,0),(7.15,.16),(4.6,.48),(2.6,.63)],.57)
+# Solid keel with a low stepped diamond inlay. No open pivots.
+_throat = extrude2d([(3.61,0),(4.12,-.24),(7.52,0),(4.12,.24)],1.8) | move(0,0,-.5)
+Keel = _arch | cut(_throat) | bevel(horizontal,.038) | mat("steel")
+Crown = extrude2d([(1.84,0),(2.8,-.46),(3.85,0),(2.8,.46)],.16) | bevel(horizontal,.033) | move(0,0,.538) | mat("gold")
+Pin = extrude2d([(2.08,0),(2.8,-.33),(3.59,0),(2.8,.33)],.092) | bevel(horizontal,.04) | move(0,0,.667) | mat("neon")
+Edge = extrude2d([(1.98,.4),(2.66,.74),(6.55,1.25),(5.19,.77),(4.59,.55),(7.9,.28),(4.41,.32),(3.55,.5)],.27) | bevel(horizontal,.021) | move(0,0,.27) | mirror(y) | mat("aluminum")
+Vein = extrude2d([(3.86,0),(4.29,-.089),(8.75,0),(4.29,.089)],.24) | move(0,0,.43) | mat("neon")
+Flute = extrude2d([(0,0),(.09,0),(.63,.55),(.28,.42)],.19) | array(7,(.31,.043,0)) | move(3.15,.52,.17) | mirror(y) | mat("brass")
+Spur = extrude2d([(1.62,.18),(2.74,.86),(4.31,1.34),(3.38,1.27),(2.85,1.09)],.16) | mirror(y) | mat("chrome")
+Index = extrude2d([(2.37,0),(2.8,-.112),(3.34,0),(2.8,.112)],.054) | bevel(horizontal,.021) | move(0,0,.749) | mat("neon")

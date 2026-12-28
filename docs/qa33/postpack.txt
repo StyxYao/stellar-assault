@@ -1,0 +1,33 @@
+Play 星海强袭 · STELLAR ASSAULT 3D Stellar-Assault-3D.html
+PASS offline Play
+Source 星海强袭 · STELLAR ASSAULT 3D Stellar-Assault-3D.html
+PASS offline Source
+Chrome 星海强袭 · STELLAR ASSAULT 3D Stellar-Assault-Alpha33.html
+PASS offline Chrome
+1440 [ 'play', 6150 ]
+844 [ 'play', 6150 ]
+390 [ 'play', 6150 ]
+10 resources
+Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas
+390 3 { maxDelta: 0.004855183546794821, minWhite: 255, n: 24 }
+844 3 { maxDelta: 0.004870375724810372, minWhite: 255, n: 24 }
+1180 2 { maxDelta: 0.007221181158650637, minWhite: 255, n: 24 }
+1920 1.25 { maxDelta: 0.009689298273850027, minWhite: 255, n: 24 }
+PASS WebGL phase arrivals and contact [ 6073, 3013, 6062 ]
+PASS WebGL measured widths [
+  { before: 19.0125, now: 33.4375 },
+  { before: 30.93125, now: 54.75625 },
+  { before: 47.39375, now: 81.95625 },
+  { before: 64.30625, now: 107.5375 },
+  { before: 80.84375, now: 132.425 },
+  { before: 98.8875, now: 157.05 },
+  { before: 118.40625, now: 182.7 },
+  { before: 138.6, now: 208.4875 }
+]
+event, luminous pixels, dark veil, opaque holes, residual coverage [
+  [ 'perfect', 30038, 0, 0, 0 ],
+  [ 'shieldHit', 30038, 0, 0, 0 ],
+  [ 'impact', 1416, 0, 0, 0 ],
+  [ 'overdrive', 30038, 0, 0, 0 ],
+  [ 'shieldRestore', 30038, 0, 0, 0 ]
+]

@@ -1,27 +1,8 @@
 import * as T from 'three'
 import { sizes } from './capitals.js'
-import { introLength } from './ops.js'
+export { entryCamera as flyby } from './duel25.js'
 import { scaleAt } from './sim.js'
 const tau = 2 * Math.PI
-export function flyby(camera, game) {
-  const u = 1 - game.entry / introLength
-  const b = game.boss,
-    f = scaleAt(b.z)
-  const side = game.stage % 2 === 1 ? -1 : 1
-  const yaw = side * (1.29 * (1 - u) ** 2 - 0.26 * u),
-    r = ((8.8 + 12.4 * u) * f * sizes[game.stage]) / Math.min(1, camera.aspect / 1.42)
-  const focus = new T.Vector3(b.x * f, b.y * f, -b.z)
-  camera.fov = 54 - 9 * u
-  camera.position
-    .copy(focus)
-    .add(new T.Vector3(Math.sin(yaw) * r, Math.sin((u - 0.18) * 3.25) * r * 0.225, Math.cos(yaw) * r))
-  camera.lookAt(
-    focus.x - (camera.aspect > 1.2 ? f * 1.6 * u : 0),
-    focus.y + f * (game.stage === 2 ? -0.45 : 0.25),
-    focus.z,
-  )
-  camera.rotateZ(0.14 * (1 - u) * side)
-}
 // Assign whole triangles to radial pieces once, retaining mesh normals, UVs and paint.
 const cache = new Map()
 function split(kind, source) {

@@ -46,6 +46,8 @@ export function horizon() {
     center: { value: new T.Vector2(0, 0) },
     hot: { value: 0 },
     low: { value: false },
+    liberation: { value: new T.Vector4() },
+    colours: { value: new T.Color() },
   }
   const m = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -57,6 +59,8 @@ export function horizon() {
       vertexShader: 'varying vec2 uv0;void main(){uv0=position.xy;gl_Position=vec4(position.xy,1.,1.);}',
       fragmentShader: `
   uniform float clock,pull,fade,aspect,hot;
+  uniform vec4 liberation;
+  uniform vec3 colours;
   uniform vec2 center;
   uniform bool low;uniform sampler2D cosmos;
   varying vec2 uv0;
@@ -88,9 +92,35 @@ export function horizon() {
     float facet=step(d,.045)*(.19+min(.8,y*4.));
     col+=hue*(glow*glow*1.3+glow*.09+facet*.048)*(.84-.119*f)*(.31+2.3*haze);
    }
-   col*=mix(.064,1.12,smoothstep(.32,1.36,r))*(1.+pull*.86);
-   col+=vec3(.25,.57,1.)*(pull*.011/(.026+r)+.003/(.013+abs(r-.19))*pull);
+   col*=mix(.007,.62,smoothstep(.46,1.53,r))*(1.+pull*.86);
+   vec2 seed=abs(R(.21*sin(t))*p);
+   float shaft=exp(-seed.y*125.-seed.x*4.)+exp(-seed.x*82.-seed.y*6.);
+   col+=pull*(vec3(.25,.57,1.)*.011/(.026+r)+vec3(.53,.76,1.)*(shaft*.49+1.56*exp(-25.*(seed.x+.76*seed.y))));
    col+=vec3(.018,.002,.024)*smoothstep(.52,1.6,r);
+   // Nested vaulted mirrors with a wave travelling out from the axis
+   // on release. Their phases are analytic so rewinding needs no GPU history.
+   float age=liberation.x, open=liberation.y, shock=liberation.z;
+   float l=log(r), vault=l*.91-t*.34-.18*open;
+   float rib=a*1.909859+sin(vault+t*.22)*.29;
+   vec2 cell=vec2(rib,vault*2.65);
+   float idx=floor(cell.y);
+   float asym=mod(idx,2.)-.5;
+   cell.x+=asym*(.43+.106*t);
+   vec2 v=abs(fract(cell)-.5);
+   float edge=abs(v.x+.38*v.y-.469);
+   float groove=abs(v.y-.445);
+   float inside=1.-smoothstep(.44,.48,v.x+v.y*.38);
+   float crest=.0018/(edge+.003)+.001/(groove+.004);
+   float shade=.5+.5*cos(5.*a-2.*l+t*1.76);
+   vec3 glass=mix(vec3(.04,.25,.59),vec3(.29,.055,.41),shade);
+   glass=mix(glass,vec3(.014,.47,.65),.58*open);
+   float lit=pow(max(0.,cos(v.x*4.9+v.y*6.-.43*t+idx)),8.);
+   float window=smoothstep(.34,.85,r)*(1.-smoothstep(1.45,2.55,r));
+   col+=window*(glass*(crest*.29+inside*(.013+lit*.06))+
+     vec3(.46,.24,.13)*inside*pow(1.-smoothstep(0.,.046,groove),3.)*.119);
+   float lens=abs(r-(.38+age*1.58)-.047*cos(a*10.+age*4.));
+   float flare=.017/(.019+lens)+.21*exp(-8.*lens);
+   col+=colours*shock*flare*(.093+.095*shade+crest*.26);
    col*=1.-.48*smoothstep(1.24,2.1,r);
    gl_FragColor=vec4(col,fade);
    #include <colorspace_fragment>
@@ -119,16 +149,24 @@ export function horizon() {
         (w + 6 * smooth((w - 1.1) / 4.3) + (g.beyond ? g.timer - g.anchorTime : 0))
       u.pull.value = smooth((w - 0.72) / 1.74) * (1 - smooth((w - 6.9) / 3.1))
       u.hot.value = g.boss?.rage && g.beyond ? 1 : 0
+      const b = g.boss
+      const live = g.beyond && b?.fractal && !b.crystal && g.phase !== 'rift'
+      const freed = live ? 5-b.guard : 0
+      const last = freed ? Math.max(...b.released) : -1
+      const age = freed ? Math.max(0,g.timer-last) : 2
+      const cut = freed < 5 && freed && b.cutAt28 === last
+      u.colours.value.set(cut ? 0xffcc54 : freed===5 ? 0xbdfdff : 0x3ae4fc)
+      u.liberation.value.set(age,freed/5, (g.opts.calm ? 0 : (1-smooth((age-.23)/.84))*(freed===5 ? 1.3 : .73)),0)
       return focus
     },
   }
 }
 export function echo(i, old) {
   const root = new T.Group()
-  old.scale.setScalar(0.19)
+  old.scale.setScalar(0.157)
   root.add(old)
   const shard = new T.Mesh(
-    new T.OctahedronGeometry(0.82, 0),
+    new T.OctahedronGeometry(0.75, 1),
     new T.MeshPhysicalMaterial({
       color: inks[i],
       metalness: 0.58,
@@ -139,7 +177,7 @@ export function echo(i, old) {
     }),
   )
   shard.position.z = 0.42
-  shard.scale.set(0.76, 1.16, 0.67)
+  shard.scale.set(0.64, 1.03, 0.75)
   root.add(shard)
   return root
 }
@@ -156,7 +194,7 @@ export function riftShot(g, camera, entity, old, body, flare, settings) {
     5.3 * (1 - u) + end * 6.45,
     (11 - 5 * u + 4.55 * end) / ratio,
   )
-  camera.fov = 56 + 21 * Math.sin(u * Math.PI) - 13 * merge + 12 * end
+  camera.fov = (g.merging&&!settings.calm ? 56-14*Math.sin(Math.PI*smooth((t-1.8)/3.35))+7*Math.exp(-(((t-6.54)/.48)**2)) : 56) + 21 * Math.sin(u * Math.PI) - 13 * merge + 12 * end
   camera.lookAt((1 - u) * b.x * f, (1 - u) * b.y * f, -b.z * (1 - u) - 41 * u)
   if (!g.opts.calm) camera.rotateZ(0.55 * Math.sin(u * Math.PI) + 0.14 * Math.sin(t * 2) * u * (1 - merge))
   if (end)
@@ -167,7 +205,7 @@ export function riftShot(g, camera, entity, old, body, flare, settings) {
   const hole = entity('collapse', () => flare(0x97bfff, 1)),
     anchor = riftFocus(g)
   hole.position.set(anchor.x, anchor.y, anchor.z)
-  hole.scale.setScalar(0.01 + 65 * smooth(t / 2.05) * (1 - smooth((t - 2.06) / 1.25)))
+  hole.scale.setScalar(0.01 + (g.merging?17:65) * smooth(t / 2.05) * (1 - smooth((t - 2.06) / 1.25)))
   if (g.merging && t > 0.34 && t < 8.38) {
     const m = entity('stream', () => (copies ??= procession(old)))
     m.position.set(0, 0, -36)
@@ -175,13 +213,13 @@ export function riftShot(g, camera, entity, old, body, flare, settings) {
     centreHeart(m, camera)
     spiral(m, t, settings.quality, settings.calm)
   }
-  if (g.merging || t > 3.4) {
+  if (g.merging || t > 2.03) {
     const m = entity('axisMundi', body)
-    const bloom = g.merging ? 1 : smooth((t - 3.4) / 2.5)
+    const bloom = g.merging ? 1 : smooth((t - 2.03) / 1.6)
     m.position.set(0, 0, -36)
     m.rotation.set(0.21 * (1 - end), 0.25 * (1 - end), 0)
     m.scale.setScalar((g.merging ? 1.8 + 0.17 * end : 2.38 - 0.41 * end) * bloom)
-    centreHeart(m, camera)
+    centreHeart(m, camera, 1.5 + (g.merging ? .5 * smooth((t - 2) / 5) : 0))
     awaken(m, g, b, t, settings, !!g.merging)
   }
 }

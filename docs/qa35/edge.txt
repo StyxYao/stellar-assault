@@ -1,0 +1,20 @@
+All all shots 1200 median contrast 145.78 median below 50 8 rays below 50 411
+All bright shots 284 median contrast 133.71 median below 50 0 rays below 50 144
+1 all shots 240 median contrast 147.52 median below 50 2 rays below 50 81
+1 bright shots 47 median contrast 127.24 median below 50 0 rays below 50 31
+2 all shots 240 median contrast 150.56 median below 50 4 rays below 50 82
+2 bright shots 29 median contrast 137.28 median below 50 0 rays below 50 12
+3 all shots 240 median contrast 157.84 median below 50 1 rays below 50 60
+3 bright shots 20 median contrast 140.19 median below 50 0 rays below 50 9
+4 all shots 240 median contrast 132.49 median below 50 0 rays below 50 111
+4 bright shots 114 median contrast 128.39 median below 50 0 rays below 50 69
+5 all shots 240 median contrast 147.32 median below 50 1 rays below 50 77
+5 bright shots 74 median contrast 145.5 median below 50 0 rays below 50 23
+(155, 2, 4, 4, 3, 16.17) 19.87
+(248, 1, 4, 3, 2, 80.98) 26.1
+(43, 1, 4, 4, 3, 66.3) 30.51
+(306, 2, 4, 3, 2, 54.54) 33.69
+(336, 3, 4, 4, 3, 46.79) 35.77
+(43, 2, 4, 2, 1, 53.92) 37.23
+(248, 2, 4, 13, 4, 25.71) 39.66
+(306, 5, 4, 3, 2, 60.46) 48.58

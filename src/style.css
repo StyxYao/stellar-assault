@@ -1188,7 +1188,7 @@ h1 span {
 .panel:has(.recorder){padding-bottom:0;scrollbar-color:#4d849e #112336}
 @media(min-width:900px) and (min-height:580px) and (orientation:landscape){
   .sub{margin-bottom:2.5vh}
-  .sub:after{content:'空舱超重六十八公斤。每次点名，就少一个人。';display:block;letter-spacing:.08em;font-size:.88em;color:#c8dded;margin-top:.9em}
+  .sub:after{content:'一千二百人困在同样的六秒里。';display:block;letter-spacing:.08em;font-size:.88em;color:#c8dded;margin-top:.9em}
 }
 @media(prefers-reduced-motion:reduce){.deck{animation:none}}
 
@@ -1219,3 +1219,197 @@ h1 span {
 .casefile b{color:var(--blue);font:1.1em Orbit}
 .casefile small{font:inherit;font-size:.82em}
 @media(max-width:470px){.casefile{display:block}.casefile canvas{float:left;width:30%;margin:0 .7em .4em 0}}
+
+#ui .charge19,
+#ui .ammoLock {
+  position: absolute;
+  transform: translateY(-50%);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  border-radius: 4px;
+  touch-action: manipulation;
+}
+#ui .charge19 { min-height: 0; touch-action: none }
+#ui .charge19:not([data-box]), #ui .charge19[hidden], #ui.letterbox .charge19,
+#ui .ammoLock:not([data-box]), #ui.letterbox .ammoLock { display: none }
+#ui .charge19:focus-visible { outline: 2px solid var(--orange) }
+#ui .ammoLock:focus-visible { outline: 1px solid var(--blue) }
+@media (hover:hover) {
+  #ui .charge19:hover, #ui .ammoLock:hover { background: #8cecff1a }
+}
+
+/* Match the canvas pilot rail, including minimum touch target and safe area. */
+#ui:has(.ammoLock) {
+  --rail: max(61px, min(9.1vw, 16.4dvh), calc(env(safe-area-inset-bottom) + 48px));
+}
+@media (orientation: portrait) {
+  #ui:has(.ammoLock) { --rail: max(79px, 9.1vw, calc(env(safe-area-inset-bottom) + 55px)) }
+}
+#ui:has(.ammoLock) #stick { bottom: max(var(--rail), calc(var(--padB) + var(--key)*.19)) }
+#ui:has(#module1) .thumbs { --padB: var(--rail) }
+#ui:has(.ammoLock) .touch.dual,
+#ui:has(#module1) .touch { bottom: var(--rail) }
+.orbit18 {
+  padding: 0;
+  margin: auto;
+  width: min(96vw, 156vh);
+  width: min(96vw, max(55vw, (100dvh - 60px) * 1.7778));
+  max-width: 100vw;
+  max-height: 100%;
+  border: 1px solid #5892aa60;
+  background: #061120;
+  color: #dfefff;
+}
+.orbit18::backdrop { background: #000e; }
+.orbit18 video { display: block; width: 100%; max-height: calc(100dvh - 60px); background: black; touch-action: auto; }
+.orbit18 footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; }
+.orbit18 footer span { font: 600 13px Raj, sans-serif; letter-spacing: 2px; color: var(--blue); }
+.orbit18 button { font-size: 14px; min-height: 40px; padding: 4px 14px; flex-shrink: 0; }
+.orbitCover {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  isolation: isolate;
+  width: 100%;
+  margin: 0.55em 0;
+  padding: 0 1em;
+  height: clamp(68px, 14dvh, 8em);
+  border: 1px solid #7be3ff52;
+  text-align: left;
+  background: #031120;
+}
+.orbitCover img,.orbitCover::after { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.orbitCover img { object-fit: cover; object-position: center 64%; z-index: -2; transition: transform .35s; }
+.orbitCover::after { content: ''; z-index: -1; background: linear-gradient(90deg,#04122afc,#04122a99 27%,#00172818 56%,#011329c9); }
+.orbitCover span { font-size: 1.46em; letter-spacing: .16em; color: white; }
+.orbitCover small { display: block; font: 600 .52em Orbit; color: #97f3ff; letter-spacing: .12em; margin-bottom: .4em; }
+.orbitCover b { font: 600 .87em Orbit; color: white; text-shadow: 0 1px 4px #000; }
+.orbitCover:is(:hover,:focus-visible) { border-color: var(--blue); }
+@media (prefers-reduced-motion: no-preference) {
+  .orbitCover:is(:hover,:focus-visible) img { transform: scale(1.04); }
+}
+
+@media (orientation: portrait) {
+  .switchers {top:max(8.5vh, 57px)}
+}
+.switchers button[data-do=boostTest].active {
+  color:#ffe8a1;
+  border-color:#ffbf56;
+  background:#674413e6;
+  box-shadow:0 2px #ffbf56;
+}
+@media (orientation: portrait), (max-width: 580px) {
+  .switchers {display:grid;grid-template-columns:repeat(4,auto);max-width:96vw}
+  .switchers button {min-height:30px;padding:5px 6px}
+  .switchers button:nth-child(7) {grid-column:span 2}
+}
+@media (max-width: 580px) and (orientation: landscape) {
+  .switchers {top:1vh}
+  .switchers button {min-height:24px}
+}
+
+.rescue{border-left:2px solid #62dedc;background:linear-gradient(100deg,#06344b9c,#16233b4a);margin:12px 0;padding:13px 16px;line-height:1.6;font-size:clamp(14px,1.4vw,17px);color:#d8e8f2;text-align:left}
+.rescue header{display:flex;align-items:center;flex-wrap:wrap;gap:5px 14px;margin-bottom:5px}
+.rescue header b{letter-spacing:.08em;margin-right:auto;color:white}
+.rescue span{font-size:.8em;color:#a6b7cb}
+.rescue span.ok,.rescue strong{color:#85f0eb}
+.rescue span.miss{color:#ffad8f}
+.rescue strong{font-size:.94em;font-weight:500}
+@media(max-height:490px){.rescue{font-size:13px;padding:7px 10px;margin:6px 0}}
+
+@media(max-height:420px) and (orientation:landscape){
+  .panel:has([data-do=continue]):has(.rescue){width:min(96vw,56em);padding:.7em 1.4em}
+  .panel:has(.rescue) .kicker{display:none}
+  .panel:has(.rescue) h2{margin:0;font-size:1.45em}
+  .panel:has(.rescue) h2+p{margin:.25em 0}
+  .panel:has(.rescue) .rescue{line-height:1.35}
+}
+
+/* Same simulation gate as the arcs on the wings, including the second pad. */
+:is(#wheel, .touch) button[data-evasion='track'] {
+  border-color: #ffb566;
+  box-shadow: inset 0 0 14px #ff974965;
+}
+:is(#wheel, .touch) button[data-evasion='now'] {
+  color: #fff;
+  background: radial-gradient(circle, #0874df, #112d77);
+  border-color: #e0ffff;
+  box-shadow: 0 0 0 3px #20c9ff, 0 0 18px 5px #138fffbb, inset 0 0 12px #70dfff;
+}
+:is(#wheel, .touch) button[data-evasion='perfect'] {
+  border-color: #cdffec;
+  color: #c0ffea;
+  box-shadow: 0 0 9px #30e8ba, inset 0 0 17px #30e8baa8;
+}
+
+.memory28{background:#050f1ce0;border:1px solid #4a779855;padding:1em;margin-bottom:1em}
+.memory28 header{letter-spacing:.14em;margin-bottom:.8em;color:#eaf6ff}
+.tracks28{display:flex;gap:.28em}
+.tracks28 button,.memory28 [data-do=knock28]{background:#193147;min-height:44px;color:#95c2dd;padding:.35em;flex:1}
+.tracks28 button[aria-pressed=true]{color:#cafffa;background:#24556c;box-shadow:inset 0 -2px #92fff2}
+.memory28 [data-do=knock28]{width:100%;color:#ffe3a5;background:#42342366;border:1px solid #c395504d}
+.tape28{position:relative;margin-top:.9em;color:var(--ink);overflow:hidden}
+.tape28 small{font:normal .86em system-ui}
+.tape28 svg{display:block;margin-top:.65em;width:100%;background:repeating-linear-gradient(90deg,#49749938 0px,#49749938 1px,transparent 1px,transparent 8.333%)}
+.tape28 p{margin:.5em 0 .9em;min-height:5.1em}
+.memory28 .reply28{color:#ffd996;margin-bottom:0}
+@media (prefers-reduced-motion:no-preference){
+ .reading28 svg{animation:head28 3s linear}
+}
+@keyframes head28{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+
+/* Echo the ship's first flash on the thumb control, without a looping blink. */
+:is(#wheel,.touch) button[data-chime='0']{--chime31:#25e8ff}
+:is(#wheel,.touch) button[data-chime='1']{--chime31:#ffb33b}
+:is(#wheel,.touch) button[data-chime='2']{--chime31:#dd76ff}
+:is(#wheel,.touch) button:is([data-chime='0'],[data-chime='1'],[data-chime='2']){
+  color:white;border-color:var(--chime31);
+  box-shadow:0 0 0 2px var(--chime31),inset 0 0 14px var(--chime31);
+}
+
+/* Nominal contact 600 ms into a 900 ms trace. Keep text for non-colour readers. */
+.result31 {display:flex;flex-wrap:wrap;align-items:baseline;gap:.4em 1em;justify-content:space-between}
+.result31 strong {color:#89f6ff;font-size:1.2em}
+.result31 span,.legend31 {color:#bbcede;font-size:.91em}
+.trace31 {list-style:none;margin:1em 0 .55em;padding:0;font-variant-numeric:tabular-nums}
+.trace31 li {display:grid;grid-template-columns:8em 3em 3.1em 1fr;align-items:center;
+  gap:.5em;padding:.44em .24em;border-bottom:1px solid #c3f6ff24;--mark:#9facbc}
+.trace31 .early {--mark:#ffc160}
+.trace31 .late {--mark:#ff8990}
+.trace31 .perfect {--mark:#78f6db}
+.trace31 b {color:var(--mark)}
+.trace31 i {text-align:right;font-style:normal}
+.trace31 li div {position:relative;height:.6em;margin:0 .35em;
+  background:linear-gradient(90deg,#7197ae36 var(--gate),#47c7d466 var(--gate) 66.67%,#7197ae36 66.67%)}
+.trace31 li div:before {content:'';position:absolute;top:-.24em;bottom:-.24em;left:66.6667%;width:1px;background:white}
+.trace31 li div:after {content:'✦';position:absolute;top:50%;left:var(--cue);transform:translate(-50%,-50%);
+  color:#e9faff;font-size:.86em;text-shadow:0 0 5px #7eadff;line-height:1}
+.trace31 u {position:absolute;top:50%;transform:translate(-50%,-50%);width:.93em;height:.93em;
+  border:1px solid #bacdde;border-radius:50%;box-shadow:0 0 0 1px #08131f;pointer-events:none}
+.trace31 em {position:absolute;z-index:1;top:50%;transform:translate(-50%,-50%) rotate(45deg);height:.63em;width:.63em;
+  background:var(--mark);box-shadow:0 0 0 1px #031522,0 0 7px var(--mark)}
+@media (max-width:510px) {
+  .panel:has(.trace31){padding:1.15em}
+  .trace31 li {grid-template-columns:7.45em 2.4em 2.85em 1fr;font-size:12px;gap:.24em;padding:.69em 0}
+  .legend31 {font-size:11px}
+}
+@media (max-height:495px) {
+  .panel:has(.trace31){padding:.5em 1.2em;width:min(94vw,48em);font-size:12px}
+  .panel:has(.trace31) .kicker{display:none}
+  .panel:has(.trace31) h2{font-size:1.32em;margin:0}
+  .trace31 {margin:.22em 0}
+  .trace31 li{padding:.14em 0}
+  .panel:has(.trace31) p,.panel:has(.trace31) .actions{margin:.38em 0;line-height:1.3}
+}
+.optics32 {
+  position: fixed;
+  top: 0;
+  left: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  contain: strict;
+}
