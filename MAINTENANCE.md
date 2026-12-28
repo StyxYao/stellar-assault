@@ -484,3 +484,10 @@
 - 怎么验的：bypy list 网盘大小逐项一致：Play 166053367、Chrome 32111992、Web 164446865、Handoff 1361396；本地 npm test、npm run build、package.py、compact.py 均 PASS；GitHub main=e551280，tag=v2.0.0-alpha.36.1
 - 产物：`/apps/bypy/Stellar Assault 3D/Stellar-Assault-Alpha36.1-{Play,Chrome,Web,Handoff}.zip`；本地 release 同版
 - 交接：BGM 以 Alpha36 为基准 +150%（×2.5，clamp 1.0）；若实际听感过响，只需把 src/score.js 的 BGM_VOLUME_SCALE 改回 1.5；未部署公网
+
+### 2026-12-28 19:05 ｜ dsh ｜ Alpha 36.1 CI 修复：补齐被 .gitignore 排除的构建视频
+- 改了什么：`.gitignore` 增加 art/iris27.mp4、inbound26.mp4、safe26.mp4、lost26.mp4、kiln24.mp4、contact0–4.mp4 例外，并把这 10 个构建必需视频纳入 Git；未改代码、BGM、玩法或已上传发行包
+- 为什么：GitHub CI 的 Build 步骤失败；本地有这些视频而远端没有，`build.mjs` 在读取 art/iris27.mp4 时报错。Alpha36 Source.zip 原本包含这些视频，但 GitHub 源码入库时被 `.gitignore` 过滤
+- 怎么验的：本地同一提交重新 `npm run build`、`npm test`、`python3 package.py`、`python3 forge/compact.py`；逐个确认 10 个文件已 tracked；CI 结果见后续 commit
+- 产物：GitHub main 更新；tag 将指向包含全部构建素材的 36.1 提交；Baidu 包体内容不受影响
+- 交接：以后新增被 gitignore 的 mp4/音频/模型，必须核对 build.mjs 依赖并在 CI 里验证
