@@ -4,7 +4,7 @@
 
 ## 2026-12-28 · 六秒之后
 
-当前目录为 stellar-assault-3d-alpha36.1。先运行 npm test 和 npm run build。用 Chrome 打开 release/Stellar-Assault-3D.html。运行 node qa/look36.mjs 抽帧，node qa/preview36.mjs 与 python3 forge/preview36.py 生成 30 秒实战预览。Web 版使用 build/site，Play 保留过场，Chrome 轻量包删去预录视频。
+当前目录为 stellar-assault-3d-alpha36.2。先运行 npm test 和 npm run build。用 Chrome 打开 release/Stellar-Assault-3D.html。运行 node qa/look36.mjs 抽帧，node qa/preview36.mjs 与 python3 forge/preview36.py 生成 30 秒实战预览。Web 版使用 build/site，Play 保留过场，Chrome 轻量包删去预录视频。
 
 - 战役入门时刻由 src/transit36.js 同步实战、音效、摄影与无线电。qa/transit36.mjs 逐关检查敌人、弹道和两个方向的切换。不要把过门改成暂停模拟的 cross25。
 - 第五关折射取自 art/vision36.jpg。更新图集用 qa/vision36.mjs，修改后重新构建。src/lightfold36.js 负责过场，src/slipstream36.js 负责实战。敌机副本只显示，不参与碰撞。
