@@ -477,3 +477,10 @@
 - 怎么验的：`npm ci` PASS；`npm run build` PASS（Site 15.6 MB / Offline 223.6 MB）；`npm test` PASS（全部 72 组）；`python3 package.py` PASS；`python3 forge/compact.py` PASS；版本/包名为 Alpha36.1
 - 产物：本地 release/Stellar-Assault-Alpha36.1-Play/Chrome/Web/Handoff/Source/Blender/UE5；Baidu 上传进行中；未推送前工作树为 main-36
 - 交接：BGM 按“增加 150%”= ×2.5 处理；若用户本意是调到 150% 应只留 1.5，常量在 src/score.js
+
+### 2026-12-28 18:20 ｜ dsh ｜ Alpha 36.1 百度网盘上传与校验
+- 改了什么：无代码改动；用 alpha24 的 bypy24 把 Alpha36.1 Play/Chrome/Web/Handoff 四个发布包上传到 `/apps/bypy/Stellar Assault 3D/`；Source/Blender/UE5 按既有规则留本机；GitHub main 与 tag 已推送
+- 为什么：用户要求维护后更新 Git 并传百度
+- 怎么验的：bypy list 网盘大小逐项一致：Play 166053367、Chrome 32111992、Web 164446865、Handoff 1361396；本地 npm test、npm run build、package.py、compact.py 均 PASS；GitHub main=e551280，tag=v2.0.0-alpha.36.1
+- 产物：`/apps/bypy/Stellar Assault 3D/Stellar-Assault-Alpha36.1-{Play,Chrome,Web,Handoff}.zip`；本地 release 同版
+- 交接：BGM 以 Alpha36 为基准 +150%（×2.5，clamp 1.0）；若实际听感过响，只需把 src/score.js 的 BGM_VOLUME_SCALE 改回 1.5；未部署公网
