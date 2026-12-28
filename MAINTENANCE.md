@@ -498,3 +498,10 @@
 - 怎么验的：`npm run build` PASS；`npm test` PASS（全部 72 组）；`python3 package.py` PASS；`python3 forge/compact.py` PASS；`git diff --check` 待提交检查
 - 产物：本地 release/Stellar-Assault-Alpha36.2-Play/Chrome/Web/Handoff/Source/Blender/UE5；百度上传进行中
 - 交接：血量按当前 6150 为 200% 的 0.75 倍折算；若用户本意是“原 4100 的 150%”，应改回 6150；体积 1.7 只作用于融合态，不作用晶核 1.5
+
+### 2026-12-28 20:30 ｜ dsh ｜ Alpha 36.2 GitHub/百度收尾
+- 改了什么：无代码；补记 36.2 上传与 CI 结果；HANDOFF/README 等版本说明已随代码提交
+- 为什么：完成用户要求的三项调整并同步发布
+- 怎么验的：GitHub CI 两次均 success（52292382716 main、52292371930 tag）；bypy 网盘大小与本地一致：Play 166053372、Chrome 32111974、Web 164446872、Handoff 1362687；本地 npm test（72 组）、build、package.py、compact.py 均通过
+- 产物：GitHub main=ccce6ae、tag=v2.0.0-alpha.36.2；百度 `/apps/bypy/Stellar Assault 3D/Stellar-Assault-Alpha36.2-*`
+- 交接：血量按 6150 为 200% 的 0.75 倍折算为 4613；若应按原版本 4100×1.5=6150，请改回；体积为融合态 1.7（晶核 1.5 不变）
