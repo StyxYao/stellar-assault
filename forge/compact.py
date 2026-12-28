@@ -29,9 +29,9 @@ for key in sorted(data):
     data[key]='data:audio/ogg;base64,'+base64.b64encode(output.read_bytes()).decode()
 page=prefix+b'const ASSETS='+json.dumps(data,separators=(',',':')).encode()+b';\n'+js
 Path('build/Chat.html' if chat else 'build/Chrome.html').write_bytes(page)
-dest=Path('build/Stellar-Assault-Alpha36.1-Chat.zip' if chat else 'release/Stellar-Assault-Alpha36.1-Chrome.zip')
+dest=Path('build/Stellar-Assault-Alpha36.2-Chat.zip' if chat else 'release/Stellar-Assault-Alpha36.2-Chrome.zip')
 with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as z:
-    z.writestr('Stellar-Assault-Alpha36.1.html',page)
+    z.writestr('Stellar-Assault-Alpha36.2.html',page)
     for name in ['LICENSE','Orbitron-OFL.txt','Rajdhani-OFL.txt','THIRD_PARTY_NOTICES.md']:
         z.write(Path('build/site',name),name)
 with zipfile.ZipFile(dest) as z: assert not z.testzip()

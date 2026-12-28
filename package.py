@@ -10,7 +10,7 @@ docs_only = parser.parse_args().docs_only
 def package(kind, paths):
     if docs_only and kind not in {'Source', 'Handoff'}:
         return
-    dest=Path('release/Stellar-Assault-Alpha36.1-'+kind+'.zip')
+    dest=Path('release/Stellar-Assault-Alpha36.2-'+kind+'.zip')
     with ZipFile(dest,'w',ZIP_DEFLATED,compresslevel=6) as out:
         for p in map(Path,paths):
             assert p.exists(),p
@@ -27,7 +27,7 @@ def package(kind, paths):
             note+='\r\n进入「飞行学院 → 回响突入」直接看五机合击，或选「终章演练」从晶核战开始。练翻滚请选择「蓝光校准」。'
             if kind=='Source':
                 note+='\r\n开发者如需重新构建，请在 Stellar-Assault-3D 目录使用 Node.js 24 和 FFmpeg，执行 npm ci 及 npm run build。'
-            out.writestr('00-启动说明.txt', ('星海强袭 3D　Alpha 36.1\r\n'+note+'\r\n').encode('utf-8-sig'))
+            out.writestr('00-启动说明.txt', ('星海强袭 3D　Alpha 36.2\r\n'+note+'\r\n').encode('utf-8-sig'))
         if kind=='Source':
             for i in range(1,4):
                 name=f'bgm-encore{i}.mp3'
@@ -37,7 +37,7 @@ def package(kind, paths):
         assert not z.testzip()
         print(kind,len(z.namelist()),dest.stat().st_size,sha256(dest.read_bytes()).hexdigest())
 site=Path('build/site')
-dest=Path('release/Stellar-Assault-Alpha36.1-Web.zip')
+dest=Path('release/Stellar-Assault-Alpha36.2-Web.zip')
 music=['m','a','b','c','menu-singularity','stage4','stage5','boss2','boss3','boss4','boss5','ending-kaleidoscope']
 allowed={'iris27.mp4','inbound26.mp4','safe26.mp4','lost26.mp4','kiln24.mp4','rollcall23.mp4','reef21.mp4','salvo20.mp4','flyby18.mp4','index.html','bgm-menu-m.mp3','THIRD_PARTY_NOTICES.md','LICENSE','Orbitron-OFL.txt','Rajdhani-OFL.txt'}
 allowed.update(f'contact{i}.mp4' for i in range(5))
@@ -72,7 +72,7 @@ if cooked:
         h,rel=row.split('  ',1)
         if sha256((Path('unreal')/rel).read_bytes()).hexdigest()!=h: print('Modified UE asset',rel)
 package('UE5',trial+cooked+emitter+['forge/Pulse31.glb','forge/Pulse31.pipe','forge/pulse31.py','forge/Strata30.glb','forge/strata30.pipe','forge/strata30.py','forge/corona29.pipe','forge/corona29.py','forge/Corona29.glb','forge/Lock28.blend','forge/lock28.py','forge/iris27.py','forge/Iris27.blend','forge/ark26.py','forge/Ark26.blend','forge/Kiln24.blend','forge/kiln24.py','forge/relay23.py','forge/Relay23.blend','forge/proof23.py','forge/validate23.py','forge/Carbon19','forge/README.md'])
-master=Path('release/Stellar-Assault-Alpha36.1-Orbit-4K.mp4')
+master=Path('release/Stellar-Assault-Alpha36.2-Orbit-4K.mp4')
 if master.is_file():
     package('Orbit4K',[master])
 package('Blender',forge+emitter+['unreal/check31.py','forge/proof31.py','unreal/Content/Python/pulse31.py','unreal/DockAssets/Pulse31.fbx','unreal/DockAssets/T_Optical32.png','forge/README.md','docs/qa31/Pulse31.jpg']+([Path('build/Station17-Full.blend')] if Path('build/Station17-Full.blend').exists() else []))

@@ -219,7 +219,7 @@ export function riftShot(g, camera, entity, old, body, flare, settings) {
     m.position.set(0, 0, -36)
     m.rotation.set(0.21 * (1 - end), 0.25 * (1 - end), 0)
     m.scale.setScalar((g.merging ? 1.8 + 0.17 * end : 2.38 - 0.41 * end) * bloom)
-    centreHeart(m, camera, 1.5 + (g.merging ? .5 * smooth((t - 2) / 5) : 0))
+    centreHeart(m, camera, 1.5 + (g.merging ? .2 * smooth((t - 2) / 5) : 0))
     awaken(m, g, b, t, settings, !!g.merging)
   }
 }

@@ -491,3 +491,10 @@
 - 怎么验的：本地同一提交重新 `npm run build`、`npm test`、`python3 package.py`、`python3 forge/compact.py`；逐个确认 10 个文件已 tracked；CI 结果见后续 commit
 - 产物：GitHub main 更新；tag 将指向包含全部构建素材的 36.1 提交；Baidu 包体内容不受影响
 - 交接：以后新增被 gitignore 的 mp4/音频/模型，必须核对 build.mjs 依赖并在 CI 里验证
+
+### 2026-12-28 20:20 ｜ dsh ｜ Alpha 36.2：BGM 再 +50%，融合二阶段血量/体积下调
+- 改了什么：`src/score.js` 的 BGM_VOLUME_SCALE 由 2.5 提到 3.75（在 36.1 基础上再 +50%，单路仍 clamp 1.0）；`src/encounters.js` 融合二阶段 HP 按 200%→150% 折算为 0.75 倍：普通 6150→4613、连战 2900→2175、g.rush 5400→4050，晶核第一阶段 4500 与五回响不变；`src/world.js`/`src/liminal.js` 融合分形畸体画面放大 2.0→1.7（2.0 是 200%，1.7 是 170%），晶核 1.5 不变；qa/crystal34.mjs 的视觉镜像同步；版本/README/HANDOFF/LEGACY/包名改为 36.2
+- 为什么：用户要求 BGM 再大 50%、二阶段分形畸体血量由 200% 降到 150%、体积由 200% 改到 170%，其他不变
+- 怎么验的：`npm run build` PASS；`npm test` PASS（全部 72 组）；`python3 package.py` PASS；`python3 forge/compact.py` PASS；`git diff --check` 待提交检查
+- 产物：本地 release/Stellar-Assault-Alpha36.2-Play/Chrome/Web/Handoff/Source/Blender/UE5；百度上传进行中
+- 交接：血量按当前 6150 为 200% 的 0.75 倍折算；若用户本意是“原 4100 的 150%”，应改回 6150；体积 1.7 只作用于融合态，不作用晶核 1.5

@@ -1072,7 +1072,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
         const f=scaleAt(b.z)
         bend33(broken.position.set(b.x*f,b.y*f,-b.z))
         broken.scale.setScalar(f*1.08)
-        centreHeart(broken, camera, 2)
+        centreHeart(broken, camera, 1.7)
         awaken(broken,game,b,game.timer-game.anchorTime+age,settings)
       } else {
         broken.rotation.set(0.16 * Math.sin(b.t), 0.14 * Math.sin(b.t * 2), steadyRoll(b))
@@ -1310,7 +1310,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       if (stage===4) refractions.raider(a,m)
       if (a.big) {
         if (a.fractal) {
-          centreHeart(m, camera, a.crystal ? 1.5 : 2)
+          centreHeart(m, camera, a.crystal ? 1.5 : 1.7)
           awaken(m, game, a, game.timer - game.anchorTime, settings)
           continue
         }

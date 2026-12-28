@@ -27,7 +27,7 @@ const states = new WeakMap()
 // Match both the initial level and the continuous gameplay fader. The five
 // boss themes, menu, movies and final credits have independent arrangements.
 const stageThemes = new Set(['m', 'a', 'b', 'stage4', 'stage5', 'encore1', 'encore2', 'encore3'])
-export const BGM_VOLUME_SCALE = 2.5
+export const BGM_VOLUME_SCALE = 3.75
 export const bgmLevel = (level) => Math.min(1, level * BGM_VOLUME_SCALE)
 export const musicGain = (name) => stageThemes.has(name) ? 0.212 : 0.106
 

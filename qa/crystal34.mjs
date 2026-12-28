@@ -131,7 +131,7 @@ try {
         camera.lookAt(0,0,-36)
         heart.position.set(0,0,-36)
         heart.scale.setScalar(1.8)
-        centreHeart(heart, camera, 1.5 + .5 * smooth(2, 7, t - 30))
+        centreHeart(heart, camera, 1.5 + .2 * smooth(2, 7, t - 30))
         awaken(heart, g, boss, t-30, opts, true)
       } else {
         light.scale.setScalar(0.01)
@@ -143,7 +143,7 @@ try {
         boss.y = heart.position.y / (1 + 0.023 * 36)
         boss.beam = boss.fire = 0.6 + 0.6 * Math.sin(t * 2)
         heart.scale.setScalar(1.97)
-        centreHeart(heart, camera, boss.crystal ? 1.5 : 2)
+        centreHeart(heart, camera, boss.crystal ? 1.5 : 1.7)
         awaken(heart, g, boss, t - 10, opts)
       }
       if (cinema) {

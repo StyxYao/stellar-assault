@@ -265,7 +265,8 @@ export function assemble(g, fused = !!g.merging) {
     rush = g.opts.mode === 1,
     // Real rush pilots carry upgraded loadouts through both rift fights.
     crystalHp = g.rush ? 4100 : rush ? 1700 : 4500,
-    fusedHp = g.rush ? 5400 : rush ? 2900 : 6150,
+    // Second-phase fused HP: balance request reduces the prior 200% setting to 150%.
+    fusedHp = Math.round((g.rush ? 5400 : rush ? 2900 : 6150) * 0.75),
     hp = Math.round((fused ? fusedHp : crystalHp) * f),
     shardHP = Math.round((rush ? 71 : 99) * f)
   for (const p of g.team) {
