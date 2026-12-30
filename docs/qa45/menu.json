@@ -1,0 +1,186 @@
+[
+  {
+    "first": [
+      1,
+      true,
+      0,
+      true,
+      "menu"
+    ],
+    "second": [
+      1,
+      false,
+      0.684069,
+      false,
+      "menu"
+    ],
+    "allow": false
+  },
+  {
+    "width": 1440,
+    "id": "menu",
+    "m": [
+      "menu",
+      0,
+      0,
+      828
+    ]
+  },
+  {
+    "width": 1440,
+    "id": "school",
+    "m": [
+      "school",
+      0,
+      742,
+      null
+    ]
+  },
+  {
+    "width": 1440,
+    "id": "archive",
+    "m": [
+      "archive",
+      0,
+      529,
+      null
+    ]
+  },
+  {
+    "width": 1440,
+    "id": "guide",
+    "m": [
+      "guide",
+      0,
+      759,
+      null
+    ]
+  },
+  {
+    "width": 1440,
+    "id": "options",
+    "m": [
+      "options",
+      0,
+      759,
+      null
+    ]
+  },
+  {
+    "width": 390,
+    "id": "menu",
+    "m": [
+      "menu",
+      0,
+      0,
+      828
+    ]
+  },
+  {
+    "width": 390,
+    "id": "school",
+    "m": [
+      "school",
+      0,
+      580,
+      null
+    ]
+  },
+  {
+    "width": 390,
+    "id": "archive",
+    "m": [
+      "archive",
+      0,
+      406,
+      null
+    ]
+  },
+  {
+    "width": 390,
+    "id": "guide",
+    "m": [
+      "guide",
+      0,
+      580,
+      null
+    ]
+  },
+  {
+    "width": 390,
+    "id": "options",
+    "m": [
+      "options",
+      0,
+      580,
+      null
+    ]
+  },
+  {
+    "width": 844,
+    "id": "menu",
+    "m": [
+      "menu",
+      0,
+      0,
+      828
+    ]
+  },
+  {
+    "width": 844,
+    "id": "school",
+    "m": [
+      "school",
+      0,
+      352,
+      null
+    ]
+  },
+  {
+    "width": 844,
+    "id": "archive",
+    "m": [
+      "archive",
+      0,
+      296,
+      null
+    ]
+  },
+  {
+    "width": 844,
+    "id": "guide",
+    "m": [
+      "guide",
+      0,
+      357,
+      null
+    ]
+  },
+  {
+    "width": 844,
+    "id": "options",
+    "m": [
+      "options",
+      0,
+      357,
+      null
+    ]
+  },
+  {
+    "first": [
+      1,
+      false,
+      1.417643,
+      false,
+      "menu"
+    ],
+    "second": [
+      1,
+      false,
+      2.519869,
+      false,
+      "menu"
+    ],
+    "allow": true
+  }
+]

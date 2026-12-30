@@ -28,6 +28,11 @@ const res = await build({
 })
 const data = (p, m) => 'data:' + m + ';base64,' + fs.readFileSync(p).toString('base64')
 let files = {}
+for (const name of ['tear44','spool44','latch44']) files[name]=data('art/foley44/'+name+'.mp3','audio/mpeg')
+for (const id of ['dawn44','encore4','encore5']) {
+  const path='art/encore/'+id+'.mp3'
+  if (fs.existsSync(path)) files['bgm-'+id]=data(path,'audio/mpeg')
+}
 if(fs.existsSync('art/vision36.jpg')) files.vision36=data('art/vision36.jpg','image/jpeg')
 files.irisFilm27=data('art/iris27.mp4','video/mp4')
 const rescueFilms = ['inbound26','safe26','lost26']
@@ -73,9 +78,11 @@ for (let i = 0; i < 6; i++)
     'art/' + (i === 5 ? 'b5_entity' : 'boss_' + (i + 1) + '_phase' + (i === 4 ? 1 : 3)) + '.png',
     'image/png',
   )
-if (!fs.existsSync('build/bay.jpg'))
-  execFileSync('ffmpeg', ['-v', 'error', '-i', 'art/bay.png', '-q:v', '2', 'build/bay.jpg'])
-files.bay = data('build/bay.jpg', 'image/jpeg')
+// A QA contact sheet can share the same basename. Regenerate the hangar
+// from the original plate on every build, isolated from QA output.
+fs.mkdirSync('build/plates', { recursive: true })
+execFileSync('ffmpeg', ['-y','-v', 'error', '-i', 'art/bay.png', '-q:v', '2', 'build/plates/bay.jpg'])
+files.bay = data('build/plates/bay.jpg', 'image/jpeg')
 for (let i = 0; i < 5; i++) {
   let path = 'build/sky' + i + '.jpg'
   if (!fs.existsSync(path))
@@ -95,7 +102,7 @@ for (let i = 0; i < 5; i++) {
 }
 // A small embedded version of each sky survives even a failed external JPEG.
 for (const key of ['bay', 0, 1, 2, 3, 4]) {
-  const source = key === 'bay' ? 'build/bay.jpg' : 'build/sky' + key + '.jpg'
+  const source = key === 'bay' ? 'build/plates/bay.jpg' : 'build/sky' + key + '.jpg'
   const path = 'build/base42-' + key + '.jpg'
   if (!fs.existsSync(path) || fs.statSync(path).mtimeMs < fs.statSync(source).mtimeMs)
     execFileSync('ffmpeg', ['-v','error','-y','-i',source,'-vf','scale=512:-2:flags=lanczos','-q:v','5',path])
@@ -174,7 +181,8 @@ const worker431 = await build({
 })
 const preload = 'const takeEffects431=(' + preload431.toString() + ')(' +
   JSON.stringify(worker431.outputFiles[0].text).replace(/</g, '\\u003c') + ');'
-const bundle = (files) =>
+import {withLogo} from './brand/trial.mjs'
+const bundle = (files) => withLogo(
   source('src/index.html')
     .replace('/*STYLE*/', () =>
       style31
@@ -188,13 +196,13 @@ const bundle = (files) =>
         JSON.stringify(files) +
         ';\n' +
         res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'),
-    )
+    ))
 const page = bundle(files)
 fs.writeFileSync('release/Stellar-Assault-3D.html', page)
 const site = 'build/site/'
 fs.mkdirSync(site, { recursive: true })
 // Move retired optional tracks out of the public directory on incremental builds.
-for (const key of ['bgm-encore1', 'bgm-encore2', 'bgm-encore3']) {
+for (const key of ['bgm-encore1', 'bgm-encore2', 'bgm-encore3','bgm-dawn44','bgm-encore4','bgm-encore5']) {
   const output = site + key + '.mp3'
   if (!(key in files) && fs.existsSync(output))
     fs.renameSync(output, 'build/retired-' + Date.now() + '-' + key + '.mp3')
@@ -230,5 +238,6 @@ for (const f of [
   'art/Rajdhani-OFL.txt',
 ])
   fs.copyFileSync(f, site + f.split('/').at(-1))
+fs.appendFileSync(site + 'THIRD_PARTY_NOTICES.md', '\n\n' + fs.readFileSync('art/foley44/CREDITS.md','utf8'))
 console.log('Site HTML', fs.statSync(site + 'index.html').size)
 console.log('Offline build', Math.round(page.length / 1e5) / 10, 'MB')

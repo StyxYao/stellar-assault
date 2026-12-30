@@ -78,7 +78,7 @@ for (let view = 0; view < 4; view++) {
     game.timer = i / 30
     chase(camera, game, 1 / 30, { view, shake: true }, 0, course(game))
     const gate=transit36(game)
-    const impulse=lensImpulse37(gate.surge,gate.lag)
+    const impulse=lensImpulse37(gate.surge,gate.lag,gate.kick44)
     if (last) {
       assert.ok(last.pos.distanceTo(camera.position) < 0.08)
       assert.ok(last.rotation.angleTo(camera.quaternion) < 0.005)

@@ -282,6 +282,7 @@ export function hud(game, state, dt, t) {
     return
   }
   if (game.witness41 > 0) return witnessHud(c,w,h,game,!guest && !game.album)
+  if (game.field45) return radio(game,h*.8)
   if (game.cross25 > 0) return crossingHud25(c, w, h, game, s, !guest && !game.album)
   if (game.entry || game.shift25) {
     const i = game.stage, shift = !!game.shift25

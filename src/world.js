@@ -7,7 +7,7 @@ import {witnessRenderer} from './setpiece41.js'
 import { echoes40 } from './afterimage40.js'
 import { railBursts40 } from './rail40.js'
 import { bounce39 } from './bounce39.js'
-import { epoch40, transit36 } from './transit36.js'
+import { epoch40, transit36, campaign37 } from './transit36.js'
 import { slipstream36 } from './slipstream36.js'
 import { guardShell33, tuneGuard33 } from './aegis33.js'
 import { bend33, curved33, setRoute33, faceRoute35, attitude33, orient33 } from './corridor33.js'
@@ -782,9 +782,9 @@ function flightMaterials431(stage,code,q) {
   return jobs
 }
 let route=course(null)
-function scenery(t, travel, menu, rolling, capital, calm, beams, opening = 0, clearance = 0) {
+function scenery(t, travel, menu, rolling, capital, calm, beams, opening = 0, clearance = 0, limb44 = 0) {
   travel+=route.distance
-  runway.draw(route,travel,sector,t,quality)
+  runway.draw(route,travel,sector,t,quality,limb44)
   deck.visible = !route.active && !menu && (sector === 0 || sector === 1) && !capital
 
   separators(route,travel,t,sector===2 && !menu && quality===2 && !capital,calm,opening)
@@ -829,7 +829,9 @@ function scenery(t, travel, menu, rolling, capital, calm, beams, opening = 0, cl
       !menu && ((sector === 0 && !capital) || (sector === 3 && i % 2 === 0) || (sector === 4 && i === 0))
   }
   for (let [i, [x, y, d, size]] of debris.entries()) {
-    bend33(dummy.position.set(x, y, (menu ? -55 : 17) - ((d - (travel % 310) + 310) % 310)))
+    dummy.position.set(x,y,(menu ? -55 : 17) - ((d - (travel % 310) + 310) % 310))
+    if(!menu && sector===0) clearLane45(dummy.position,size)
+    bend33(dummy.position)
     if (capital) {
       dummy.position.x *= 1.65
       dummy.position.y *= 1.52
@@ -880,8 +882,11 @@ export function cinema(cut, store) {
   movieRenderer(cut, store)
   quality = -1
 }
+import {clearLane45,install45,position45,thrust45} from './carrier45.js'
+import {hangarDirector} from './hangar45.js'
+const frameHangar45=hangarDirector()
 let pose
-export function render({ state, game, code, t, dt, settings, stage, previous = null, fraction = 1 }) {
+export function render({ state, view45=state, game, code, t, dt, settings, stage, previous = null, fraction = 1 }) {
   pose = null
   const menu = !game
   if (state!=='menu' && bay) launch431.reset()
@@ -999,7 +1004,20 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     !game.opts.mode && !game.opts.training && !game.opts.range && !game.lesson && !game.orbit &&
     !(game.drill>=0) && game.spawnTime===360 && !game.boss
     ? T.MathUtils.smoothstep(game.timer-at41[stage],-5.1,-.7)*(1-T.MathUtils.smoothstep(offset431,.65,4.6)) : 0
-  scenery(t, menu ? t * 2.5 : game.travel, menu, roll || lead?.dash > 0.85, capital, settings.calm,game?.beams,menu || !quality || settings.calm ? 0 : epoch40(game)?.fade || 0,clearance431)
+  // The dead ring never sets jump.active. Slide the background arches
+  // and the cathedral spires apart before the debris reaches their depth.
+  const debrisPass44 = !menu && stage===3 && game.spawnTime===360 && campaign37(game)
+    ? T.MathUtils.smoothstep(game.timer,53,58)*(1-T.MathUtils.smoothstep(game.timer,64.65,69)) : 0
+  // Clear rotating rails before a foreground planet crosses the flight line.
+  const orbit44 = menu || !quality || settings.calm ? null : epoch40(game)
+  const limb44 = orbit44 && (stage===2 || (stage!==3 && orbit44.leg===1)) ? orbit44.fade : 0
+  // Let the fourth chapter's toroid and its returning fragments read
+  // through the arch instead of crawling behind a near pillar.
+  const clearRing45 = !menu && stage===3 && game.phase==='run' && !game.boss &&
+    game.spawnTime===360 && !settings.calm && q && campaign37(game)
+    ? T.MathUtils.smoothstep(game.timer,143,149)*(1-T.MathUtils.smoothstep(game.timer,158.4,163)) : 0
+  const room44 = Math.max(debrisPass44, jump.gate, limb44)
+  scenery(t, menu ? t * 2.5 : game.travel, menu, roll || lead?.dash > 0.85, capital, settings.calm,game?.beams,Math.max(room44*1.42,orbit44?.fade || 0),Math.max(clearance431,room44,clearRing45),limb44)
   if (menu) {
     resetRig()
     if (lastCode !== code) {
@@ -1012,14 +1030,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       hangar.add(hero)
     }
     const narrow = camera.aspect < 1.06
-    camera.fov = 42
-    camera.position.set(0, 0, 9)
-    camera.lookAt(0, 0, 0)
-    hero.position.set(
-      narrow ? -camera.aspect * 0.76 : camera.aspect * 1.38,
-      narrow ? 1.35 : 1.01 + Math.sin(t * 0.8) * 0.11,
-      0,
-    )
+    frameHangar45(view45,dt,t,settings.calm,camera,hero,sun,edgeLight,world,sky)
     if (performance.now() - lastInspect > 2400) {
       yawOffset = Math.atan2(Math.sin(yawOffset), Math.cos(yawOffset)) * Math.exp(-dt * 3)
       pitchOffset *= Math.exp(-dt * 3)
@@ -1034,7 +1045,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     nozzleDrive26(t,settings.calm,settings.quality)
     pulse31(hero,code,null,t,settings)
     hero.scale.setScalar(narrow ? 0.66 * camera.aspect : Math.min(1.08, 0.542 * camera.aspect))
-    sky.style.transform = 'scale(1.08) translate(' + Math.sin(t * 0.15) * 1.7 + '%,0)'
+
   } else {
     const [x, y] = chase(
       camera,
@@ -1125,7 +1136,12 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
         }
       }
     }
-    if (jump.inside<.5 && (stage === 0 || stage === 3) && !game.boss) {
+    if(stage===0 && !game.boss && !live43 && !game.entry && !game.beyond && game.phase==='run'){
+      const ark=entity('carrier45',()=>install45(model('ark',carrier),flare))
+      ark.visible=position45(ark,game.timer)
+      if(ark.visible) thrust45(ark,game.timer,settings.calm)
+    }
+    if (jump.inside<.5 && stage === 3 && !game.boss) {
       const escort = stage === 3 && ASSETS.ark26
       const ark = entity(escort ? 'tender26' : 'carrier', () => escort ? model('transport', freighter) : model('ark', carrier))
       if (escort) ark.scale.setScalar(4.2)
@@ -1603,7 +1619,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     back.intensity = 5.6
   } else {
     back.color.set([0x69caff, 0xc464ff, 0xff5826, 0xffd069, 0x468eff][stage])
-    back.intensity = menu ? 1.45 : 2.9
+    back.intensity = menu ? 1.45*(1-(sun.userData.shade45||0)) : 2.9
     if (game?.beyond || game?.phase === 'rift') {
       back.color.set(0xff9959)
       back.intensity = 4.8

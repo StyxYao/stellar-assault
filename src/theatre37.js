@@ -238,7 +238,18 @@ export function theatre37(world) {
     // The skyline enters and leaves beyond the vertical frustum as one
     // continuous object. Hull, planet, rigging, lights keep their proportions.
     const shot = moment || epoch
-    if (shot) {
+    if (epoch && (epoch.stage===2 || (epoch.stage!==3 && epoch.leg===1))) {
+      // One continuous pass. Preserve physical radii, start beyond the far
+      // plane and clear the camera with the last ring behind us. Correct
+      // the bend only up to the cockpit, never wrap it around behind us.
+      const t=epoch.age
+      const dz=epoch.stage===4 ? 8*t+1.15*Math.min(t,0)**3+.78*Math.max(t-1,0)**3 :
+        18*t+Math.min(t,0)**3+.28*Math.max(t,0)**3
+      const before=bend33(origin.set(0,0,epoch.z))
+      const after=bend33(end.set(0,0,Math.min(0,epoch.z+dz)))
+      root.position.addScaledVector(after.sub(before),fit)
+      root.position.z=dz*fit+(1-fit)*epoch.z
+    } else if (shot) {
       // Docking cranes, falling ice and the rewind have different axes
       // of motion. The fifth chapter deliberately retraces the entry.
       const drift = 208 * (1 - shot.fade) ** 2

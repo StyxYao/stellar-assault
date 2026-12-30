@@ -1,0 +1,142 @@
+[
+  {
+    "width": 1440,
+    "height": 810,
+    "geometries": [
+      112,
+      112,
+      112
+    ],
+    "codes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "actions": 171,
+    "states": [
+      "school",
+      "gallery",
+      "dispatch",
+      "menu",
+      "archive",
+      "guide",
+      "options",
+      "access",
+      "keys"
+    ],
+    "music": 1,
+    "playing": true,
+    "clock": 5.741225
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "geometries": [
+      112,
+      112,
+      112
+    ],
+    "codes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "actions": 171,
+    "states": [
+      "school",
+      "gallery",
+      "dispatch",
+      "menu",
+      "archive",
+      "guide",
+      "options",
+      "access",
+      "keys"
+    ],
+    "music": 1,
+    "playing": true,
+    "clock": 11.43065
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "geometries": [
+      112,
+      112,
+      112
+    ],
+    "codes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "actions": 171,
+    "states": [
+      "school",
+      "gallery",
+      "dispatch",
+      "menu",
+      "archive",
+      "guide",
+      "options",
+      "access",
+      "keys"
+    ],
+    "music": 1,
+    "playing": true,
+    "clock": 17.134813
+  },
+  {
+    "width": 1024,
+    "height": 768,
+    "geometries": [
+      112,
+      112,
+      112
+    ],
+    "codes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "actions": 171,
+    "states": [
+      "school",
+      "gallery",
+      "dispatch",
+      "menu",
+      "archive",
+      "guide",
+      "options",
+      "access",
+      "keys"
+    ],
+    "music": 1,
+    "playing": true,
+    "clock": 22.838207
+  }
+]

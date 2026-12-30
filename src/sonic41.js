@@ -113,7 +113,11 @@ export function soundstage41(ctx, desk, k, o, v, t) {
     layer('depth', 0.063, 0.97, 0.28, 1.3, 0.77, -x, x, 850)
     return
   }
-  if (scene) return sceneAudio42(stage, o.kind, layer)
+  if (scene) {
+    if (stage===1 && o.kind==='burst') layer('tear44',0,2.21,.51,1.02,.78,.21,-.38,5400)
+    if (stage===4 && o.kind==='charge') layer('spool44',.84,1.2,.44,1,.89,-.3,.27,6700)
+    return sceneAudio42(stage, o.kind, layer)
+  }
   const side = x || -0.57
   layer('wave', 0, 1.79, 0.39, 0.78, 0.57, side * 0.6, 0, 3860)
   layer('shear0', 0.026, 0.51, 0.42, 1.17, 0.58, side, -side, 5600)

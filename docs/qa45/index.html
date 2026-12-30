@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星海强袭 · 镜头回看</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 52% -10%,#112a40 0,transparent 65%),#060c13;color:#eff7ff;font:16px/1.65 system-ui,sans-serif}main{margin:auto;width:min(92%,1480px);padding:2vh 0 5vh}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:1rem}header{margin:1vh 0 3vh}header img{width:min(51vw,300px)}small,.mono{font:12px/1.4 ui-monospace,monospace;letter-spacing:.1em;color:#80dfff}header div{text-align:right}h1{font-size:clamp(18px,2vw,26px);letter-spacing:.15em;margin:0}section{display:grid;grid-template-columns:minmax(0,1fr) clamp(230px,21vw,310px);gap:2vw}video,#still{width:100%;height:100%;display:block;object-fit:contain;background:black}#frame{aspect-ratio:16/9;position:relative;box-shadow:0 12px 50px #0006}#frame [hidden],[hidden]{display:none}aside{display:grid;align-content:start;gap:1px}button,a{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}button{background:#101f2d;border:0;padding:.6em .8em}button:focus-visible,a:focus-visible{outline:2px solid #ffd181;outline-offset:-2px}aside button{text-align:left;font-weight:600;border-left:3px solid transparent;position:relative;padding:clamp(11px,1.15vw,19px) 8px clamp(11px,1.15vw,19px) 14px}button[aria-pressed=true]{background:linear-gradient(100deg,#16455c,#0f293b);border-left-color:#6ce5ff;color:white}button:hover{background:#214059}button small{font-weight:400;display:block;letter-spacing:.08em;color:#8ca7ba;margin-top:3px}button[aria-pressed=true] small{color:#86eaff}aside button span{font:12px monospace;color:#90b4c6;position:absolute;right:1em;top:1.5em}#compare{color:#ffce86;margin-top:1em;border-top:1px solid #6a5740}h2{font-size:clamp(19px,2vw,28px);margin:18px 0 0}p{margin:.4em 0;color:#b4c6d7}#strip{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}#strip button{font:14px monospace;flex:auto;padding:10px 3px}#strip button[aria-pressed=true]{color:#062335;background:#88e4ff}footer{margin-top:2.4em;border-top:1px solid #2d3c48;padding-top:1.3em;flex-wrap:wrap;font-size:14px}a{color:#8adffa;text-underline-offset:5px}footer span{color:#93a7ba;margin-right:auto}article{min-width:0}#stamp{margin-top:1rem;white-space:nowrap}#rate{display:flex;gap:4px;margin-top:14px}#rate button{font-size:13px;padding:5px 1em}#rate button[aria-pressed=true]{color:#88efff}#rate[hidden],#strip[hidden]{display:none}
+@media(max-width:850px){section{display:flex;flex-direction:column;gap:15px}aside{grid-template-columns:1fr 1fr}aside button{font-size:14px}aside button span{display:none}#compare{margin:0;grid-column:1/-1}button small{font-size:10px}header{margin:0 0 20px}p{font-size:14px}footer{margin-top:15px}footer span{width:100%}h1{letter-spacing:.04em}#stamp{font-size:10px}#strip button{min-width:17%}}
+#frame{overflow:hidden}
+#frame.inspect video{transform:scale(2.65);transform-origin:100% 0%}
+#frame.inspect #still{transform:scale(2.6);transform-origin:52% 37%}
+#frame.inspect[data-shot="4"] video{transform:scale(1.78);transform-origin:74% 2%}
+#zoom{font-size:13px;position:absolute;right:10px;top:10px;background:#031120cf;color:#b5eeff;border:1px solid #86e1ff55;box-shadow:0 1px 4px #0009}
+#zoom[aria-pressed=true]{color:#fff2d7;border-color:#ffc168}
+#zoom[hidden],#transport{display:none}
+#frame.inspect:not([data-shot="6"]) #transport{display:flex;position:absolute;left:10px;bottom:10px;gap:5px}
+#transport button{background:#031120cf;font-size:14px;border:1px solid #86e1ff55}
+</style>
+<main>
+<header><img src="bilingual.svg" alt="星海强袭 Stellar Assault"><div><small>ALPHA 45.1</small><h1>镜头回看</h1></div></header>
+<section>
+<article>
+<div id="frame"><video muted playsinline controls loop preload="metadata" poster="menu-1440-menu.jpg"></video><img hidden id="still" alt="轨道炮命中时序"><button hidden id="zoom" aria-pressed="false">放大喷口</button><div id="transport"><button>暂停</button><button>重播</button></div></div>
+<div id="rate" aria-label="播放速度"></div><div id="strip" hidden aria-label="轨道炮采样帧"></div>
+<div class="row"><h2></h2><span class="mono" id="stamp"></span></div><p aria-live="polite" id="caption"></p>
+</article>
+<aside aria-label="选择镜头"></aside>
+</section>
+<footer><span>无声实录 · 游戏内可从飞行学院进入航迹影院，选择「现场回放」。</span>
+<a href="montage.jpg">预告分镜</a><a href="report.md">验收记录</a><a href="cloud.txt">网盘校验</a></footer>
+</main>
+<script>
+const shots=[
+ ['机库运镜','HANGAR','21.1','Hangar.mp4','切换飞行学院、黑匣子、设置和指南，观察镜头如何从舰首绕到机翼，再回到机库全景。'],
+ ['救援舰伴飞','01  /  00:00.20','6.4','scenes/shot-0.mp4','右上方是伴飞舰。点「放大喷口」停在第 1.8 秒，观察六处辉光与尾迹。'],
+ ['轨道炮锁定','01  /  00:47','9.6','scenes/shot-1.mp4','跟随光束前端看向舰体。镜头内第 3.17 秒命中，穿透舰体后光束逐渐收细。'],
+ ['穿越残门','04  /  00:58.45','8.1','scenes/shot-2.mp4','观察断裂的门环如何从座舱两侧掠过。'],
+ ['环舰回卷','04  /  02:28.45','12.4','scenes/shot-3.mp4','点「放大环舰」停在第 5.5 秒。碎片沿原路拼合，舰体重组时，玩家的战机仍在向前飞行。'],
+ ['行星坍缩','05  /  02:12.25','12.1','scenes/shot-4.mp4','从行星表面的裂纹追到引力中心，观察碎片与背景的相对运动。']
+]
+const $=s=>document.querySelector(s),v=$('video'),im=$('#still'),strip=$('#strip'),rate=$('#rate'),nav=$('aside')
+const frames=[168,183,188,189,190,191,192,195,202,224]
+let speed=1,current=-1
+const box=$('#frame'),zoom=$('#zoom')
+function inspect(on){
+ box.classList.toggle('inspect',on)
+ if(on&&!v.hidden&&v.readyState>=1){
+   v.currentTime=box.dataset.shot==='1'?1.8:5.5
+   v.pause()
+ }
+ zoom.setAttribute('aria-pressed',on)
+ zoom.textContent=on?'恢复全景':({1:'放大喷口',4:'放大环舰',6:'放大命中点'}[box.dataset.shot]||'')
+}
+const [toggle,restart]=document.querySelectorAll('#transport button')
+toggle.onclick=()=>v.paused?v.play():v.pause()
+restart.onclick=()=>{v.currentTime=0;v.play()}
+v.onplay=()=>toggle.textContent='暂停'
+v.onpause=()=>toggle.textContent='播放'
+zoom.onclick=()=>inspect(!box.classList.contains('inspect'))
+v.addEventListener('dblclick',e=>{if(!zoom.hidden){e.preventDefault();zoom.click()}})
+function mark(el,i){Array.from(el.children).forEach((b,n)=>b.setAttribute('aria-pressed',n===i))}
+function button(parent,label,fn){const b=document.createElement('button');b.innerHTML=label;b.onclick=fn;parent.appendChild(b);return b}
+function view(i,play=true){
+ box.dataset.shot=i
+ zoom.hidden=![1,4,6].includes(i)
+ inspect(false)
+ const still=i===shots.length
+ v.pause();v.hidden=still;im.hidden=!still;rate.hidden=still;strip.hidden=!still;mark(nav,i)
+ if(still){sample(4);return}
+ const [title,where,duration,path,caption]=shots[i]
+ $('h2').textContent=title;$('#stamp').textContent=where;$('#caption').textContent=caption
+ v.src=path;v.playbackRate=speed
+ if(play)v.play().catch(()=>{})
+}
+function sample(i){
+ current=i
+ const f=frames[i]
+ im.src='scenes/hit-'+f+'.jpg';mark(strip,i)
+ $('h2').textContent=f<=190?'光束接近':f===191?'命中瞬间':'贯穿与爆燃'
+ $('#stamp').textContent='F'+f+' / '+(f/60).toFixed(3)+' s'
+ $('#caption').textContent='每秒 60 帧，从第 0 帧计数。用左右方向键切换采样帧。第 190 帧舰体尚未发亮，第 191 帧出现命中闪光。'
+}
+shots.forEach(([n,w,d],i)=>button(nav,n+'<span>'+d+' s</span><small>'+w+'</small>',()=>view(i)))
+button(nav,'对照命中前后<small>10 FRAMES · 60 FPS</small>',()=>view(shots.length)).id='compare'
+frames.forEach((f,i)=>button(strip,'F'+f,()=>sample(i)))
+;[.25,.5,1].forEach((r,i)=>button(rate,r+'×',()=>{speed=r;v.playbackRate=r;mark(rate,i)}))
+mark(rate,2)
+document.addEventListener('keydown',e=>{if(im.hidden||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();sample(Math.max(0,Math.min(frames.length-1,current+(e.key==='ArrowRight'?1:-1))));strip.children[current].focus({preventScroll:true})})
+view(0,false)
+</script>
+</html>

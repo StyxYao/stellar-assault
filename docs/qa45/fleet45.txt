@@ -1,0 +1,10 @@
+{
+  frames: 29660,
+  windows: 25,
+  checks: 3192246,
+  hits: 0,
+  impacts: 196,
+  offscreen: 0,
+  ends: 2702,
+  leftBehind: 0
+} []

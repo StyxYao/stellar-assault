@@ -1,0 +1,69 @@
+/* Alpha 45 | Broken Ring */
+.menu .top .brand {gap:1em;letter-spacing:.28em;color:#d5eafa;font-size:.87em}
+.menu .brand .signal {width:2.2em;height:1.05em;transform:skew(-28deg);background:linear-gradient(to right,#54dbff 20%,transparent 20% 38%,#54dbff9e 38% 58%,transparent 58% 76%,#54dbff55 76% 96%,transparent 96%);margin-left:.25em}
+.menu .brand small {font-size:.72em;color:#9abbd0;letter-spacing:.23em}
+.deck h1.sa-title {font-size:0;line-height:0;width:min(40vw,79vh);margin:1.4vh 0 0 -.35vw;transform:none;pointer-events:none}
+.sa-title img {width:100%;height:auto;display:block;filter:drop-shadow(0 3px 4px #00102ecc) drop-shadow(0 0 20px #36b8ff31)}
+.deck .sub.sa-caption {display:flex;align-items:center;letter-spacing:.15em;color:#dcefff;font-size:.96em;margin:3.5vh 0 5.8vh;font-weight:500;line-height:1.3}
+.sa-caption:before {content:"";background:linear-gradient(90deg,#56e8ff,#56e8ff54);height:2px;width:2.25em;margin-right:1em}
+.deck .sub.sa-caption:after {content:none}
+@media (orientation:portrait){
+ .deck h1.sa-title{width:min(88vw,52vh);left:50%;top:max(10vh,65px);transform:translateX(-50%);margin:0}
+ .deck .sub.sa-caption{display:none}
+}
+@media(orientation:landscape) and (max-height:580px) {
+ .deck h1.sa-title{width:min(39vw,72vh);margin-top:1.2vh}
+ .deck .sub.sa-caption{margin:2vh 0 3vh;font-size:.92em}
+}
+@media(orientation:landscape) and (max-height:420px) {
+ .deck h1.sa-title{margin-bottom:3vh}
+ .deck .sub.sa-caption{display:none}
+}
+@media(orientation:portrait) {
+ .menu .top .brand{display:none}
+ .menu .top > div:last-child{display:flex;width:100%;justify-content:space-between;align-items:center;white-space:nowrap;font-size:min(1em,3.2vw)}
+ .menu .top{top:max(1.8vh,env(safe-area-inset-top))}
+ .menu .top button{padding-inline:.52em}
+ .deck h1.sa-title{top:max(9.2vh,64px);width:min(88vw,46vh)}
+}
+@media(orientation:portrait) and (min-width:560px){
+ .menu .top > div:last-child{max-width:90%;margin-inline:auto}
+ .deck h1.sa-title{top:max(9vh,82px)}
+}
+.menu .modal {backdrop-filter:none;background:linear-gradient(90deg,#000919ce 0%,#02091975 43%,transparent 76%);justify-content:flex-start;padding-left:4vw}
+.menu .modal .panel {max-width:53vw;background:linear-gradient(145deg,#0d2138f5,#031020e0);backdrop-filter:blur(12px);border-top:2px solid #6ce5ff}
+.menu.audio-wait .bottom>span:first-child {font-size:0}
+.menu.audio-wait .bottom>span:first-child:before {content:'♫　轻触画面或按任意键开启音乐';font-size:clamp(12px,1vw,17px);color:#c5edff;letter-spacing:.08em}
+@media (max-aspect-ratio:106/100){
+ .menu .modal {padding:0 0 2dvh;justify-content:center;align-items:flex-end;background:linear-gradient(0deg,#000c21cf,transparent)}
+ .menu .modal .panel {max-width:94vw;max-height:69dvh}
+}
+@media(min-aspect-ratio:106/100) and (max-width:1024px){
+ .menu .modal {padding-left:2vw}
+ .menu .modal .panel {max-width:64vw;padding:1.1em}
+}
+
+@media (orientation:portrait), (max-height:510px) {
+ .menu.audio-wait .bottom>span:first-child{display:inline}
+ .menu.audio-wait .bottom>span:first-child:before{content:'♫　轻触开启音乐';font-size:11px}
+ .menu.audio-wait .bottom>span:last-child{font-size:0}
+ .menu.audio-wait .bottom>span:last-child button{font-size:11px}
+}
+/* Fixed playback position is kept independent from the shot's diegetic clock. */
+.strip45{position:fixed;left:4vw;bottom:max(env(safe-area-inset-bottom),3vh);font-size:clamp(11px,1vw,17px);color:#edfbff;letter-spacing:.13em;text-shadow:0 1px 4px #000,0 0 6px #000;pointer-events:none}
+.strip45 progress{display:block;margin-top:.55em;width:clamp(160px,20vw,360px);height:3px;appearance:none;border:0}
+.strip45 progress::-webkit-progress-bar{background:#a6cce04d}
+.strip45 progress::-webkit-progress-value{background:#9af3ff;box-shadow:0 0 10px #58daff}
+.strip45 progress::-moz-progress-bar{background:#9af3ff}
+.menu .panel{scrollbar-width:thin;scrollbar-color:#4790ab #0c2131;scroll-padding-bottom:4.7em}
+.menu .panel>.actions:last-child{position:sticky;bottom:0;z-index:3;background:linear-gradient(0deg,#06172afc 85%,#06172a00);padding-top:.6em}
+.menu .panel .option:focus-visible{outline:1px solid #8fe7ff;outline-offset:-2px}
+
+@media (min-aspect-ratio:4/3) {
+ .controls.skyline45{right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+}
+@media (max-width:780px){
+ .strip45.rail45{bottom:0;width:92vw}
+ .rail45 span{display:none}
+ .rail45 progress{width:100%}
+}

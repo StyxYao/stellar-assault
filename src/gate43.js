@@ -15,6 +15,7 @@ const seed = n => {
 const vec = () => new T.Vector3()
 export function gateMode43(j) {
   if (!j.active || !j.gate) return ''
+  if (j.wreck) return 'wreck'
   if (j.stage===2 && j.leg===1 && !j.arrival) return 'breach'
   if (j.stage===3 && j.leg===0 && j.arrival) return 'collapse'
   if (j.stage===4 && j.leg===1 && j.arrival) return 'rewind'
@@ -259,14 +260,14 @@ export function gate43(hull, rings, lamps) {
     }
   }
 
-  function strike(index,age,reverse,calm,quality,secondary) {
+  function strike(index,age,reverse,calm,quality,secondary,offline=false) {
     const angle=index*step
     const x=cos(angle), y=sin(angle)
     // Follow the jaw while current still flows; let ejected metal coast
     // ballistically from the point where the cannon first punched through.
     end.set(26,0,3.15).applyMatrix4(pivots[index])
     const gain=calm?.27:1
-    if (!reverse && age>-.46 && age<.62) {
+    if (!reverse && !offline && age>-.46 && age<.62) {
       const beam=ease((age+.46)/.19)*ease((.62-age)/.38)
       const front=ease((age+.46)/.46)
       const source=secondary?-69:86
@@ -292,10 +293,10 @@ export function gate43(hull, rings, lamps) {
       if(t<=0 || t>=life)continue
       const v=seed(id+8)
       const thrust=(.28+.72*v)*(5.9*t+1.6*(1-Math.exp(-4*t)))
-      const theta=(seed(id+5)-.5)*3.9
-      const radial=26+thrust*cos(theta)
+      const theta=(seed(id+5)-.5)*(offline?2.65:3.9)
+      const radial=(offline?Math.hypot(end.x,end.y):26)+thrust*cos(theta)
       const tangent=thrust*sin(theta)
-      a.set(radial*x-tangent*y,radial*y+tangent*x,2.65+thrust*(seed(id+83)-.42)*1.4)
+      a.set(radial*x-tangent*y,radial*y+tangent*x,(offline?end.z:2.65)+thrust*(seed(id+83)-.42)*1.4)
       const w=(1-ease((t-life+.87)/.87))*ease(t/.11)
       if(i%3!==0) {
         bit.position.copy(a)
@@ -319,7 +320,7 @@ export function gate43(hull, rings, lamps) {
     root.visible=!!mode
     for(const m of original)m.visible=!mode
     if(!mode){cut.fill(0);return}
-    const left=mode==='breach', reverse=mode==='rewind'
+    const wreck=mode==="wreck", left=mode==='breach', reverse=mode==='rewind'
     const age=j.delta+4.8
     const index=seedAngle(j.time-age,calm,j.leg,left)
     const second=wrap(index+(left?8:reverse?14:16))
@@ -333,7 +334,11 @@ export function gate43(hull, rings, lamps) {
       const t=reverse?3-age:age-(near?0:3)
       const travel=max(0,t-delay)
       const start=1-Math.exp(-travel*3.4)
-      const detach=reverse ? ease((3-age)/(1.22+abs(dist)*.23)) :
+      // One lock breaks and its neighbours flex on the port bus. The second shot
+      // scorches the rail, without shearing away a second quadrant.
+      const detach=wreck ? (.52+.48*r)*(.44+.56*ease((age+2)/6)) :
+        left ? start*(near ? (dist===0 ? 1 : abs(dist)===1 ? .32 : 0) : abs(dist)===0 ? .19 : 0) :
+        reverse ? ease((3-age)/(1.22+abs(dist)*.23)) :
         start*(1-ease((abs(dist)-(left?3:4))/3))
       const f=detach*gain
       const impulse=reverse?1:min(1,travel/(near?3.45:1.67))
@@ -344,9 +349,9 @@ export function gate43(hull, rings, lamps) {
       const angle=alpha+spin
       // The exit folds inward like two halves of a broken iris. Displace
       // alternating jaws fore/aft to keep a clear passage down the axis.
-      const radial=left?(7+r*9+9*impulse):reverse?(9+13*r):(-4.5-4.3*impulse+1.3*r)
-      const z=(i%2?1:-1)*(2+5*r+impulse*5)
-      const tilt=f*(.49+impulse)*twist
+      const radial=wreck ? (6+21*r+impulse*6) : left?(2+1.5*r+1.2*impulse):reverse?(9+13*r):(-4.5-4.3*impulse+1.3*r)
+      const z=(i%2?1:-1)*(2+5*r+impulse*5)*(wreck?2.3:left?.43:1)
+      const tilt=f*(.49+impulse)*(wreck?.43+.56*r:left?.14:twist)
       rotation.set(tilt*(near?1:-1),tilt*(r>.5?1:-1),angle+tilt*(r-.5))
       const pose=pivots[i].makeRotationFromEuler(rotation)
       cur.set(-26,0,0).applyMatrix4(pose)
@@ -354,7 +359,7 @@ export function gate43(hull, rings, lamps) {
       cur.y+=sin(angle)*(26+radial*f)
       cur.z+=z*f
       pose.setPosition(cur)
-      cut[i]=min(1,detach*2.7)
+      cut[i]=wreck ? 1 : left ? detach : min(1,detach*2.7)
       for(const m of hoop)m.setMatrixAt(i,pose)
       const lift=lamps[2*i+1]*20
       jaw.makeTranslation(lift,0,-.6*lift).premultiply(pose)
@@ -379,8 +384,17 @@ export function gate43(hull, rings, lamps) {
         light.add(a,20,age-3,lock*(calm?.31:1.45),true)
       }
     }else{
-      strike(index,age,false,calm,quality,false)
-      strike(second,age-3,false,calm,quality,true)
+      if(wreck){
+        strike(index,age-.85,false,calm,quality,false,true)
+        strike(second,age-4.5,false,calm,quality,true,true)
+        // Outboard arcing of torn power feeds follows the tumbling metal.
+        for(let i=0;i<28;i+=3){
+          a.set(26,0,3).applyMatrix4(pivots[i])
+          const glow=.46+.42*sin(age*6+i*9)
+          light.add(a,8+seed(i)*6,.6,glow*(calm?.18:.92),false)
+        }
+      }else strike(index,age,false,calm,quality,false)
+      if(!wreck)strike(second,age-3,false,calm,quality,true)
     }
     heat.needsUpdate=debris.instanceMatrix.needsUpdate=true
     light.finish()

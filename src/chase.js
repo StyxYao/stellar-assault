@@ -106,12 +106,12 @@ export function chase(camera, g, dt, opt, shake, route = null) {
   camera.rotation.z += rig.tilt
   camera.rotation.x += rig.climb
   camera.rotation.y += rig.turn
-  camera.fov += rig.zoom + lensImpulse37(thrust,lag)
+  camera.fov += rig.zoom + lensImpulse37(thrust,lag,gain ? gate.kick44 * gain : 0)
   return [cx, cy]
 }
 // This optical cue is evaluated directly on campaign time. Smoothing it
 // with flight inertia would shift the peak away from the contact flash.
-export const lensImpulse37=(surge,lag)=>10.6*surge-1.56*lag
+export const lensImpulse37=(surge,lag,kick=0)=>10.6*surge-1.56*lag+5*kick
 export function resetRig() {
   rig = null
 }

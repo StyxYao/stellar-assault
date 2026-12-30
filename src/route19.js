@@ -95,7 +95,7 @@ export function track(world, escort, flare) {
     piece.matrix.premultiply(anchor.matrix)
     m.setMatrixAt(m.count++, piece.matrix)
   }
-  function draw(p, travel, stage, t, q) {
+  function draw(p, travel, stage, t, q, aperture=0) {
     root.visible = p.active
     if (!root.visible) return
     plate.material.color.set(metals[stage])
@@ -119,7 +119,9 @@ export function track(world, escort, flare) {
           twist = -s * broken * 1.18
         const width = [6, 3.4, 4.6, 3.3, 2.1][stage]
         const x = s * ([4.9, 10, 9, 7.4, 10.5][stage] + broken * 9)
-        const y = [-10.2, -7.5, -9.8, -9, -6.4][stage] - broken * 8
+        // Lower the articulated span before the foreground crosses a planet.
+        const lower = aperture * ease((z+124)/66) * (stage===4 ? 21 : 9)
+        const y = [-10.2, -7.5, -9.8, -9, -6.4][stage] - broken * 8 - lower
         const off = 0.47 * width * s
         bar(plate, x, y, 0, width, 0.58, 8.81, 0.42 * broken, 0, twist)
         bar(plate, x - s * width * 0.16, y - 0.71, 0, width * 0.38, 0.96, 8.55, 0, 0, twist)

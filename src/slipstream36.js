@@ -4,7 +4,7 @@ import * as T from 'three'
 import { theatre37 } from './theatre37.js'
 import { Kit } from './models.js'
 import { gate43, gateMode43 } from './gate43.js'
-import { ease36 } from './transit36.js'
+import { ease36, campaign37 } from './transit36.js'
 import { arc } from './route19.js'
 import { bendUniform33 } from './corridor33.js'
 const tau = 2 * Math.PI
@@ -323,6 +323,15 @@ export function slipstream36(world, camera) {
   root.add(wash)
   return (j, route, calm, quality = 1, game = null) => {
     battle(j, game, calm, quality, camera.aspect)
+    // Dead gate. Reuse the physical stator but never start a transit,
+    // light the tunnel, trigger a destination, or move collision space.
+    if (!j.active && campaign37(game) && game.stage===3 && game.spawnTime===360 &&
+        game.timer>56 && game.timer<65.95) {
+      const d=game.timer-64
+      j={active:true,wreck:true,stage:3,leg:0,arrival:false,gate:1,delta:d,
+        time:game.timer,dist:-d*(d<0 ? 23+5*d*d/8 : 88),
+        kick44:0,inside:0,lag:0,surge:0,drive:0,flash:0,stretch:0}
+    }
     root.visible = j.active
     if (!j.active) return
     // A bounded offset, never a multiplier on absolute time. This briefly
@@ -336,7 +345,7 @@ export function slipstream36(world, camera) {
       (calm ? 0.34 : 1)
     uniforms.leg37.value = j.leg
     uniforms.stage37.value = j.stage
-    uniforms.stretch37.value = j.stretch
+    uniforms.stretch37.value = j.stretch + .74*j.kick44
     uniforms.lag37.value = j.lag
     uniforms.clock36.value = t
     uniforms.hue36.value.set(
@@ -344,7 +353,7 @@ export function slipstream36(world, camera) {
         ? [0xffae55, 0x45e7d8, 0xff4c32, 0x81a4ff, 0xd979ff]
         : [0x48c6ff, 0xad93ff, 0xfd9367, 0x6fffee, 0x698dff])[j.stage],
     )
-    uniforms.gate36.value = j.gate
+    uniforms.gate36.value = j.wreck ? 0 : j.gate
     uniforms.inside36.value = j.inside
     uniforms.drive36.value = j.drive
     uniforms.flash36.value = j.flash
@@ -357,7 +366,7 @@ export function slipstream36(world, camera) {
     const tail = extended && j.arrival ? ease36(j.delta / 0.29) * ease36((2.58 - j.delta) / 2.31) : 0
     uniforms.recoil39.value.set(
       0.34 + impact * 1.21,
-      j.surge,
+      j.surge + .85*j.kick44,
       extended ? Math.max(0, j.delta + 0.16) : 0,
       tail,
     )
@@ -367,10 +376,10 @@ export function slipstream36(world, camera) {
       damage.draw(j, calm, quality)
       const mode = gateMode43(j)
       uniforms.rewind43.value = mode==='rewind' ? ease36((-j.delta-.42)/1.31) : 0
-      const approach = mode && j.delta<0 ? 335 * (1-j.gate) ** 2 : 0
+      const approach = j.delta<0 ? 335 * (1-j.gate) ** 2 : 0
       arc(gate, route, -j.dist-approach)
       hull.rotation.z = t * (j.leg ? -0.145 : 0.076)
-      gate.scale.setScalar(mode ? 1 : 0.02 + 0.98 * j.gate)
+      gate.scale.setScalar(1)
     }
   }
 }

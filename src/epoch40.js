@@ -18,8 +18,11 @@ export function epochStage40({ pool, pose, colour, flare, beam, blast, rock, sha
     colour(mesh, c, gain)
   }
   return ({ leg: l, stage, side: s, age: t, fade: f, z }, high, hull) => {
-    const x = s * (30 + 0.33 * t * t - t * 0.48),
-      y = 3 + sin(0.47 * t + l) * 2.6
+    const collapse = stage===4 && l===1
+    moon.material.uniforms.collapse44.value = collapse ? ease((t+1.7)/3.5) : 0
+    const fixed = stage === 2 || (l === 1 && stage !== 3)
+    const x = collapse ? s*22 : fixed ? s * 36 : s * (30 + 0.33 * t * t - t * 0.48),
+      y = fixed ? 3 : 3 + sin(0.47 * t + l) * 2.6
     const h = max(t, 0),
       kick = exp(-h * 2.8) * ease(1 + t * 4),
       open = ease((t + 1) / 3.6)
@@ -175,7 +178,7 @@ export function epochStage40({ pool, pose, colour, flare, beam, blast, rock, sha
         Z = z + 1
       if (l === 2) {
         const b = 8.6
-        put(moon, gold, X - 5 * t, Y - t * 2, Z + 2, b, b, b, 0.55, t * 0.18, 0)
+        put(moon, gold, X - s * 1.42 * t, Y + 13 - t * .6, Z + 14, b, b, b, 0.55, t * 0.18, 0)
       }
       if (!l) ships(7, false, -1.58)
       else
@@ -254,7 +257,25 @@ export function epochStage40({ pool, pose, colour, flare, beam, blast, rock, sha
     } else {
       // Recursive bridges fold through the same six-second interval.
       // The ships retrace their own trails. The orbital rings change handedness.
-      if (l === 1) world(13, false)
+      if (collapse) {
+        // Keep the fractal bridge behind the planet. Six streams accelerate
+        // into the exposed throat, with the individual stones retaining mass.
+        const X=x, Y=y+1, Z=z+4
+        if(t<1.8) put(moon,0xb395ff,X,Y,Z,15,15,15,.16,t*.082,.21)
+        const run=ease((t+1.6)/1.2)*ease((3.3-t)/1.35)
+        for(let i=0;i<(high?96:48);i++){
+          const u=(i*.61803399+8+t*.46)%1
+          const a=i%6*PI/3+2.4*u*u+t*.55+.16*sin(i*4.2)
+          const r=(1-u*u)*(12+4*sin(i*9.3))
+          const xx=X+r*cos(a), yy=Y+r*sin(a), zz=Z+16.5+2.1*sin(a*3)
+          const b=run*ease(u*6)*ease((1-u)*9)*(.17+.42*(1+sin(i*3.7)))
+          if(b<.005)continue
+          put(rock,i%4?0x746172:0xff8853,xx,yy,zz,b,b*.7,b*.88,a,i,t*2.4)
+          if(i%2===0) beam(xx,yy,zz,xx+b*sin(a)*2,yy-b*cos(a)*2,zz-.6,b*.17,i%4?violet:gold,run*1.3)
+        }
+        nova(X,Y,Z+18,2.1,run*(.12+.6*kick))
+        flare(X,Y,Z+18.1,28,.26,0xffdeaa,run*(kick+.44))
+      }
       const loop = sin((t * PI) / 3)
       for (let i = 0; i < (high ? 10 : 6); i++) {
         const k = i * 0.51 + l,
@@ -265,7 +286,7 @@ export function epochStage40({ pool, pose, colour, flare, beam, blast, rock, sha
           const theta = a + (2 * PI * j) / count,
             X = x + r * cos(theta),
             Y = y + r * sin(theta),
-            Z = z - i * 3.5
+            Z = z - i * 3.5 - (collapse ? 17 : 0)
           put(
             deck,
             i % 2 ? blue : violet,

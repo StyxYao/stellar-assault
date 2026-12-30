@@ -1,0 +1,19 @@
+menu menu
+school school
+gallery gallery
+dispatch dispatch
+gallery gallery
+back menu
+next menu
+archive archive
+back menu
+next menu
+options options
+access access
+keys keys
+access access
+toSettings options
+back menu
+guide guide
+back menu
+encoder [ 0, null ]

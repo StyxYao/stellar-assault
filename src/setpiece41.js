@@ -15,13 +15,23 @@ function place(parent, obj, x = 0, y = 0, z = 0) {
   obj.position.set(x, y, z)
   return obj
 }
-function lance(parent, color, opacity) {
+function lance(parent, color, opacity, tail=false) {
+  // Through-shot only. Hollow, narrowing, the last third dissolves into space.
+  const tube = new T.CylinderGeometry(tail ? .025 : 1, 1, 1, 14, tail ? 16 : 1, true)
+  if(tail){
+    const pos=tube.attributes.position, rgba=new Float32Array(pos.count*4)
+    for(let i=0;i<pos.count;i++){
+      const y=pos.getY(i)+.5
+      rgba.set([1-.82*y,1-.36*y,1,1-ease((y-.34)/.66)],i*4)
+    }
+    tube.setAttribute('color',new T.BufferAttribute(rgba,4))
+  }
   const o = place(
     parent,
     new T.Mesh(
-      new T.CylinderGeometry(1, 1, 1, 14),
+      tube,
       new T.MeshBasicMaterial({
-        color,
+        color, vertexColors:tail,
         transparent: true,
         depthWrite: false,
         opacity,
@@ -214,7 +224,8 @@ function shootout(parent, flare, convoy) {
     corona = lance(parent, ice, 0.13)
   const origin = V(convoy ? 18 : -14, convoy ? 11 : -7.6, convoy ? -9 : 4)
   const spot = pulse(parent, flare, ice)
-  const sleeve = lance(parent, 0xddffff, 0.75)
+  const sleeve = lance(parent, 0xddffff, 0.95,true)
+  const sleeveHaze = lance(parent,0x58cfff,.22,true)
   const burn = pulse(parent, flare, ice)
   const shield = convoy ? canopy(parent) : null
   const drive = propulsion(gun, halves[1], flare, convoy)
@@ -254,9 +265,11 @@ function shootout(parent, flare, convoy) {
     core(origin, tip, r)
     halo(origin, tip, r * 1.8)
     corona(origin, tip, r * 3.2)
-    const pierce = c.clone().addScaledVector(vec, ease(d * 3.6) * 16)
-    sleeve(c, pierce, !convoy && d > 0 ? r * 0.76 : 0)
-    burn(tip, r * 16)
+    const pierce = c.clone().addScaledVector(vec, ease(d * 3.6) * 22)
+    const trail = !convoy && d > 0 ? r * .85 * ease(d*29) : 0
+    sleeve(c, pierce, trail)
+    sleeveHaze(c,pierce,trail*3.7)
+    burn(tip, r * (d<0 ? 3.5 : 16))
     escorts.forEach((s, i) => {
       const index = i % 6,
         mirror = i < 6 ? 1 : -1
@@ -518,7 +531,8 @@ export function witnessRenderer(pass, environment, flare) {
     const dt = i === 4 ? 6.14 - a : d
     debris(dt, center, calm, q, i)
     plasma(dt, center, calm, i)
-    const power = (calm ? 0.34 : 1) * (exp(-Math.abs(dt) * 3.6) + 0.22 * exp(-Math.abs(dt) * 0.83))
+    // Forward strikes cannot illuminate the victim before the projectile arrives.
+    const power = ((i===0 || i===3) && dt<0) ? 0 : (calm ? 0.34 : 1) * (exp(-Math.abs(dt) * 3.6) + 0.22 * exp(-Math.abs(dt) * 0.83))
     glare(center.clone().add(V(0, 0, i === 0 || i === 3 ? 5 : 2.5)), power * 16)
     flash.position.copy(center).add(V(0, 2, 4))
     flash.color.setHex(i === 4 ? 0x6eadff : i === 1 ? 0xffb551 : hot)

@@ -6,7 +6,7 @@ export function surfaces40(pool) {
     return pool(
       geometry,
       new T.ShaderMaterial({
-        uniforms: { clock40: { value: 0 }, light40: { value: 0 } },
+        uniforms: { collapse44: { value: 0 }, clock40: { value: 0 }, light40: { value: 0 } },
         vertexShader: `
       varying vec3 p,n,v,hue;
       void main(){
@@ -22,7 +22,7 @@ export function surfaces40(pool) {
         fragmentShader:
           `
       varying vec3 p,n,v,hue;
-      uniform float clock40,light40;
+      uniform float clock40,light40,collapse44;
       float hash(vec3 q){
         q=fract(q*.1031);
         q+=dot(q,q.yzx+33.33);
@@ -58,6 +58,20 @@ export function surfaces40(pool) {
     new T.SphereGeometry(1, 64, 40),
     4,
     `
+    // Fracture along the crust, leaving an incandescent front moving
+    // from the centre to the limb. The mesh itself keeps its full radius.
+    float radius44 = sqrt(max(0.,rim*(2.-rim)));
+    float wave44 = collapse44*1.7-.27;
+    float edge44 = 2.;
+    if(collapse44>0.) {
+      edge44=radius44-wave44+.4*(terrain(p*7.)-.5)+.12*(terrain(p*21.)-.5);
+      if(edge44<0.) {
+        float core=0.32*smoothstep(0.,.44,collapse44)*(1.-smoothstep(.71,1.,collapse44));
+        if(radius44>core+.046) discard;
+        gl_FragColor=vec4(vec3(.002,.001,.009)+vec3(.67,.44,1.)*exp(-abs(radius44-core)*72.)*min(core*20.,1.),1.);
+        return;
+      }
+    }
     vec3 q=p*4.6;
     float a=terrain(q);
     q+=a*.69;
@@ -72,6 +86,10 @@ export function surfaces40(pool) {
     float fronts=exp(-6.*abs(p.y-.53*sin(clock40*.5)));
     rgb=base*shadow*(.58+.74*d)+hue*(fissure*(.21+.64*light40+.43*fronts)+pow(rim,3.)*1.7);
     rgb+=vec3(.55,.78,1.)*pow(rim,8.)*(.27+dawn);
+    if(collapse44>0.) {
+      rgb+=smoothstep(0.,.18,collapse44)*(vec3(2.3,.39,.08)*exp(-edge44*9.)+
+        vec3(3.1,2.4,1.4)*exp(-edge44*52.)+hue*3.*fissure*exp(-edge44*3.));
+    }
   `,
   )
   const deck = surface(

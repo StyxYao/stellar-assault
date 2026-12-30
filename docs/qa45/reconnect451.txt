@@ -1,0 +1,11 @@
+PASS perfect roll slot, sweep direction and sound suppression flag
+PASS ion and missile guest impact relay
+PASS guest touch charge and host lance snapshot
+P2 [ 1, -0.7499999865473851 ]
+P2 cue relay OK 49
+PASS two fingers on LAN guest
+PASS LAN guest sees five independent missile locks
+PASS guest guard, cooldown and clone owner/slot
+PASS both pilots Lv.1 to Lv.2 in same crystal gap, reflected in guest
+LAN PASS incl. tablet reconnect, touch, five shards and end credits
+PASS

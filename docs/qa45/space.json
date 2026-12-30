@@ -1,0 +1,89 @@
+{
+  "records": [
+    {
+      "calm": false,
+      "profile": "fixed",
+      "frames": 1335,
+      "hits": 0,
+      "candidates": 19,
+      "checked": {
+        "rocks": 173550,
+        "gates": 38816,
+        "terrain": 13350,
+        "panels": 661454
+      },
+      "examples": []
+    },
+    {
+      "calm": true,
+      "profile": "fixed",
+      "frames": 1335,
+      "hits": 0,
+      "candidates": 0,
+      "checked": {
+        "rocks": 173550,
+        "gates": 38816,
+        "terrain": 13350,
+        "panels": 658920
+      },
+      "examples": []
+    },
+    {
+      "calm": false,
+      "profile": "flight",
+      "frames": 1334,
+      "hits": 0,
+      "candidates": 16,
+      "checked": {
+        "rocks": 173420,
+        "gates": 38848,
+        "terrain": 13340,
+        "panels": 660958
+      },
+      "examples": []
+    },
+    {
+      "calm": true,
+      "profile": "flight",
+      "frames": 1334,
+      "hits": 0,
+      "candidates": 0,
+      "checked": {
+        "rocks": 173420,
+        "gates": 38848,
+        "terrain": 13340,
+        "panels": 658376
+      },
+      "examples": []
+    },
+    {
+      "calm": false,
+      "profile": "roll",
+      "frames": 1334,
+      "hits": 0,
+      "candidates": 19,
+      "checked": {
+        "rocks": 173420,
+        "gates": 38848,
+        "terrain": 13340,
+        "panels": 661010
+      },
+      "examples": []
+    },
+    {
+      "calm": true,
+      "profile": "roll",
+      "frames": 1334,
+      "hits": 0,
+      "candidates": 0,
+      "checked": {
+        "rocks": 173420,
+        "gates": 38848,
+        "terrain": 13340,
+        "panels": 658400
+      },
+      "examples": []
+    }
+  ],
+  "errors": []
+}

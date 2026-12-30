@@ -1,0 +1,33 @@
+PASS training, skip, practice, retry, save isolation, fps/p95ms/draws {"0":[59.1,16.7,157],"1":[60,16.8,210],"2":[55.1,16.8,334]}
+PASS 1280 720 calm false
+PASS 390 844 calm true
+PASS 844 390 calm false
+PASS album, auto advance, pause/resume, exit, 15 jumps and unchanged profile
+[]
+{ first: [ 1, true, 0, true, 'menu' ], allow: false, errors: [] }
+1440 menu [ 'menu', 0, 0, 828 ]
+1440 school [ 'school', 0, 742, null ]
+1440 archive [ 'archive', 0, 529, null ]
+1440 guide [ 'guide', 0, 759, null ]
+1440 options [ 'options', 0, 759, null ]
+390 menu [ 'menu', 0, 0, 828 ]
+390 school [ 'school', 0, 580, null ]
+390 archive [ 'archive', 0, 406, null ]
+390 guide [ 'guide', 0, 580, null ]
+390 options [ 'options', 0, 580, null ]
+844 menu [ 'menu', 0, 0, 828 ]
+844 school [ 'school', 0, 352, null ]
+844 archive [ 'archive', 0, 296, null ]
+844 guide [ 'guide', 0, 357, null ]
+844 options [ 'options', 0, 357, null ]
+{
+  first: [ 1, false, 1.417643, false, 'menu' ],
+  allow: true,
+  errors: []
+}
+PASS automatic 0.261248 [ 1, false, 1.193086, 'menu' ]
+touch [ 137.0625, 14.84375, 830.5, 844, '"♫　轻触开启音乐"' ]
+PASS touch 0.251219 [ 1, false, 0.801552, 'menu' ]
+keyboard [ 260.015625, 17.265625, 696.625, 720, '"♫　轻触画面或按任意键开启音乐"' ]
+PASS keyboard 0.266948 [ 1, false, 0.819209, 'menu' ]
+ALLPASS

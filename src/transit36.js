@@ -3,7 +3,7 @@
 export const portals36 = [[78,116],[79,117],[77,115],[80,118],[78,119]]
 export const portals37 = [[258,301],[262,307],[255,299],[260,308],[286,324]]
 const idle=Object.freeze({active:false,inside:0,flash:0,launch:0,arrival:0,drive:0,aim:0,gate:0,dist:0,
-  leg:0,lag:0,surge:0,stretch:0})
+  leg:0,kick44:0,lag:0,surge:0,stretch:0})
 export function ease36(v){
   const u=Math.max(0,Math.min(1,v))
   return u*u*(3-2*u)
@@ -38,7 +38,9 @@ export function transit36(g) {
   const speed=arrival?156:182
   const brake=arrival?.22:.135
   const dist=delta>=0 ? -speed*delta : -delta*12.5+(speed-12.5)*brake*(1-Math.exp(delta/brake))
-  return {active:true,inside,flash,drive,gate,aim,delta,arrival,dist,lag,surge,stretch,leg,
+  // Optical catapult leads contact, keeping the original crossing and input clocks.
+  const kick44=pulse(delta+.115,.235,.21)
+  return {active:true,kick44,inside,flash,drive,gate,aim,delta,arrival,dist,lag,surge,stretch,leg,
     launch:a, exit:b, time:now, stage, progress:Math.max(0,Math.min(1,a/(a-b)))}
 }
 

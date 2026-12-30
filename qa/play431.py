@@ -5,7 +5,7 @@ from zipfile import ZipFile
 import sys
 
 root = Path('release')
-pack = root / 'Stellar-Assault-Alpha43.2-Play.zip'
+pack = root / 'Stellar-Assault-Alpha45.1-Play.zip'
 game = root / 'Stellar-Assault-3D.html'
 prefix = 'Stellar-Assault-3D/'
 with ZipFile(pack) as z:
@@ -21,8 +21,8 @@ with ZipFile(pack) as z:
             assert name in ['00-启动游戏.html', '00-启动说明.txt']
     assert (prefix + str(game)) in z.read('00-启动游戏.html').decode()
     note = z.read('00-启动说明.txt').decode('utf-8-sig')
-    assert all(x in note for x in ['Alpha 43.2', '晶谷', '高线'])
-    assert all(x in game.read_bytes() for x in [b'relay431', b'detour431'])
+    assert all(x in note for x in ['Alpha 45.1', '晶谷', '高线'])
+    assert all(x in game.read_bytes() for x in [b'relay431', b'detour431', b'spool44', b'tear44', b'latch44'])
     assert b'probe431' not in game.read_bytes()
     if '--extract' in sys.argv:
         z.extractall('build/verify431')

@@ -46,4 +46,4 @@ for(const [stage,t] of [[3,152],[4,36]]){
 }
 assert(localTime43(2,5.05)>5)
 assert(localTime43(2,7.81)<.01)
-console.log('PASS 14 calls, 9 paired crossings, no spawn, retained steering, timed effects and reverse marks')
+console.log('PASS '+lines43.length+' calls, 9 paired crossings, no spawn, retained steering, timed effects and reverse marks')

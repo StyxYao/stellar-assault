@@ -10,6 +10,7 @@ import { atmosphereBank } from './tides.js'
 import { energyBank33 } from './energy33.js'
 import { foley } from './foley.js'
 const sounds = [
+  'latch44', 'spool44', 'tear44',
   'extra-e_hit',
   'extra-b_hit',
   'extra-boom',
@@ -202,6 +203,26 @@ export function effects(ctx, k, o, v, t) {
   if (!ctx || !v) return
   const desk = get(ctx)
   if (k === 'voice') return
+  if (k === 'fold43' || (k === 'boss' && o?.kind === 5)) {
+    const key = k==='boss' || o.kind==='seal' ? 'latch44' :
+      o.kind==='reverse' ? 'spool44' : o.kind==='strike' ? 'tear44' : null
+    const clip=desk.clips[key]
+    if (clip && t - (desk.last44?.[key] ?? -1) >= .14) {
+      desk.last44 ??= {}
+      desk.last44[key] = t
+      const source = ctx.createBufferSource(), pan = ctx.createStereoPanner(), fader = ctx.createGain()
+      source.buffer = clip
+      const rewind = key === 'spool44'
+      const side = Math.min(.64, Math.max(-.64, (o.x || 0) * .091))
+      pan.pan.setValueAtTime(side, t)
+      pan.pan.linearRampToValueAtTime(rewind ? -.3 - side * .42 : side * .42, t + clip.duration * .84)
+      fader.gain.value = v * (rewind ? .23 : key === 'tear44' ? .25 : .18)
+      const scene = k === 'fold43' && o.index === 2 && rewind && desk.scene42
+      source.connect(pan).connect(fader).connect(scene || desk.dry)
+      source.start(t)
+    }
+    if(k==='fold43')return
+  }
   if (k === 'salvoImpact' || k === 'spectacle41' || k === 'bomb' || (k === 'force' && o.repaired !== undefined))
     return soundstage41(ctx,desk,k,o,v,t)
   if(k==='explode' && o.big) soundstage41(ctx,desk,k,o,v,t)

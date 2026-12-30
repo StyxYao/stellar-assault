@@ -15,7 +15,9 @@ const clips = JSON.parse(bank.slice(bank.indexOf('{'), bank.lastIndexOf('}') + 1
 const hash = data => createHash('sha256').update(data).digest('hex')
 const pickup = hash(Buffer.from(clips.pickup_real, 'base64'))
 assert.equal(pickup, '6bffbb8f9647330d5afa8eb1712a47d30d9bf988e93c5ec3d4af6ff836e0821c')
-const bytes = key => ['pickup_real', 'b_charge', 'laser_fire', 'p_missile'].includes(key.slice(6))
+const bytes = key => ['spool44','tear44','latch44'].includes(key)
+  ? readFileSync('art/foley44/' + key + '.mp3').toString('base64')
+  : ['pickup_real', 'b_charge', 'laser_fire', 'p_missile'].includes(key.slice(6))
   ? clips[key.slice(6)] : readFileSync('classic/assets/audio/' + key + '.mp3').toString('base64')
 globalThis.ASSETS = new Proxy({}, {get: (_, key) => 'data:audio/mpeg;base64,' + bytes(key)})
 

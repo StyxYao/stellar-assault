@@ -143,7 +143,13 @@ function toroid() {
   const k = new Kit()
   k.chamfer = true
   k.hoop(0x685995, 2.78, 0.51, 0, false, 24)
-  k.hoop(violet, 2.31, 0.14, 0, true, 24)
+  k.hoop(violet, 2.31, 0.14, 0, true, 32)
+  // A second hoop, split bus bars and recessed rails remain legible during the reversal.
+  for (const sign of [-1,1]){
+    k.hoop(dark,2.68,.23,sign*.53,false,32)
+    k.hoop(0x5be6ff,2.51,.098,sign*.69,true,32)
+    k.hoop(0xffb35b,2.96,.057,sign*.44,true,32)
+  }
   for (const s of [-1, 1]) {
     // Conductive turbines catch the light as the sail turns edge-on.
     for (let i = 0; i < 6; i++) {
@@ -157,7 +163,11 @@ function toroid() {
     k.pipe(violet, s * 2.7, 0, 4.1, 0.61, 0.56, 0.23, true)
     for (const b of [-1, 1]) {
       k.box(china, 2.99 * s, b * 2.22, 0, 0.65, 4.68, 2.85, -s * b * 0.31)
-      k.box(violet, s * 3.35, b * 2.32, 0, 0.17, 4.54, 3, -s * b * 0.31, true)
+      for(let j=0;j<4;j++){
+        const r=j*1.03, angle=-s*b*.31
+        k.box(dark,s*(2.87+.31*r),b*(1.02+.96*r),0,.18,.91,2.95,angle)
+        k.box(j===3?0xffb968:violet,s*(2.98+.31*r),b*(1.02+.96*r),0,.09,.18,2.96,angle,true)
+      }
     }
   }
   return k.done()
@@ -363,19 +373,25 @@ export function fleet41({ batch, pose, beam, flare, blast, wheel, colour, plate 
       : min(fit, max(0.28, aspect * 0.72))
     const clearance = (fit - targetFit) * 36
     const x = side * (targetFit * (32 + 4 * cos(0.56 * u)) + out + fall * fall * (hurt === 2 ? 4.7 : 0.7))
-    const horizon = j.active ? 13 : 6.15
+    const horizon = j.active ? 13 : 6.15 + (index===9 && cue.reprise ? 10.5 : 0)
     const y = horizon + drift + (rank - 2) * 1.67 - (hurt === 2 ? 1.2 : hurt === 3 ? -3.7 : 3.9) * fall * fall
     if (!retreat) {
       // Initial torque follows the broadside hit, then a slower tumble.
       const kick = sin(fall * 8) * exp(-fall * 3)
-      const yaw = side * (1.04 - 0.74 * egress + kick * 0.25)
+      const broadside45 = cue.reprise && index===9 ? 1.14*ease((u-1.5)/3.4)*(1-egress) : 0
+      const yaw = side * (1.04 - broadside45 - 0.74 * egress + kick * 0.25)
       const pitch = -fall * 0.27 + 0.31 * kick
       const bank = side * (0.23 + fall * (hurt === 0 ? 0.26 : 1.24) + 0.41 * kick)
       // Reuse the same analytic victim and escort poses for an earlier
       // exposure. It must never spawn extra shots, debris or flashes.
       const ship = exposure || pose
       ship(victimHull, x, y, z, size, size, size, pitch, yaw, bank)
-      if (!exposure && hit < 0) trail(x, y, z, (victim ? 2.35 : stage === 4 ? 4.2 : 6) * size, yaw, colourB, fade, 9)
+      if (!exposure && hit < 0 && broadside45>.01){
+        for(const s of [-1,1]){
+          mount.set(s*2.7*size,0,4.23*size).applyEuler(pivot.set(pitch,yaw,bank))
+          flare(x+mount.x,y+mount.y,z+mount.z,4,4,cold,fade*1.4)
+        }
+      } else if (!exposure && hit < 0) trail(x, y, z, (victim ? 2.35 : stage === 4 ? 4.2 : 6) * size, yaw, colourB, fade, 9)
       if (!exposure && high && hit >= 0 && hit < 3.1) {
         // The ruptured turbine tumbles with the hull, shedding hot metal.
         mount

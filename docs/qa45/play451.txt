@@ -1,0 +1,6 @@
+Play 38 166440948 5e22b24eca43a281b83d707e2a549110604606fa38aa9bcf03fe9f4a7f799813
+Verified 38 entries, launcher, guide, credits and release bytes
+77c1c2e9f69bacc5dff6b0eafb13db9eecca8faacdcacadf160e0b962c3eb7f8 release/Stellar-Assault-3D.html
+5e22b24eca43a281b83d707e2a549110604606fa38aa9bcf03fe9f4a7f799813 release/Stellar-Assault-Alpha45.1-Play.zip
+build/Stellar-Assault-Alpha45.1-Chat.zip 25634916
+release/Stellar-Assault-Alpha45.1-Chrome.zip 32493297

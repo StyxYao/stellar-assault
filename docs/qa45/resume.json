@@ -1,0 +1,32 @@
+[
+  {
+    "mode": "automatic",
+    "at": 0.261248,
+    "end": [
+      1,
+      false,
+      1.193086,
+      "menu"
+    ]
+  },
+  {
+    "mode": "touch",
+    "at": 0.251219,
+    "end": [
+      1,
+      false,
+      0.801552,
+      "menu"
+    ]
+  },
+  {
+    "mode": "keyboard",
+    "at": 0.266948,
+    "end": [
+      1,
+      false,
+      0.819209,
+      "menu"
+    ]
+  }
+]

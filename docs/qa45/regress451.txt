@@ -1,0 +1,75 @@
+PASS bookmarks, restart, navigation, pause, save 0
+PASS bookmarks, restart, navigation, pause, save 1
+PASS bookmarks, restart, navigation, pause, save 2
+PASS bookmarks, restart, navigation, pause, save 3
+PASS bookmarks, restart, navigation, pause, save 4
+PASS phone and desktop
+PASS offline desktop entry, no HTTP requests [
+  '星海强袭 · STELLAR ASSAULT 3D',
+  '无名质量\n' +
+    'NAMELESS MASS\n' +
+    '飞行学院黑匣子指南设置⛶\n' +
+    '一千二百人困在同样的六秒里。\n' +
+    '五章战役\n' +
+    '首领连战\n' +
+    '单人飞行\n' +
+    '01　晨曦轨道\n' +
+    '首关出击\n' +
+    '难度　标准　›\n' +
+    '最高分　0000000\n' +
+    '开始出击\n' +
+    '›››\n' +
+    '日冕航线\n' +
+    '　自由飞行　↗\n' +
+    'VECTOR\n' +
+    '\n' +
+    '僚机协同 · 区域轰炸\n' +
+    '\n' +
+    '‹\n'
+]
+PASS album, auto advance, pause/resume, exit, 15 jumps and unchanged profile
+[]
+Decoded and looped 220.7765
+m 178 encore1 c
+Decoded and looped 186.6665
+a 179 encore2 boss2
+Decoded and looped 219.6065
+b 203 encore3 boss3
+PASS late movement and boss priority
+Decoded and looped 220.77
+dawn44 178 encore1 c
+Decoded and looped 186.66
+a 179 encore2 boss2
+Decoded and looped 219.6
+b 203 encore3 boss3
+Decoded and looped 220.77
+stage4 183 encore4 boss4
+Decoded and looped 220.77
+stage5 183 encore5 boss5
+PASS late movement and boss priority
+PASS release/Stellar-Assault-3D.html original menu, move, confirm, mute, first stage restart
+PASS build/Chrome.html original menu, move, confirm, mute, first stage restart
+PASS build/site/index.html original menu, move, confirm, mute, first stage restart
+0 0.656 -24.561 -31.277 -32.519 -19.252 15.822 0.176 0.518
+1 0.592 -27.053 -32.803 -35.524 -20.556 33.000 -0.055 0.592
+2 0.678 -23.066 -30.731 -30.773 -18.606 60.416 0.038 0.407
+3 0.606 -25.940 -32.929 -35.751 -30.203 12.179 0.901 0.490
+4 0.541 -27.686 -36.526 -38.534 -24.401 8.305 0.082 0.295
+films 0.588 0.697 0.632 0.710 0.733 0.567 0.700 0.683 0.673 0.898 dense 0.802055835723877 skip 0
+PASS 10 reels, 5 witness events, mono high-pass A/B, rail of 90 hits + Vector + rupture, interrupted scene
+fold43 stereo peaks [
+  [ 0.08547687530517578, 0.1807396411895752 ],
+  [ 0.20016276836395264, 0.3851439952850342 ],
+  [ 0.16516900062561035, 0.24248480796813965 ]
+]
+768 0 160 blocks 0 center 0 types []
+768 1 160 blocks 0 center 0 types []
+768 2 160 blocks 0 center 0 types []
+768 3 160 blocks 0 center 0 types []
+768 4 352 blocks 0 center 0 types []
+390 0 160 blocks 0 center 0 types []
+390 1 160 blocks 0 center 0 types []
+390 2 160 blocks 0 center 0 types []
+390 3 160 blocks 0 center 0 types []
+390 4 352 blocks 0 center 0 types []
+ALLPASS

@@ -1,0 +1,6 @@
+docs/qa45/scenes/shot-1.mp4 576 60 9.6
+docs/qa45/scenes/shot-3.mp4 372 30 12.4
+docs/qa45/scenes/shot-0.mp4 192 30 6.4
+docs/qa45/scenes/shot-2.mp4 243 30 8.1
+docs/qa45/scenes/shot-4.mp4 363 30 12.1
+PASS

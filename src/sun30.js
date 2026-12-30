@@ -27,12 +27,15 @@ export function illuminate30(stage,game,route,t,calm,world,sun,ambient,edge,capi
   ambient.groundColor.copy(ground)
   if(bay) {
     sun.position.set(-3.6+2.2*sweep,6.1,2.8+1.9*Math.cos(phase))
-    sun.intensity=3.24
-    ambient.intensity=.42
-    edge.position.set(-4.3,1.1,-6)
-    edge.color.copy(rim)
-    edge.intensity=3.25
-    world.environmentIntensity=.57
+    const shade=sun.userData.shade45||0
+    sun.intensity=3.24*(1-shade)
+    ambient.intensity=.42*(1-.9*shade)
+    if(sun.userData.shade45===undefined) {
+      edge.position.set(-4.3,1.1,-6)
+      edge.color.copy(rim)
+      edge.intensity=3.25
+      world.environmentIntensity=.57
+    }
     world.environmentRotation.y=.38*sweep
   } else {
     sun.position.set(turn*(6.4+1.9*sweep)-yaw*6,5.6+arc*3,3.2+2.4*yaw)

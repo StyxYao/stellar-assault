@@ -1,5 +1,5 @@
 import { expose32 } from './optical32.js'
-import { evidence42, chapter25 } from './album25.js'
+import { field45, events45, evidence42, chapter25 } from './album25.js'
 import { updateAlerts29, strike29 } from './warning29.js'
 import { syncContact25 } from './contact25.js'
 import {
@@ -321,22 +321,24 @@ function travelScore(g) {
     !g.opts?.mode &&
     !g.opts?.practice &&
     !g.orbit &&
-    g.timer >= [178, 179, 203][g.stage] &&
+    g.timer >= [178, 179, 203, 183, 183][g.stage] &&
     ASSETS['bgm-' + extra]
   )
     return extra
+  if (g.stage===0 && ASSETS['bgm-dawn44'] && !g.opts?.mode && !g.opts?.practice && !g.orbit) return 'dawn44'
   return firstCue[g.stage]
 }
 let album25 = null
-function playAlbum25(index, witness = !!album25?.witness) {
-  if (album25?.witness) hush(ctx)
+function playAlbum25(index, witness = !!album25?.witness, field = !!album25?.field) {
+  if (album25?.witness || field) hush(ctx)
   syncContact25(null, 'gallery', store, null)
-  if (index >= (witness ? 5 : 15) || index < 0) {
+  if (index >= (field ? events45.length : witness ? 5 : 15) || index < 0) {
     album25 = null
     clearTransient()
-    return show('gallery')
+    return show(field ? 'dispatch' : 'gallery')
   }
-  album25 = witness ? evidence42(index, store.code, (k,o)=>synth(ctx,k,o,store.sound)) : chapter25(index, store.code)
+  const audio=(k,o)=>synth(ctx,k,o,store.sound)
+  album25 = field ? field45(index,store.code,audio) : witness ? evidence42(index, store.code, audio) : chapter25(index, store.code)
   state = 'album'
   document.body.className = 'game'
   ui.innerHTML = '<div class="controls">' +
@@ -346,11 +348,21 @@ function playAlbum25(index, witness = !!album25?.witness) {
       btn('albumExit','返回') + btn('albumPrev',index ? '上一段' : '重看') +
       btn('albumHold','暂停') + btn('albumNext',index===4?'结束':'下一段') + '</div>'
   }
+  if (field) {
+    const name=events45[index].name
+    ui.innerHTML='<div class="controls witness42 field45">'+btn('albumExit','返回')+
+      (index?btn('albumPrev','上一段'):'')+btn('again45','重看')+btn('albumHold','暂停')+
+      btn('albumNext',index===events45.length-1?'结束':'下一段')+'</div>'+
+      '<div class="strip45"><span>'+name+'</span><progress aria-label="回放进度" value="0" max="'+album25.duration+'"></progress></div>'
+    album25.progress=ui.querySelector('progress')
+    ui.querySelector('.field45').classList.toggle('skyline45',!album25.witness)
+    if(album25.witness) ui.querySelector('.strip45').classList.add('rail45')
+  }
   mix()
-  if (!witness && index % 3 === 1) synth(ctx,'boss',album25.g.boss,store.sound)
+  if (!field && !witness && index % 3 === 1) synth(ctx,'boss',album25.g.boss,store.sound)
 }
 function holdAlbum25(value) {
-  if (album25.witness && value) hush(ctx)
+  if ((album25.witness || album25.field) && value) hush(ctx)
   album25.paused = value
   ui.querySelector('[data-do=albumHold]').textContent = value ? '继续' : '暂停'
   syncContact25(album25.g, value ? 'pause' : 'play', store, ctx)
@@ -361,10 +373,16 @@ function albumFrame25(dt) {
   if (a.paused || document.hidden) return
   a.elapsed += dt
   if (a.elapsed >= a.duration) return playAlbum25(a.index + 1)
+  if(a.progress)a.progress.value=a.elapsed
   const g = a.seek(a.elapsed)
   syncContact25(g, 'play', store, ctx)
-  render({ state:'play', game:g, code:store.code, t:g.timer+a.elapsed, dt, settings:store, stage:a.stage })
+  render({ state:'play', game:g, code:store.code, t:a.field ? a.clock+a.elapsed : g.timer+a.elapsed, dt, settings:store, stage:a.stage })
   hud(g,'play',dt,g.timer+a.elapsed)
+}
+let retryMusic45=false, playId45=0
+function blocked45(on) {
+  retryMusic45=on
+  document.body.classList.toggle('audio-wait',on && !game && !!store.music)
 }
 function mix() {
   if (orbitMovie || cut || album25?.paused) {
@@ -376,12 +394,20 @@ function mix() {
     return
   }
   const name =
-    album25?.witness ? 'boss5' : album25 ? ['c','boss2','boss3','boss4','boss5'][album25.stage] : !game ? 'menu-m' : state === 'won'
+    album25?.field ? firstCue[album25.stage] : album25?.witness ? 'boss5' : album25 ? ['c','boss2','boss3','boss4','boss5'][album25.stage] : !game ? 'menu-m' : state === 'won'
       ? 'menu-singularity'
       : game.boss || game.beyond || game.phase === 'rift' || game.phase === 'exit' || game.phase === 'clear'
         ? ['c', 'boss2', 'boss3', 'boss4', 'boss5'][game.stage]
         : travelScore(game)
-  if (!permitted) return
+  // The menu uses a plain HTML audio element. It can play without a
+  // WebAudio context if this browser already allows audible playback.
+  if (!permitted && (!store.music || document.hidden)) {
+    ++playId45
+    music?.pause()
+    blocked45(false)
+    return
+  }
+  if (!permitted && (name!=='menu-m'||retryMusic45)) return
   if (track !== name) {
     // The menu and first stage share a composition. Start the stage on beat one.
     if (music && (track === 'menu-m' || name === 'menu-m')) music.pause()
@@ -404,8 +430,16 @@ function mix() {
   }
   music.volume = name === 'menu-m' ? menuVolume(store.music) :
     musicGain(name, store.music) * (state === 'pause' ? 0.1 : 1)
-  if (!store.music || document.hidden) music.pause()
-  else if (music.paused) music.play().catch(() => {})
+  if (!store.music || document.hidden) {
+    ++playId45
+    music.pause()
+    blocked45(false)
+  } else if (music.paused) {
+    const id=++playId45
+    music.play().then(()=>{if(id===playId45)blocked45(false)}).catch(e=>{
+      if(id===playId45 && name==='menu-m') blocked45(e.name==='NotAllowedError')
+    })
+  } else blocked45(false)
 }
 const exercises = [
   ['坐标晶格','诱导三连射，斜移穿过网格'],
@@ -509,6 +543,7 @@ function show(next) {
     for (const p of game.team) if (p.type === 1 && p.chargeHeld) cancelAegisCharge(p)
   state = next
   document.body.className = game ? 'game' : 'menu'
+  if(!game && retryMusic45) blocked45(true)
   clearThumbs()
   ui.innerHTML = ''
   keys = {}
@@ -607,7 +642,7 @@ function show(next) {
       (store.resume && (!hosting || store.resume.opts.codes.length === 2)
         ? btn('resume', '继续战役　/　0' + (store.resume.stage + 1), 'circle')
         : '') +
-      '　STYX　 /　 ' + version.split('.').at(-1).replace('-studio',' STUDIO') + '　·　NAMELESS MASS</span></div>'
+      '　STYX　 /　 ' + version.split('alpha.').at(-1).replace('-studio',' STUDIO') + '　·　NAMELESS MASS</span></div>'
   } else if (next === 'play') {
     ui.innerHTML =
       '<div id="aim"></div>' +
@@ -690,10 +725,17 @@ function show(next) {
         game.score +
         ' PT</p>' +
         pair(btn('orbit', '再飞一次'), btn('home', '返回机库'))
+    } else if (next === 'dispatch') {
+      title='现场回放'
+      tag='FLIGHT RECORDER   /   LIVE'
+      h='<p>用当前战机重返现场。按 R 重看，P 暂停，左右键切换片段。回放不改存档。</p>'+
+        events45.map(({name,duration},i)=>option('field45-'+i,name,Math.ceil(duration)+' 秒　›')).join('')+
+        pair(btn('gallery','返回影院'))
     } else if (next === 'gallery') {
       title = '航迹影院'
       tag = 'NAMELESS MASS    /    SPOILERS'
       h =
+        option('dispatch','现场回放','伴飞 · 炮击 · 回卷　›') +
         option('witnessStart', '目击记录', '五段现场通信　·　48 秒') +
         option('albumStart', '首领档案', '五关连播　·　途中 / 入场 / 变招') +
         option('watchAll', '完整连播', '十段　·　全员获救路线') +
@@ -1167,6 +1209,7 @@ function event(k, o) {
 function act(id) {
   if (!id || film || orbitMovie) return
   if (album25) {
+    if (id==='again45' && album25.field) return playAlbum25(album25.index)
     if (id === 'albumExit') playAlbum25(-1)
     else if (id === 'albumHold') holdAlbum25(!album25.paused)
     else if (id === 'albumPrev') playAlbum25(Math.max(0,album25.index-1))
@@ -1188,6 +1231,15 @@ function act(id) {
     menuFeedback(ctx, id, id === 'sound' ? (store.sound + 1) % 4 : store.sound)
   }
   if (!guest && !hosting && id === 'gallery' && !game) return show('gallery')
+  if (!game && !hosting && !guest) {
+    if (id==='dispatch' && state==='gallery') return show('dispatch')
+    if (state==='dispatch' && id==='back') return show('gallery')
+    if (state==='dispatch' && /^field45-\d+$/.test(id)) {
+      clearTransient()
+      clearHits()
+      return playAlbum25(Number(id.slice(8)),false,true)
+    }
+  }
   if ((id === 'albumStart' || id === 'witnessStart') && state === 'gallery' && !game && !hosting && !guest) {
     clearTransient()
     clearHits()
@@ -1522,7 +1574,15 @@ ui.onclick = (e) => {
   }
   if (!thumbClick(e, button)) act(button?.dataset.do)
 }
-window.addEventListener('pointerdown', unlock, { once: true })
+// A touch might count as activation only on release. Retain the listener
+// across failed attempts, and never restart an already playing element.
+function engageAudio45(e) {
+  if(!e.isTrusted || (e.type==='pointerdown' && e.pointerType==='touch')) return
+  if(!permitted || ctx?.state==='suspended') unlock()
+  else if(retryMusic45) mix()
+}
+for(const event of ['pointerdown','pointerup','touchend','keydown','click'])
+  window.addEventListener(event,engageAudio45,{capture:true,passive:true})
 let lastTouch = [-1, -1]
 ui.onpointerdown = (e) => {
   if (thumbDown(e, touch, act)) {
@@ -1625,6 +1685,7 @@ window.addEventListener('keydown', (e) => {
   if (album25) {
     if (e.code === 'Tab' || (e.target.closest?.('button') && ['Space','Enter'].includes(e.code))) return
     if (!e.repeat) {
+      if (e.code === 'KeyR') act('again45')
       if (e.code === 'Escape') act('albumExit')
       if (['Space','KeyP'].includes(e.code)) act('albumHold')
       if (['Enter','ArrowRight'].includes(e.code)) act('albumNext')
@@ -1907,6 +1968,7 @@ function tick(stamp) {
   updateAlerts29(game, state, permitted ? ctx : null, store.sound, guest ? 1 : hosting ? 0 : null, dt)
   render({
     state,
+    view45:state==='menu' ? mode?'rush':team===2?'duo':'menu' : state,
     game,
     code: getCode(),
     t,
@@ -1921,7 +1983,7 @@ function tick(stamp) {
     state === 'play' &&
     game.phase === 'run' &&
     !game.boss &&
-    track === firstCue[game.stage] &&
+    (track === firstCue[game.stage] || track === 'dawn44') &&
     travelScore(game) !== track
   )
     mix()

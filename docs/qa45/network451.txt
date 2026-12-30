@@ -1,0 +1,3 @@
+PASS guest received both paths, single seal per split and all seven branch signals
+PASS host to touch guest, force, salvo, cinematic clock, guest tap, host skip both protected, gate cues and grace expiry
+Local test server and browsers closed

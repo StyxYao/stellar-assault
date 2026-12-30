@@ -1,0 +1,7 @@
+1 21.066667 1280 0.5
+2 6.4 1280 0.5
+3 9.6 1280 0.5
+4 8.1 1280 0.5
+5 12.4 1280 0.5
+6 12.1 1280 0.5
+PASS offline playback, frame step, speed and 5 layouts

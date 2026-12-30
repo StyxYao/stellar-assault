@@ -668,3 +668,36 @@
 - 怎么验的：GitHub CI 两次 success（52666115307 / 52666124576）；release HTML 中无 sfx43/recordings43；bypy 网盘大小与本地一致：Play 166305196、Chrome 32363893、Web 164698800、Handoff 8879989
 - 产物：GitHub main=174032f、tag=v2.0.0-alpha.43.2；百度 /apps/bypy/Stellar Assault 3D/Stellar-Assault-Alpha43.2-*
 - 交接：等用户从 14 条候选和 Boom/A Sound Effect/Sonniss 整库中选音效；候选页在 /Users/a123123/.dsh/im/sfx-candidates-43/index.html
+
+## 2026-12-30　Alpha 44.1　六秒之后
+
+- 基线取自 DeepSeek Harness 已回退旧音效的 2dda6f5，工作目录为 projects/stellar-assault-3d-alpha44。未变更其主线和线上部署。
+- 联系 Harness 后从候选板取六条 CC0 素材。forge/foley44.py、art/foley44、score、sonic41、splice43 接入机械锁扣、舰体撕裂、倒带失速。保留常规战斗音色。回源见 CREDITS.md。
+- transit36、chase、slipstream36、gate43 改过门冲刺、三关伤门和四关残骸。theatre37、world、epoch40、horizon40、route19 改天体纵深、穿模和五关内坍。44.1 修正横屏视线及残骸离场。
+- story、rescue22、witness41、splice43 调整危机揭露与现场反应。主线和四结局见 voice/lines.jsonl。build.mjs、main.js 接受三首可选曲，缺曲时沿用旧安排。
+- 98 个测试脚本、双画幅 1984 点遮挡检查、离线启动与曲目切换通过。镜头表、预告片测量和复测命令见 docs/qa44/report.md。完整版选 release/Stellar-Assault-Alpha44.1-Play.zip。预告片为 Alpha44-Trailer，另有 44.1 独立坍缩片段。
+- 下轮先听三首正式音乐，再实机复查小屏第五关碎片、宽屏第三关门沿和多人偏航。确认新采样听感后再推广到更多事件。未启动 UE5 实例。
+
+## 2026-12-30　Stellar Assault 标志提案 01「破环」　待确认
+
+- 项目希望定稿后统一菜单、图标与宣传用标志。当前仅制作提案，未将新标志写入发行版或线上站点。试装页在 build/brand/Logo-Preview.html，先读 brand/README.md。中英文及组合版共用同一图标，章节名称独立。
+- brand/draw.mjs 是矢量绘制源。推荐母版 brand/export/prism/bilingual.svg，小图标 flat/micro.svg。brand/trial.mjs 提供可复用的 withLogo。八个 Chrome 视口通过，竖屏平板已修正按钮与标题相交问题。六秒无声片标 1080p60、360 帧。素材包 release/Stellar-Assault-Identity-01.zip 已随总览、菜单试装和短片发至原请求人的飞书。
+- 下次若确认，先核对用户意见，再同步后续主线、预告片、片尾和社交图。项目的 44.1 发行包和先前交接补丁早于本次设计，均不包含本提案。
+
+## 2026-12-30　Alpha 45 / 45.1　机库、救援航道、现场回放与新版预告
+
+- 以 Alpha 44.1 为起点。45.1 为最新可玩版，45 为预告录制基线。交付及重建见 docs/qa45/report.md。保留旧版玩家包，不改线上主线。
+- 主页品牌使用 brand/trial.mjs 的 withLogo，随 build.mjs 打入双语「破环」和图标。菜单布局适配横窄屏、竖屏及超宽屏。机库 15 个镜位由 src/hangar45.js 管理，角度、焦距和轮廓光随菜单联动，可打断过渡。首屏直接尝试播放音乐，受浏览器限制时可点空白、按键或触摸唤醒，隐藏页面暂停。
+- src/carrier45.js 给第一关大舰安排五次顺向经过，航线净空、六喷口、尾迹和辉光随舰姿态运动。src/setpiece41.js 将受击亮点和局部光照锁到弹头命中时刻。45.1 另收束贯穿后的光束尾部。第四关抬高环舰回卷及炮线 10.5 个场景单位，环形装甲分层，协调自动镜头与拱门净空，保留手动视角。
+- 45.1 飞行学院 → 航迹影院 → 现场回放提供五段即时实机片段。复用章节渲染和声音时钟，不影响存档。注意保留原航迹影院与离线兼容。
+- 本地回归 npm test、五章视线、分离、音频、存档、离线、双浏览器联机及片尾、机库八视口、终战短采样。qa/space45.mjs 独立开发页累计 8006 帧，可见地形等 54 处粗筛候选逐面复核通过。移动端为模拟。详见 docs/qa45。
+- 预告 66 秒，经典曲目《破碎地幔》配实机演出和六秒片标。完整玩家包及高清预告均已百度网盘下载回验。聊天版和 720p 预览、无声菜单实录单独发送。勿将 QA 图片写入材质缓存。
+- 后续优先移动端真机、手势与长期性能，检查正片加入更多回放点时的章节时间、飞行距离、回卷事件重置，再接入待补三首曲目。接手前核对 Harness 后续差异，切勿直接覆盖主线。
+- 补充验收。离线镜头回看在 docs/qa45/index.html，亦可用独立 Review 包。含机库与五段无声实机采样、十帧命中对照及局部放大慢放。node qa/review45.mjs 从播放器的前进时钟采样，需同时绘制 sky 与 view 两层。运行 node qa/checkReview45.mjs、python3 forge/review45.py 检验与打包。完整离线版八视口布局另测通过。qa/cycle45.mjs 在四种视口下共 684 次快速操作，覆盖九种机体变体。使用本机依赖从 Source 空目录解包重建，离线 HTML 与站点逐项相同。打包比对旧 UE 清单时 README.md 与 flight.sh 为既有差异，本轮未运行 UE 编辑器。
+
+### 2026-12-30 22:20 ｜ dsh ｜ Alpha 45.2：加入三首委约配乐
+- 改了什么：把用户补充包中的 `失联之前`、`最后一艘船`、`没有第七秒` WAV 转为 `art/encore/dawn44.mp3`、`encore4.mp3`、`encore5.mp3`（44.1 kHz / 160 kbps，实测约 -17.9 LUFS，峰值约 -5.9 至 -6.8 dBFS）；`src/level41.js` 加入三首响度记录；版本/README/HANDOFF/LEGACY/包名改为 45.2
+- 为什么：用户要求按补充包说明加入三首配乐；原始 WAV 保留在工作区 bgm-supplement，不随源码包发布
+- 怎么验的：`npm ci` PASS；`npm run build` PASS（Site HTML 16.16 MB / Offline 240 MB）；`npm test` PASS（72 组）；`python3 package.py` PASS；`python3 forge/compact.py` PASS；release HTML 中已有 bgm-dawn44、bgm-encore4、bgm-encore5
+- 产物：本地 release/Stellar-Assault-Alpha45.2-Play/Chrome/Web/Handoff/Source/Blender/UE5；Git/Baidu 发布进行中
+- 交接：第一关 2:58 切 encore1，第四/五关 3:03 切 encore4/encore5，首领接管优先；保持 44.1 音效回退

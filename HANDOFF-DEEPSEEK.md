@@ -1,3 +1,25 @@
+# 星海强袭 3D　Alpha 45.2　优先阅读
+
+2026-12-30　最新工作目录 projects/stellar-assault-3d-alpha45，基于 44.1 独立副本。尚未合并 Harness 主线或线上部署。先读 docs/qa45/report.md 及 MAINTENANCE.md 最后一节。
+
+1. 玩家请选 Stellar-Assault-Alpha45.2-Play.zip。百度网盘另存有旧 45-Play，二者内容不同。预告为 Alpha45-Trailer，菜单实录与现场回放入口属于 45.1。
+2. 先比较后合并，保留主线新提交。注意一起合并 brand、build.mjs、src/hangar45.js、src/carrier45.js、菜单音频、影院和渲染器相关改动。新首页和片尾片标共用「破环」。不要从 build/plates 反向覆盖 art。
+3. Node 24 下 npm ci、npm run build、npm test，再按 report.md 回归。浏览器禁止自动有声播放时给首次真实输入解锁，保留用户静音与后台暂停。仅在测试 HTML 注入几何探针。
+4. 保留 44.1 音效与音乐回退；art/encore 中 dawn44、encore4、encore5 已加入（44.1 kHz / 160 kbps / 约 -17.9 LUFS），第一关 2:58 换 encore1，第四、五关 3:03 换 encore4/encore5，首领接管优先。原始 WAV 保留在工作区 bgm-supplement，不随源码包发布。
+
+---
+
+# 星海强袭 3D　Alpha 44.1　优先阅读
+
+2026-12-30　基于 Harness 主线 2dda6f5 的独立工作副本 projects/stellar-assault-3d-alpha44。请按 docs/qa44/report.md 和 MAINTENANCE.md 末节验收。旧版说明在分隔线后。未推送、未部署。
+
+1. 核对主线差异，保留其他人的后续提交。先在工作分支合并。Node.js 24、FFmpeg、npm ci、npm run build、npm test。打包运行 python3 package.py。
+2. 通常构建直接读取 art/foley44 三个成品及署名。仅重新剪辑才需要本地候选板、Python 和 NumPy。使用 forge/foley44.py 时传入带 manifest.json 和 audio 的候选目录。保留 43.2 的回退，不要恢复 43.1 整套音色。
+3. 等待 art/encore 的 dawn44.mp3、encore4.mp3、encore5.mp3。见 docs/SUNO44.md。到齐后重建、实听、复测首领接管，再重新检查轻量包容量。
+4. 玩家使用 44.1 Play。宣传片为 44 版《六秒之后》及 44.1 坍缩补镜。音乐来自项目既有《破碎地幔》，保留第三方署名与 art/foley44/CREDITS.md。
+
+---
+
 # 星海强袭 3D · 无名质量 · Alpha 43
 
 ## 2026-12-30　六秒之后
