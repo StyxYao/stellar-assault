@@ -1,0 +1,25 @@
+星海强袭 3D　/　SLIPSTREAM　·　三首关卡后半程配乐
+
+建议按 01、02、03 的顺序下载。每首英文段落可以直接复制，开启 Instrumental，歌词留空。优先选择有明确主旋律、前两秒能进入节奏、结尾能接回开头的版本。保留完整 WAV 或最高质量 MP3 即可，无需手动卡点或裁切。
+
+为什么这三首最有用
+五关地图和五场首领各有自己的曲子，文件没有重复。按标准战役脚本，前三关进入首领战前分别飞行 461、458、458 秒。当前地图曲时长分别为 89.16、89.60、101.96 秒，顺利推进时会播到第 6、6、5 遍。后两关地图曲长 155.80、176.84 秒。第一关首领曲虽短，仍能覆盖标准流程中的大部分首领战。终战曲已有约五分钟。三次额度优先延长前三关的音乐叙事。
+三个段落都可以用「上行五度，再上行小三度，最后按调式再升一个三度」这个短主题，音色和节奏要拉开差距。目标 3 至 4 分钟，时长可灵活。既保留原作开场，也给新曲进入首领战前的最后几波留出空间。
+
+01　《失重拂晓》　/　DAWN IN FREEFALL
+晨曦轨道　·　stage1.wav　·　原曲约两轮后，在战斗计时 02:58 切入
+听感从近地掠行逐渐拉到舰队全景。前段要有冲刺感，后半段让圆号给出能哼出来的英雄旋律。
+Instrumental cinematic electronic space chase, 150 BPM, D minor, 4/4, 3 to 4 minutes. Begin on the first beat with a crisp syncopated analog bass sequence and tight live drums. Four-note rising D A C E motif on a clear glassy lead, answered by distant French horns. Open into a huge orbital sunrise with climbing string ostinatos, then strip down to bass and percussion for eight bars before a soaring brass reprise in double time. Precise sub bass, wide stereo guitars at the edges, room in the midrange for gameplay. End on a short rhythmic pickup into the opening downbeat. No vocals, speech, sound effects, long intro or fade-out.
+
+02　《雷暴盲区》　/　BLIND CORRIDOR
+雷暴星云　·　stage2.wav　·　战斗计时 02:59 切入
+让左右交替的切分音像穿梭在晶柱之间。原曲的 120 BPM 可用半拍衔接到 180 BPM 的滚动节拍。
+Instrumental sci-fi drum and bass with orchestral tension, 180 BPM, G minor, 3 to 4 minutes. Open with a sparse two-beat pickup, then a rolling breakbeat and sculpted reese bass. Pass the G D F A motif between a bright plucked synth on the left and muted electric cello on the right. Build a twisting storm of polyrhythmic arpeggios, drop into a weightless half-time bridge for eight bars, then accelerate the surface rhythm into a broad melodic string counterpoint. Keep the groove legible, bass controlled and drums punchy. Loop-ready final bar, no long silence, no vocals, thunder samples, sirens or game effects.
+
+03　《地幔临界》　/　MANTLE REDLINE
+破碎地幔　·　stage3.wav　·　战斗计时 03:23 切入
+承接《地火》的灼热感。前半段用低音吉他和鼓推动，后半段留一个短暂失重的空隙，再让整个乐队回来。
+Instrumental progressive industrial metal and symphonic action score, 120 BPM with double-time drive, E Phrygian, 4/4, 3 to 4 minutes. Immediate palm-muted baritone guitar riff built on E and F, accented 3+3+2, tight kick drums and an interlocking sequenced synth. An E B D G motif rises through cellos and low brass, answered by a singing lead guitar. A brief gravity-free bridge with sustained strings, then the whole band returns with a towering half-time riff and blazing double-time drums. Keep guitars wide, kick and bass distinct, dynamics intact. A decisive dry final riff that rejoins bar one. No singing, growls, spoken words, cinematic booms or sound effects.
+
+接入方式
+将选中的音频命名为 stage1、stage2、stage3，保留 .wav 或 .mp3 扩展名，放入工程 art/encore/。同名优先 WAV。构建时可单独加入任意一首。没有文件时沿用原曲，首领登场后立即切回对应首领曲。
