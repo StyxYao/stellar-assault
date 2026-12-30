@@ -1,0 +1,7 @@
+PASS Play witness
+PASS Play menu and flight [ 0, 1, true ]
+PASS Chrome witness
+PASS Chrome menu and flight [ 0, 1, true ]
+PASS Web witness
+PASS Web menu and flight [ 0, 1, true ]
+PASS 40 chapter frames, 2 comparison plates, 8 audio samples

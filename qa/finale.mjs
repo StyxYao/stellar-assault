@@ -70,7 +70,7 @@ assert.equal(g.boss.hp, g.boss.max)
 const initial = g.score
 g.hit(g.actors[1], 1e5)
 assert.equal(g.boss.guard, 4)
-g.team[0].hp = 1
+g.team[0].spare37 = false; g.team[0].hp = 1
 g.team[0].grace = 0
 g.hurt(g.team[0])
 assert.equal(g.phase, 'lost')

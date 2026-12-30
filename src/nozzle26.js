@@ -1,3 +1,4 @@
+import { bytes431 } from './bytes431.js'
 import * as T from 'three'
 
 // Left and right use a common sector mesh in linear metres / 5, with +Z aft.
@@ -21,7 +22,7 @@ const paint = [0x162132, 0x90a0b7, 0xd8e7f5, 0x455975, 0x704836, 0xf09239, null,
 let levels
 
 function decode(uri) {
-  const bytes = Uint8Array.from(atob(uri.split(',')[1]), (c) => c.charCodeAt(0))
+  const bytes = bytes431(uri.split(',')[1])
   const v = new DataView(bytes.buffer)
   if (v.getUint32(0) !== 0x4e5a3236) throw Error('Unexpected nozzle format')
   let p = 4

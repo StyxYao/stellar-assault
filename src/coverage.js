@@ -149,6 +149,7 @@ export function coverage(scene, cam) {
         lens(-16 + 13 * q, 8 + 1.5 * q, 6 + 15 * q, -6, 1, -25, 39 - 4 * q, 0.07 - 0.1 * q)
         break
     }
+    shotData.direct()
     const action =
       fast || ['last', 'fall', 'collapse', 'fire', 'zero', 'convoy', 'breakout'].includes(name)
     if (!calm) {

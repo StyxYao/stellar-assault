@@ -32,7 +32,7 @@ for (const codes of [...Array.from({ length: 9 }, (_, i) => [i]), [0, 6], [3, 7]
       if (p === origin && !charged) salvos++
       return salvo(p, origin, budget, lock, charged)
     }
-    for (; frame < 120; frame++)
+    for (; frame < 180; frame++)
       g.step(
         1 / 60,
         codes.map(() => ({})),
@@ -47,7 +47,10 @@ for (const codes of [...Array.from({ length: 9 }, (_, i) => [i]), [0, 6], [3, 7]
         for (let i = 1; i < shots.length; i++) {
           const dt = shots[i] - shots[i - 1]
           gaps.add(mode + ':' + dt)
-          assert.ok(dt >= 12 && dt <= 26)
+          const aegis=g.team[slot].type===1
+          const period=(mode==='normal'?(aegis?26:24):mode==='rapid'?(aegis?16:15):13)/.6
+          assert.ok(dt===Math.floor(period) || dt===Math.ceil(period))
+          assert.equal(shots[i]-shots[0],Math.ceil(i*period-1e-9))
         }
       }
     }

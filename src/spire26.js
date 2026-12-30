@@ -1,3 +1,4 @@
+import { bytes431 } from './bytes431.js'
 // Choir towers share one mesh, including their lights. At speed the central
 // flight lane stays empty. Follow the same spline as the broken deck below.
 import * as T from 'three'
@@ -8,7 +9,7 @@ let towers, clock
 const anchor=new T.Object3D(), local=new T.Object3D(), basis=new T.Matrix4()
 export function spires26(){
   if (towers) return towers
-  const bytes=Uint8Array.from(atob(ASSETS.spire26.split(',')[1]),c=>c.charCodeAt(0))
+  const bytes=bytes431(ASSETS.spire26.split(',')[1])
   const [geo]=unpack(bytes)
   const skin=new T.MeshStandardMaterial({
     color:0xcbd1dc,vertexColors:true,metalness:.64,roughness:.49,
@@ -34,7 +35,7 @@ export function spires26(){
   towers.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return towers
 }
-export function directSpires26(route,travel,t,quality,capital,calm){
+export function directSpires26(route,travel,t,quality,capital,calm,opening=0,clearance=0){
   clock.value=calm?0:t
   let count=0
   const step=quality===0?2:1
@@ -48,7 +49,8 @@ export function directSpires26(route,travel,t,quality,capital,calm){
     anchor.updateMatrix()
     const scale=(distant?1.45:.76)+.21*Math.cos(n*4.1)
     const x=(distant?51:25)+4.3*Math.cos(j*1.53+dir)
-    local.position.set(dir*x*(capital?1.51:1),-4+Math.sin(n*2.33)*12,0)
+    local.position.set(dir*x*(capital?1.51:1+.72*opening),-4+Math.sin(n*2.33)*12,0)
+    if(dir<0 && clearance) local.position.x-=clearance*T.MathUtils.smoothstep(z,-143,-48)*46
     local.scale.set(scale,scale*(.94+.21*Math.sin(j*1.98)),scale)
     local.rotation.set(0,n*1.77,dir*.045*Math.sin(j*1.23))
     local.updateMatrix()

@@ -1,0 +1,120 @@
+[
+  [
+    "P2 lock hit target",
+    [
+      390,
+      844,
+      257,
+      770,
+      "module1"
+    ]
+  ],
+  [
+    "Both lethal hits, protected second impact, no injected delay",
+    [
+      [
+        true,
+        false,
+        2,
+        4,
+        1,
+        2.983,
+        2.983
+      ],
+      [
+        true,
+        false,
+        2,
+        4,
+        1,
+        2.983,
+        2.983
+      ]
+    ]
+  ],
+  [
+    "Reload during slow time, pause stable",
+    [
+      10.849333333333373,
+      2.11666666666667,
+      2.3000000000000003,
+      true
+    ]
+  ],
+  [
+    "P2 lock hit target",
+    [
+      844,
+      390,
+      703,
+      324,
+      "module1"
+    ]
+  ],
+  [
+    "Guest delayed +120ms down / +40ms up",
+    [
+      10.887,
+      2,
+      2.183,
+      true
+    ],
+    [
+      11.036,
+      1.533,
+      1.717,
+      true
+    ]
+  ],
+  [
+    "Same pulse, independent grants",
+    {
+      "grants": [
+        -1,
+        1
+      ],
+      "bonuses": [
+        [
+          2,
+          25,
+          true,
+          false,
+          -1
+        ],
+        [
+          2,
+          25,
+          false,
+          true,
+          1
+        ]
+      ],
+      "cues": [
+        [
+          0,
+          -1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  [
+    "P2 lock hit target",
+    [
+      390,
+      844,
+      257,
+      770,
+      "module1"
+    ]
+  ],
+  [
+    "Eliminated P2 stays down across fusion, P1 retains reserve"
+  ],
+  [
+    "PASS"
+  ]
+]

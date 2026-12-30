@@ -1,0 +1,9 @@
+66fb7ce38e4abd932970eec83cdf355f85dd4664934f5970bb3223e9804c7ed2  release/Stellar-Assault-Alpha38.1-Blender.zip
+61258e43f79fe5f2bce02c9d00d5ca9db2c45a7a8de397f1077e217e0eb0e628  release/Stellar-Assault-Alpha38.1-Chrome.zip
+b5b8434df6696e355e013cd8ae5604989a0bdc3f8eb2521a94f2f75180b18aee  release/Stellar-Assault-Alpha38.1-Handoff.zip
+48b67bc749c293843c310ab83ba9cf3849e13abb0f6d83515ee9432303eb9860  release/Stellar-Assault-Alpha38.1-Play.zip
+124388f8b3ca863360083e747c01997a2ae754f27093babc8bb049843ad3c5a3  release/Stellar-Assault-Alpha38.1-Preview.mp4
+fdd31c5efdf8957563f6ccf98396fbb7ba435476a3011fa629b6fdf7f994573c  release/Stellar-Assault-Alpha38.1-Source.zip
+32f09fbc63ea77d1119106b64d628b9539b02a70bd6b0519dd58037905a3865e  release/Stellar-Assault-Alpha38.1-UE5.zip
+9e78893f9b176a9e12e0d9f090886b28b34b9ed6c387051d2e7096b6eda5923f  release/Stellar-Assault-Alpha38.1-Web.zip
+6f8714d7db089c14db03931c6ca523cda3326dc32ef1f5a3c4c96839e9e3cee0  build/Stellar-Assault-Alpha38.1-Chat.zip

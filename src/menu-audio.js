@@ -1,7 +1,9 @@
+import { bytes431 } from './bytes431.js'
+import { musicGain } from './level41.js'
 // Classic render/ui.js and platform/web/audio.js. No combat reverb or distortion.
 const banks = new WeakMap()
 const confirmations = /^(start|resume|continue|retry|skin|train|practice|orbit|range|film|watch(All|[0-9])|mod[0-3])$/
-export const menuVolume = (level) => [0, 0.3826625, 0.765325, 1][level] ?? 0
+export const menuVolume = (level) => musicGain('menu-m',level)
 
 export function prepareMenu(ctx) {
   if (!ctx || banks.has(ctx)) return
@@ -14,7 +16,7 @@ export function prepareMenu(ctx) {
   bus.connect(comp).connect(ctx.destination)
   const clips = ['ui_move', 'ui_holo', 'ui_metal'].map(async (key) => {
     const data = ASSETS['extra-' + key].split(',')[1]
-    return ctx.decodeAudioData(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer)
+    return ctx.decodeAudioData(bytes431(data).buffer)
   })
   banks.set(ctx, {bus, ready: Promise.all(clips).catch(() => null)})
 }

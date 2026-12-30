@@ -1,3 +1,5 @@
+import { mix42 } from './mix42.js'
+import { musicGain } from './level41.js'
 import { escapement35 } from './gear35.js'
 import { edits, detonations, speedCuts, contactTime, mines36 } from './edits.js'
 import { beats, runtime } from './cinema.js'
@@ -30,13 +32,13 @@ export function overture(ctx, i, offset, settings, when = ctx?.currentTime) {
   if (!ctx || offset >= runtime(i) - 0.02 || (!settings.sound && !settings.music)) return () => {}
   const out = ctx.createGain(),
     voices = [],
-    music = settings.music * 0.14,
+    music = musicGain('cue'+i, settings.music),
     fx = settings.sound * 0.21,
     len = runtime(i)
   out.gain.setValueAtTime(0.001, when)
   out.gain.linearRampToValueAtTime(0.84, when + 0.09)
   out.gain.setTargetAtTime(0.0001, when + Math.max(0.09, len - offset - 0.43), 0.093)
-  out.connect(ctx.destination)
+  out.connect(mix42(ctx))
   function voice(at, duration, f, end, gain, attack, pan = 0, noise = 0) {
     const passed = Math.max(0, offset - at)
     if (passed > duration - 0.02 || !gain) return
@@ -80,7 +82,7 @@ export function overture(ctx, i, offset, settings, when = ctx?.currentTime) {
         const track = ctx.createBufferSource(),
           level = ctx.createGain()
         track.buffer = buffer
-        level.gain.value = music * [1.31, 1.05, 1.29, 1.29, 1.36, 1.03, 1.18, 1.29, 1.32, 1.18][i]
+        level.gain.value = music / 0.84 // recipe already compensates for the master, undo the FX bus trim
         track.connect(level).connect(out)
         track.start(start, position)
         track.stop(start + len - position)

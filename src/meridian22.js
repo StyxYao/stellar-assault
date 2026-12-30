@@ -1,6 +1,8 @@
+import { bytes431 } from './bytes431.js'
 // Six-second emergency shutters. A modelled 30-degree arc and its driven
 // leaf are repeated around the bearing. No per-frame geometry allocation.
 import * as T from 'three'
+import { campaign37 } from './transit36.js'
 import {arc} from './route19.js'
 import {carbonUV,normalMap,wear} from './lighting.js'
 const tau=Math.PI*2, smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -100,7 +102,7 @@ export function meridian(scene) {
    }`})
   const pulse=new T.Mesh(new T.PlaneGeometry(29.25,29.25),pulseMat)
   rig.add(pulse)
-  const meshes=uri=>unpack(Uint8Array.from(atob(uri.split(',')[1]),x=>x.charCodeAt(0)))
+  const meshes=uri=>unpack(bytes431(uri.split(',')[1]))
   function batch(geo){
     const group=new T.InstancedMesh(geo,metal,12)
     group.frustumCulled=false
@@ -129,6 +131,10 @@ export function meridian(scene) {
     if(!game || !route.active || settings.quality===0 || settings.calm || !ASSETS.meridian22)return
     const s=game.stage, shot=shutter(game.timer,s)
     if(!shot)return
+    // Suppress the entire decorative shutter pass, including the last
+    // half-second after the image fades. Keep the other flight modes and
+    // the underlying ten-station schedule intact.
+    if(((s===3 && epochs[shot.index]===160)||(s===4 && epochs[shot.index]===45)) && campaign37(game))return
     make(settings.quality===2)
     rig.visible=true
     const {index,age,depth,spin,open,side,glow,phase}=shot
@@ -137,9 +143,11 @@ export function meridian(scene) {
     rig.scale.setScalar(scale)
     // A failed earlier expedition left the foundry gate lying on its side.
     if(s===2){
-      rig.position.y-=17+5*open
+      // Keep the uppermost arc below the ventral camera even on the descent.
+      const pass=smooth((depth+84)/56)
+      rig.position.y-=17+5*open+21*pass
       rig.rotation.x+=1.03
-      rig.position.x+=side*11
+      rig.position.x+=side*(11+13*pass)
     }
     if(s===3)rig.rotation.y+=side*.31
     rig.rotation.z+=side*(.25+.077*age)

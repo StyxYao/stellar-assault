@@ -1,10 +1,76 @@
-# 星海强袭 3D · 无名质量 · Alpha 36.2
+# 星海强袭 3D · 无名质量 · Alpha 43
 
-> 36.2 在 36.1 基础上再提高背景音乐 50%（总倍率 3.75，单路 clamp 至 1.0），并把融合二阶段畸体血量按 200%→150% 折算、体积放大 2.0→1.7；其余内容与 Alpha 36 一致。
+## 2026-12-30　六秒之后
+
+以 projects/stellar-assault-3d-alpha43 为准。alpha42 是上次发布的 42.1，保留回退。请先读 MAINTENANCE.md 最后一个章节，再在浏览器打开 docs/qa43/index.html 查看 30 帧和 43 秒独立试听。docs/TRAILER43.md 是 60 秒宣传片的剪辑单，本次未出视频。音效已回退为 Alpha 42.1 旧版音色层；配音交接在 voice，游戏默认用文字。
+
+沿用 Node 24 和 FFmpeg。源码包完整解压，执行 npm ci、node forge/voice.mjs、npm run build、npm test。Chrome 路径参见 qa/base.mjs。专项脚本按需运行 node qa/pan43.mjs、node qa/net43.mjs。先运行 node qa/show43.mjs、node qa/field43.mjs、node qa/field43.mjs --portrait，再用 python3 forge/review43.py 刷新截图。Alpha 43.1 新增的 9 段 SoundBible 录音与 docs/SOUND43.md 已移除；
+
+连续镜头和回卷分别从 src/setpiece41.js、src/splice43.js、src/reprise43.js 进入。星门变体从 src/gate43.js 进入。切勿用全局负时间重放战斗。联机以主机时钟为准，两端保持同版。上传 Web 包时不要包含已撤回的 SOUND43.md；不要将 Source、Handoff、联机服务或私有配置发布到网页。
+
+## 历史记录 · Alpha 42.1
+
+## 2026-12-30　逆时证词
+
+项目 projects/stellar-assault-3d-alpha42，保留 alpha41 以便回退。Node 24、FFmpeg 和本地 Chrome，路径见 qa/base.mjs。执行 npm ci、npm run build、npm test。执行 python3 forge/compact.py 和 python3 forge/compact.py --chat 生成两种单文件。再执行 python3 package.py。Play、Chat、Chrome、Web 分别解压到 build/unpack42 同名子目录，用 node qa/unpack42.mjs 从入口实测。联机双方使用同一版本。
+
+先查 docs/qa42/index.html、verification.txt 和 MAINTENANCE.md 末尾。背景切换与底图在 src/backdrop42.js，node qa/sky42.mjs 会模拟两种坏图和一次跨关迟到。node qa/fleet42.mjs --sweep 和 node qa/fleet42.mjs --dense 复查战舰间距和击杀构图。AEGIS 复活和中断见 qa/aegis42.mjs，双端同步见 qa/net41.mjs。音频用 qa/audio42.mjs 测离线混音。
+
+演出的时间线和台词见 src/witness41.js，模型与材质见 salvage41.js、setpiece41.js、fault42.js，回看用 album25.js。主机维护倒计时。文字更新后执行 node forge/voice.mjs。用 node qa/evidence42.mjs 测影院，node qa/show42.mjs 和追加 --portrait 导出横竖屏分镜。node qa/preview42.mjs 后执行 python3 forge/preview42.py 制作预览。同步的预览文件沿用 Alpha42 名称，录制后调整了战斗舰队的构图及慢网贴图回退，预览配乐独立混合。UE 和 Blender 目录为历史工程，当前交付以浏览器为准。
+
+## 历史版本 40.1　潮汐前线
+
+旧版目录 projects/stellar-assault-3d-alpha40。Alpha 39 独立保留，可回退。Node.js 24、FFmpeg 和 Chrome。源码完整解压后运行 npm ci、npm test、npm run build。试玩解压 Play 根目录点 00-启动游戏.html。Chat 与 Chrome 则直接打开压缩包内的 HTML。Web 包是待发布的静态资源，线上版本未改。
+
+战斗在 src/sim.js。追踪弹沿用各机型各状态原周期，按旧版 60 Hz 齐射频率乘 0.6，保留跨帧余量。磁轨由 railHit40 在目标纵深结算一次球形溅射，命中时使用发射瞬间的弹级。src/rail40.js 只负责投影，合并重叠的光圈不会合并伤害。联机双方都请升级。
+
+演出沿用飞行时钟。src/transit36.js 的 peaks40 与 epoch40 负责三段窗口，src/epoch40.js 排演，src/horizon40.js 绘制天体与舱板。src/theatre37.js 复用实例池。与旧时间表互斥，修改峰值后重跑 qa/acts40.mjs 和 qa/scene38.mjs。第三关侧翻闸门在 src/meridian22.js，朝下机位回归点为 131 秒。第五关残影预热见 src/afterimage40.js。片头片尾实时调度见 src/staging40.js、cinema.js 和 coverage.js。
+
+先看 docs/qa40/index.html，再看 verification.txt。浏览器补测使用 node qa/cinema40.mjs、node qa/sound40.mjs、node qa/timing40.mjs 和 node qa/net38.mjs。生成轻量版后再跑 node qa/delivery36.mjs。若复拍预览，先跑 node qa/preview40.mjs，再运行 python3 forge/preview40.py。预览剪辑会露出结尾归航镜头，公开宣传前应另剪无剧透版。维护记录详见 MAINTENANCE.md。
+
+## 历史交接
+
+# 星海强袭 3D · 无名质量 · Alpha 39
+
+## 2026-12-29 · 逆行航迹
+
+续作目录为 projects/stellar-assault-3d-alpha39。沿用 Node.js 24、FFmpeg、本机 Chrome，使用锁文件安装依赖。交付时 Play 是带预录片段的完整离线版，Web 是站点资源，Chat 是最小试玩包。没有改线上站点。相对时间均用飞行秒。
+
+- src/transit36.js 的 peaks39 按去程和回程索引。调整事件先核对关内星门、旧远景及中场演出。src/theatre37.js 复用同一实例池，src/spectacle39.js 输出十个可定位回放的场景。两套时间表不可重叠。近景伤害、同步和敌人生成照旧。
+- src/slipstream36.js 的机械灯位与开合共用点火顺序。src/bounce39.js 在世界主光完成重置后混入背光。src/passage36.js 复用既有声音素材。减弱动态或低画质关闭新增远景、反光和复杂尾流。
+- npm run build 后运行 python3 forge/compact.py 和 python3 forge/compact.py --chat，再运行 npm test。浏览器另跑 qa/sound39.mjs、qa/delivery36.mjs、qa/leak37.mjs、qa/net38.mjs、qa/accept.mjs、qa/network.mjs、qa/feel.mjs、qa/soak28.mjs。qa/look39.mjs 接收输出前缀与若干 关卡索引:秒数 参数。设置 W 和 H 可以复拍窄屏。
+- 预览由 node qa/preview39.mjs 加 python3 forge/preview39.py 输出。使用脚本设置时刻与波次，逐帧渲染、离线混音。完整运行 python3 package.py，后续仅更新文档可附加 --docs-only。
+- 下一轮优先用真实手机和 iPad 对比竖屏左右裁边、HUD 与触点、性能。再看不同翻滚次数改变前景遮挡的情况。外部发布之前复核目标环境、缓存和用户授权。
+
+## 历史版本
+
+## 2026-12-29 · 晶体余晖
+
+历史目录 projects/stellar-assault-3d-alpha38。Alpha38 为镜头调整前的版本。运行环境为 Node.js 24、FFmpeg、桌面版 Chrome。npm ci 后先 npm run build 再 npm test。重新录制用 node qa/preview38.mjs 和 python3 forge/preview38.py。重新打包前执行 python3 forge/compact.py 以及 python3 forge/compact.py --chat，最后 python3 package.py。
+
+- 三维光晕见 src/corona38.js。src/leak37.js 叠加流束、星点和接入刻度。半径 1.12，停留 0.38 秒，取值与 src/encounters.js 的判定同步。青环速射 5 秒，金环护体 1.65 秒。镜头调整仅限单人晶核战，保留四种手动视角。
+- src/chase.js 中 paired 削弱横纵跟随和突进推镜。qa/framing38.mjs 检验机体、中心和环缘，qa/cruise38.mjs 通过真实终章演练测量渲染。实际测试有保护且禁用玩家炮火，切勿把它理解成全武器性能测试。qa/leak37.mjs 验证双人领环与余辉。
+- 二次跃迁和货舰行为见 src/slipstream36.js、src/theatre37.js。src/transit36.js 为画面与声音提供同一时间轴，src/passage36.js 负责远处撞击的方向和低通。联机重连先读主机锁弹状态，详见 qa/net38.mjs。
+- 只调高 AEGIS、PHANTOM 六至八级普通主光束对大型目标的倍率。跟枪和连战对照见 docs/qa38/aim.md。游戏以固定 60 Hz 计算，qa/aim38.mjs 中改变模拟步长与改变屏幕刷新率是两回事，勿据此直接修改全机型冷却。
+- 手动在手机和平板的 Chrome 或 Safari 看左下和右下遮挡，尤其是进环后立刻翻滚。复测实体局域网、弱网和丢包。此次无公共部署，未改 UE5 与 Blender 资产。
+
+## 历史 · Alpha 37
+
+## 2026-12-28 · 另一条航线
+
+工作目录为 projects/stellar-assault-3d-alpha37。新环境先 npm ci，再 npm run build 生成 src/heritage.js，然后 npm test。重新导出台词用 node forge/voice.mjs。真人配音未启用。art/captain37.png 是缄默号舰长的独立肖像，构建时合入通讯图集。保留这个文件及 classic 和 art 下的构建素材。
+
+- src/transit36.js 控制两次可交战跃迁。src/theatre37.js 只画远景，不写入碰撞或无线电。过门时用镜头和景深表达时滞，保持模拟时间连续。第二次跃迁始末见 docs/qa37。先检查第四章远景货舰的第一次出现，再看第五章分形钟轮。
+- src/sim.js 管理备用命和 3° 出膛修正。src/encounters.js 与 src/leak37.js 管理渗漏环。每对只可领取一次，按 slot 独立记账。异空间换相不复活耗尽两命的队员。终战回响队列用 echoSalvo37，五机合击另算。注意实际每轮总伤害与可见弹数分离。
+- 维护日志中的 36.2 数值已复核。普通融合体 4613，连战 4050，练习连战 2175，体积系数 1.7，BGM 系数 3.75。保留旧存档和静音。
+- npm test 后运行 node qa/delivery36.mjs、node qa/leak37.mjs、node qa/network.mjs。离线版先用 python3 forge/compact.py 和加 --chat 的命令分别构建。实机预览用 node qa/preview37.mjs 与 python3 forge/preview37.py。预览按指定时间跳转并触发五枚回响，非整局通关录像。python3 package.py 构建归档。
+- 沿用 UE5 与 Blender 资产，本次更新运行于 Three.js。继续前看 MAINTENANCE.md 末尾。目录为本机独立副本，和远端合并前先核对 36.2 分支的 CI、素材跟踪与发布配置，避免覆盖。
+
+## 历史 · Alpha 36
 
 ## 2026-12-28 · 六秒之后
 
-当前目录为 stellar-assault-3d-alpha36.2。先运行 npm test 和 npm run build。用 Chrome 打开 release/Stellar-Assault-3D.html。运行 node qa/look36.mjs 抽帧，node qa/preview36.mjs 与 python3 forge/preview36.py 生成 30 秒实战预览。Web 版使用 build/site，Play 保留过场，Chrome 轻量包删去预录视频。
+当前目录为 stellar-assault-3d-alpha36。先运行 npm test 和 npm run build。用 Chrome 打开 release/Stellar-Assault-3D.html。运行 node qa/look36.mjs 抽帧，node qa/preview36.mjs 与 python3 forge/preview36.py 生成 30 秒实战预览。Web 版使用 build/site，Play 保留过场，Chrome 轻量包删去预录视频。
 
 - 战役入门时刻由 src/transit36.js 同步实战、音效、摄影与无线电。qa/transit36.mjs 逐关检查敌人、弹道和两个方向的切换。不要把过门改成暂停模拟的 cross25。
 - 第五关折射取自 art/vision36.jpg。更新图集用 qa/vision36.mjs，修改后重新构建。src/lightfold36.js 负责过场，src/slipstream36.js 负责实战。敌机副本只显示，不参与碰撞。
@@ -20,7 +86,7 @@
 - 使用 Node 24 运行 npm ci、npm run build、npm test。构建会重新生成 src/heritage.js。发布时原子替换 index.html、iris27.mp4 与同批站点资源。不可混用旧的发光实心片段。
 - src/director35.js 的时间表与 src/sim.js 的 course 共用秒表。手选视角优先到下一段。src/corridor33.js 的 faceRoute35 只管机头，碰撞仍在航道坐标中计算。qa/director35.mjs 与 qa/formation33.mjs 分别验证调度和实际投影。
 - VECTOR 僚机不再从主机扣弹。检查 qa/weapons35.mjs、qa/rush16.mjs、qa/guidance20.mjs。主激光每段为直线，保留 OD 命中后的折射。更改任何射速需同时验证 30、60、120 Hz。导弹音效沿用本项目音库，播放速度为原来的 1.3 倍。
-- 剧本见 docs/NAMELESS-MASS.md。运行 node forge/voice.mjs 可重建 136 条台词。战术台词按 furyCycle 取三种变体之一。没有打开语音。机体提示、强化和齿轮为原创合成，试听见 docs/qa35/Audio35.mp3。
+- 剧本见 docs/NAMELESS-MASS.md。运行 node forge/voice.mjs 可重建 151 条台词。战术台词按 furyCycle 取三种变体之一。没有打开语音。机体提示、强化和齿轮为原创合成，试听见 docs/qa35/Audio35.mp3。
 - 调用 node qa/preview35.mjs 和 python3 forge/preview35.py 导出视频。node qa/crystal34.mjs 复核两阶段中心。node qa/audio35.mjs --preview 用本机 Chromium 离线渲染音效。桌面浏览器尺寸模拟不能代替真机。
 - 后续优先复查低亮度手机上的白环与明亮地幔中的敌弹、实际外放预警和高火力下首领各招式的可见时长。旧版 Blender 及 UE 工程沿用 Alpha34，没有云端重烘。
 
@@ -270,3 +336,6 @@ node qa/encore.mjs 检查实际音频和循环，追加 web 作为参数可测�
 - qa/pacing29.mjs 分别测三款基础机、四种弹药、一级和四级共 24 套配置，逐套打五个首领和两个晶核阶段。测试设置无敌、固定弹种、不用技能与 OD，测持续输出，不能当作实际玩家耗时。
 - 针对低火力长时间磨晶核的情况，成功入环一次加一级，五级封顶，已达五级以上不改等级。沿用锁弹并刷新分身火力，同步联机提示。qa/gate28.mjs 验证八个等级、两侧入口、三种机型、三种步长。node qa/recovery29.mjs 的一级光束对照组为 535.2 秒，主动接住头四波为 202.5 秒。
 - 已在桌面 Chrome 模拟横竖屏。下一轮先核对多人各自入环、窄屏提示与真机触控，补测满级叠加、连续过载和三款变体对二阶段时长的影响。不要据一级无技能数据直接降低全局血量。
+
+### 40.1 补充验证
+用 python3 forge/compact.py 和 python3 forge/compact.py --chat 生成两份轻量版。python3 package.py 生成 Play、Web 等包。把 Play、Web、Chrome、Chat 各自解压到 build/unpack401 下的同名子目录。依次执行 node qa/unpack40.mjs、node qa/range40.mjs、node qa/formation40.mjs、node qa/net40.mjs、node qa/gallery40.mjs。保留打包好的 docs/qa40 页面即可离线查看。重新拍摄时，forge/gallery40.py 需用 build/peak-run-* 和 phone-run-* 无界面截图、cinema40 分镜、sound40/ab.json、proof.jpg 和 range40-*.jpg，音频样本位于 docs/qa40/cue*.mp3。40.1 修订只改变冲击环合成，原有 40 视频和章节截图可沿用。

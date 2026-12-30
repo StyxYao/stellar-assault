@@ -51,7 +51,8 @@ for (const code of [0, 1, 2, 3, 4, 5, 6, 7, 8])
     for (const od of [false, true]) {
       function launch(occupied) {
         const { g, p, add } = rig(code, mode)
-        if (occupied) add(p.x + 0.7, p.y + 0.8, 46)
+        // Just beyond the 3° radial cone, though each component is below 3°.
+        if (occupied) add(p.x + 1.6, p.y + 1.6, 46)
         assert.deepEqual(targets(g, p), [])
         p.odT = od ? 4 : 0
         if (p.type === 1) {
@@ -73,7 +74,7 @@ for (const code of [0, 1, 2, 3, 4, 5, 6, 7, 8])
     }
 {
   const { g, p, add } = rig(6, 2, 0, 0)
-  const wrong = add(p.x + 0.98, p.y, 31, 0.2)
+  const wrong = add(p.x + 1.38, p.y, 31, 0.2)
   g.laserFire(p, dt)
   assert.equal(wrong.hp, 500)
   assert.equal(p.beam.segments[0].tz, 165)

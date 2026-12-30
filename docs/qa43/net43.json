@@ -1,0 +1,79 @@
+{
+  "received": [
+    [
+      5,
+      "force",
+      {
+        "slot": 0,
+        "perfect": 0,
+        "x": -2,
+        "y": 0,
+        "z": 0,
+        "radius": 6.5,
+        "type": 1,
+        "vx": 0,
+        "hp": 5,
+        "od": 0,
+        "odT": 0,
+        "bombs": 2,
+        "level": 1,
+        "weapon": 0,
+        "shield": 36,
+        "force": "attached",
+        "repaired": true,
+        "cloak": 0,
+        "cloneHp": 3,
+        "manual": 1,
+        "cleared": 4
+      }
+    ],
+    [
+      6,
+      "salvoImpact",
+      {
+        "x": 1,
+        "y": -2,
+        "z": 12
+      }
+    ],
+    [
+      8,
+      "spectacle41",
+      {
+        "x": -3,
+        "kind": "charge",
+        "index": 0
+      }
+    ],
+    [
+      9,
+      "spectacle41",
+      {
+        "x": 1,
+        "kind": "burst",
+        "index": 0
+      }
+    ]
+  ],
+  "time": 47.013,
+  "grace": [
+    1.65,
+    1.65
+  ],
+  "fold": [
+    {
+      "x": 6,
+      "kind": "strike",
+      "index": 3
+    },
+    {
+      "x": 3,
+      "kind": "seal",
+      "index": 3
+    }
+  ],
+  "lane": [
+    -1,
+    1
+  ]
+}

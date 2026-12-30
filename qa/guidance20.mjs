@@ -34,10 +34,10 @@ function cadence(code, od, weapon, rapid = false, clone = false) {
 for (let code = 0; code < 9; code++) {
   const aegis = code >= 3 && code < 6
   const normal = cadence(code, false, 0), missile = cadence(code, false, 3), od = cadence(code, true, 3)
-  assert.equal(missile.ticks, aegis ? 26 : 24)
-  assert.equal(od.ticks, aegis ? 40 : 13)
-  assert.equal(cadence(code, false, 3, true).ticks, aegis ? 16 : 15)
-  if (code >= 6) assert.equal(cadence(code, false, 3, false, true).ticks, 39)
+  assert.equal(missile.ticks, aegis ? 44 : 40)
+  assert.equal(od.ticks, aegis ? 40 : 22)
+  assert.equal(cadence(code, false, 3, true).ticks, aegis ? 27 : 25)
+  if (code >= 6) assert.equal(cadence(code, false, 3, false, true).ticks, 65)
   const ratio = missile.dps / normal.dps
   const aux = code < 3 ? 4 * .30 : 0
   const expected = 2.12 * normal.ticks / missile.ticks * (1+aux/11) / (1+aux/(5+code))

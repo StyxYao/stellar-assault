@@ -691,12 +691,13 @@ export function core(n) {
   }
   return g
 }
-export function arch(stage) {
+export function arch(stage, quadrant = -1) {
   const k = new Kit(),
     light = [0x3eecff, 0xe25fff, 0xff942f, 0xffdb85, 0x7c80ff][stage],
     N = [32, 12, 16, 8, 24][stage]
   let radius = 16.5
   for (let i = 0; i < N; i++) {
+    if (quadrant>=0 && Math.floor(i*4/N)!==quadrant) continue
     if ((stage === 2 || stage === 1) && i % 4 === 0) continue
     const a = (tau * i) / N,
       x = Math.cos(a),
@@ -723,8 +724,42 @@ export function arch(stage) {
   return k.done()
 }
 
+// Independently retractable approach collars. The transit gate itself
+// is a separate rig with a different timeline and collision envelope.
+export function collar431(stage) {
+  if (stage!==0 && stage!==3 && stage!==4) return arch(stage)
+  const group=new T.Group()
+  for (let n=0;n<4;n++) group.add(arch(stage,n))
+  return group
+}
+
 // Each chapter has its own modular, non-colliding landscape outside the combat corridor.
+// The two helixes open as rigid banks. Keep width and longitudinal
+// spacing fixed as they part. Only the fifth sector needs this rig.
+function helix431() {
+  const assembly = new T.Group()
+  for (const side of [-1, 1]) for (let start=0; start<25; start+=9) {
+    const k = new Kit(), end = Math.min(start+9,25)
+    for (let j = start; j < end; j++) {
+      const a = j*.127, x = side*Math.cos(a), y=side*Math.sin(a)
+      const r = 21+Math.sin(a*6)*3, z=j*2.4-30, c=0x7388ff
+      k.box(mid,x*r,y*r,z,9,.36,9,a)
+      k.box(c,x*r,y*r,z+4.6,8,.13,.16,a,true)
+      k.box(c,x*(r-4.58),y*(r-4.58),z,.2,.24,8.9,a,true)
+      // Raised rails, ceramic inset and navigation lamp on the inner end.
+      k.box(dark,x*(r-3.68),y*(r-3.68),z,.83,.54,9.1,a)
+      k.box(steel,x*(r-3.68),y*(r-3.68),z+.25,.55,.59,7.4,a)
+      k.box(j%3?c:0xffb655,x*(r-3.68),y*(r-3.68),z+3.06,.26,.65,1.66,a,true)
+    }
+    const section=k.done(), axis=.127*(start+end-1)*.5
+    section.userData.rail431=[side*Math.cos(axis),side*Math.sin(axis)]
+    assembly.add(section)
+  }
+  return assembly
+}
 export function landscape(s) {
+  if(s===4) return helix431()
+
   const k = new Kit(),
     c = [0x61e8ff, 0xd268ff, 0xff6124, 0xffdc88, 0x7388ff][s]
   for (let side of [-1, 1]) {
@@ -911,17 +946,6 @@ export function landscape(s) {
         }
         k.add(new T.ConeGeometry(2, 12, 4), hull, x, 18, z)
         k.box(c, x - 1.92 * side, 0, z, 0.18, 14, 0.28, 0, true)
-      }
-    } else {
-      for (let j = 0; j < 25; j++) {
-        let a = j * 0.127,
-          x = side * Math.cos(a),
-          y = side * Math.sin(a),
-          r = 21 + Math.sin(a * 6) * 3
-        let z = j * 2.4 - 30
-        k.box(mid, x * r, y * r, z, 9, 0.36, 9, a)
-        k.box(c, x * r, y * r, z + 4.6, 8, 0.13, 0.16, a, true)
-        k.box(c, x * (r - 4.58), y * (r - 4.58), z, 0.2, 0.24, 8.9, a, true)
       }
     }
   }

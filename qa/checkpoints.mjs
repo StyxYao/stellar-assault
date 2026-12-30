@@ -37,7 +37,7 @@ try {
   await p.evaluate(() => {
     const g = qa.game
     g.team[0].grace = 0
-    g.team[0].hp = 1
+    g.team[0].spare37 = false; g.team[0].hp = 1
     g.hurt(g.team[0])
   })
   await p.tap('[data-do=retry]')

@@ -241,7 +241,7 @@ for (const opts of [{ mode: 1 }, { practice: true }, { range: true }, { training
 }
 
 // D1: mini actors are targetable and damageable by the shared player systems:
-// lock/laser, screen bomb, AEGIS Force lane and PHANTOM clone targeting.
+// lock/laser, screen bomb, AEGIS purge and PHANTOM clone targeting.
 {
   const g = campaign(0)
   trigger(g)
@@ -289,8 +289,9 @@ for (const opts of [{ mode: 1 }, { practice: true }, { range: true }, { training
   const before = a.hp
   p.bombs = 3
   assert.equal(p.type, 1)
-  assert.ok(g.useBomb(p), 'AEGIS detaches Force')
-  assert.ok(a.hp < before, 'Force lane damages mini')
+  assert.ok(g.useBomb(p), 'AEGIS uses purge')
+  assert.equal(a.hp, before, 'purge clears bullets without damaging the mini')
+  assert.ok(p.odT > 0)
 }
 {
   const g = campaign(0, 6)

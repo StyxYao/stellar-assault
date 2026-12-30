@@ -1,3 +1,4 @@
+import { musicGain } from './level41.js'
 // All film cards stay local. Time follows the song, with a silent fallback for blocked media.
 export function roll(info, store, done) {
   const names = ['陆遥', '零七', '沈砚', '缄默号舰长']
@@ -43,7 +44,7 @@ export function roll(info, store, done) {
   document.body.append(layer)
   const el = (s) => layer.querySelector(s),
     song = new Audio(ASSETS['bgm-ending-kaleidoscope'])
-  song.volume = store.music * 0.126
+  song.volume = musicGain('ending-kaleidoscope', store.music)
   el('.face').style.backgroundImage = 'url("' + ASSETS.cast + '")'
   let current = -1,
     id,
@@ -123,7 +124,7 @@ export function roll(info, store, done) {
   el('.listen').hidden = !muted
   el('.listen').onclick = () => {
     muted = false
-    song.volume = (store.music || 2) * 0.126
+    song.volume = musicGain('ending-kaleidoscope', store.music || 1)
     if (song.readyState) song.currentTime = elapsed
     play()
   }

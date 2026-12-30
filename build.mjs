@@ -1,3 +1,4 @@
+import { preload431 } from './src/preload431.js'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
@@ -92,6 +93,14 @@ for (let i = 0; i < 5; i++) {
     ])
   files[i] = data(path, 'image/jpeg')
 }
+// A small embedded version of each sky survives even a failed external JPEG.
+for (const key of ['bay', 0, 1, 2, 3, 4]) {
+  const source = key === 'bay' ? 'build/bay.jpg' : 'build/sky' + key + '.jpg'
+  const path = 'build/base42-' + key + '.jpg'
+  if (!fs.existsSync(path) || fs.statSync(path).mtimeMs < fs.statSync(source).mtimeMs)
+    execFileSync('ffmpeg', ['-v','error','-y','-i',source,'-vf','scale=512:-2:flags=lanczos','-q:v','5',path])
+  files['base42_' + key] = data(path, 'image/jpeg')
+}
 for (let f of ['orbitron-600', 'rajdhani-600'])
   files[f] = data('classic/assets/fonts/' + f + '.ttf', 'font/ttf')
 for (const id of [
@@ -150,7 +159,9 @@ for (let stage = 1; stage <= 3; stage++) {
 }
 for (const name of ['extra-boom', 'aegis-cannon', 'extra-p_normal', 'missile-c', 'heavy-missile-a'])
   files[name] = data('classic/assets/audio/' + name + '.mp3', 'audio/mpeg')
-execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', 'art/cast.png', '-q:v', '2', 'build/cast.jpg'])
+execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', 'art/cast.png', '-i', 'art/captain37.png',
+  '-filter_complex', '[1:v][0:v]scale2ref=w=iw/2:h=ih/2[captain][atlas];[atlas][captain]overlay=x=W/2:y=H/2:format=rgb',
+  '-frames:v','1','-q:v', '2', 'build/cast.jpg'])
 files.cast = data('build/cast.jpg', 'image/jpeg')
 // A canvas-only capture cannot detect a broken DOM control layer.
 const style31 = source('src/style.css')
@@ -158,6 +169,11 @@ for (const token of ['@font-face','FONT1','FONT2','#wheel','#ui .ammoLock','data
   if (!style31.includes(token)) throw Error('Missing game stylesheet rule or placeholder: '+token)
 }
 if (/^import\s/m.test(style31)) throw Error('Unexpected JavaScript in game stylesheet')
+const worker431 = await build({
+  entryPoints: ['src/worker431.js'], bundle: true, write: false, minify: true, format: 'iife',
+})
+const preload = 'const takeEffects431=(' + preload431.toString() + ')(' +
+  JSON.stringify(worker431.outputFiles[0].text).replace(/</g, '\\u003c') + ');'
 const bundle = (files) =>
   source('src/index.html')
     .replace('/*STYLE*/', () =>
@@ -168,7 +184,7 @@ const bundle = (files) =>
     .replace(
       '/*CODE*/',
       () =>
-        'const ASSETS=' +
+        preload + '</script><script>const ASSETS=' +
         JSON.stringify(files) +
         ';\n' +
         res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'),

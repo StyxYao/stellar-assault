@@ -1,3 +1,4 @@
+import { bytes431 } from './bytes431.js'
 // Geometry and finish are shared by the campaign, theatre and flight recorder.
 // Object scale remains with each caller. The flare positions are existing hardpoints.
 import * as T from 'three'
@@ -7,7 +8,7 @@ import { normalMap, wear } from './lighting.js'
 let body, surface
 export function ark26() {
   if (!body) {
-    const bytes = Uint8Array.from(atob(ASSETS.ark26.split(',')[1]), c=>c.charCodeAt(0))
+    const bytes = bytes431(ASSETS.ark26.split(',')[1])
     ;[body] = unpack(bytes)
     body.scale(.2,.2,.2)
     body.computeBoundingSphere()

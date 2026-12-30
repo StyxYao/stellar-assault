@@ -1,3 +1,4 @@
+import { aegisAction, aegisProgress, aegisReady } from './arsenal.js'
 // Separate axes and action ownership. Extra fingers never release another pointer's control.
 export function thumbMarkup(orbit, charge, label = '炸弹') {
   const labels = orbit ? ['加速', '刹停'] : ['前移', '后撤']
@@ -18,6 +19,27 @@ export function thumbMarkup(orbit, charge, label = '炸弹') {
       .join('') +
     '</div></div>'
   )
+}
+// The HUD key, mouse side button and touch pad share a single pointer owner
+// per pilot. A second finger cannot release the first, even after a lost capture.
+export function chargeDown(e, slot, drag, held, taps) {
+  e.preventDefault()
+  if (held[slot]) return
+  e.target.setPointerCapture(e.pointerId)
+  drag[e.pointerId] = { slot, trim: 2 }
+  held[slot] = true
+  taps[slot ? 'charge2' : 'charge'] = true
+}
+export function chargeUp(e, drag, held, taps) {
+  const d = drag[e.pointerId]
+  if (d?.trim !== 2) return false
+  delete drag[e.pointerId]
+  held[d.slot] = false
+  if (e.type !== 'pointerup') {
+    delete taps[d.slot ? 'charge2' : 'charge']
+    taps[d.slot ? 'cancel2' : 'cancel'] = true
+  }
+  return true
 }
 const owners = new Map()
 function reset(d) {
@@ -131,6 +153,7 @@ document.addEventListener('fullscreenchange', () => {
     .forEach((el) => (el.textContent = document.fullscreenElement ? '退出全屏' : '横屏'))
 })
 
+const bombLabel = p => p.type === 1 ? (p.force === 'broken' ? '修盾' : '净空') : p.type === 0 ? '炸弹' : '相位'
 // Only change the DOM when the displayed tenth or percentage crosses a boundary.
 export function wheelFeedback(ui,game,p) {
   const wheel=ui.querySelector('#wheel')
@@ -144,19 +167,30 @@ export function wheelFeedback(ui,game,p) {
   }
   for(const charge of ui.querySelectorAll('[data-trim="2"]')){
     const pilot=charge.dataset.p2?game.team[1]:p
-    charge.hidden=pilot.type!==1
-    meter(charge,pilot.charging?pilot.charge:1,pilot.charging?Math.floor(pilot.charge*100)+'%':'',
-      pilot.odT>0?'自动':pilot.charging?'释放':'蓄力')
+    charge.hidden=!pilot || pilot.type!==1 || pilot.hp<=0
+    if (charge.hidden) continue
+    const cooling = pilot.aegisCool > 0 && !pilot.odT
+    const phase = pilot.odT > 0 ? 'auto' : pilot.charging && aegisReady(pilot) ? 'ready' :
+      pilot.chargeQueued ? 'queued' : cooling ? 'cool' : 'idle'
+    if (charge.dataset.phase !== phase) charge.dataset.phase = phase
+    const detail = cooling ? Math.max(pilot.aegisCool,.1).toFixed(1)+'s' : pilot.charging ? Math.floor(pilot.charge*100)+'%' : ''
+    meter(charge, aegisProgress(pilot), detail, aegisAction(pilot))
   }
-  if(!wheel)return
+  if (!wheel) {
+    for (const button of ui.querySelectorAll('.touch [data-do=bomb],.touch [data-do=p2bomb]')) {
+      const pilot = button.dataset.do === 'p2bomb' ? game.team[1] : p
+      if (!pilot) continue
+      const action = bombLabel(pilot)
+      if (button.textContent !== action) button.textContent = action
+    }
+    return
+  }
   const btn=k=>wheel.querySelector('[data-do='+k+']')
   const cooldown=(key,time,total)=>meter(btn(key),1-time/total,time>0?Math.max(time,.1).toFixed(1)+'s':'')
   cooldown('dash',p.reheat,4.5)
   cooldown('roll',p.cool,1.65)
   meter(btn('focus'),game.focus/100,game.slow?game.slow.toFixed(1)+'s':game.focus<100?Math.floor(game.focus)+'%':'')
-  const command=p.type===1 && p.force
-  const recalling=command==='detached'
-  const action=command ? ({attached:'发射',detached:'回收',returning:'回航',broken:'修盾'}[command]) : p.type===0?'炸弹':'相位'
-  const stock=recalling||command==='returning'?'':p.cloak>0?p.cloak.toFixed(1)+'s':'×'+p.bombs
-  meter(btn('bomb'),command==='returning'?0:recalling||p.bombs>0?1:0,stock,action)
+  const action = bombLabel(p)
+  const stock=p.cloak>0?p.cloak.toFixed(1)+'s':'×'+p.bombs
+  meter(btn('bomb'),p.bombs>0?1:0,stock,action)
 }

@@ -1,3 +1,6 @@
+import {detourLines431} from '../src/detour431.js'
+import {lines43} from '../src/splice43.js'
+import {radio41,title41,witnessCuts41} from '../src/witness41.js'
 import { furyOrder } from '../src/fury29.js'
 // Offline ADR manifest generated from the exact game branches.
 import fs from 'node:fs'
@@ -7,7 +10,7 @@ const roles = {
   LU: '陆遥，39岁女，塔台中低音，冷静省气',
   QI: '零七，25岁男，清亮中音，座舱近讲，吸气短',
   SHEN: '沈砚，32岁女，柔亮实音，用科学家的准确和病人的疲惫说话',
-  CAP: '舰长，58岁男，低沉微沙，稳健沉着',
+  CAP: '缄默号中国籍舰长，58岁男，低沉微沙，稳健沉着',
 }
 const out = [],
   round = (x) => Number(x.toFixed(3))
@@ -49,12 +52,12 @@ const beats=[
  ['失联人数说准，吞下后半口气。','先报家人的岗位，申请起飞时强行稳住。'],
  ['在敲击前收声。轻声，像把耳朵贴在舱壁上。','按三、二、一的顺序轻声复述。爸字几乎脱口而出。'],
  ['六秒稍慢，最后半句让开耳机里的回声。','抓住暗号这条线索，命令里带一点急切。'],
- ['说出体重像在核对工号，镇定中有颤音。','空舱两字压低，最后才敢问她的下落。'],
+ ['说出体重像在核对工号，镇定中有颤音。','先让对方起身，等秤读数动了才惊呼。'],
  ['裂口二字放慢，后半句说清坐标。','十年咬清，后半句贴近耳麦。'],
- ['五次之后停半拍。压着震惊报告名单丢失。','抓住仅存的线索，双唇靠近话筒。'],
+ ['同一秒后停半拍，压着震惊核对坠毁地点。','抓住仅存的线索，双唇靠近话筒。'],
  ['把册子交到别人手里之前，最后确认一遍。','放慢语速，给舰长信心。'],
  ['送达像卸下重物，提到父亲时带一点笑意。','先因看见舰队而放松，发现又回到起点时突然压低嗓门。'],
- ['读完仪器再说高维，像确认有东西进了屋。','别急着下结论，像是当面问那个陌生意识。'],
+ ['先说自己的动作，停半拍，再说对方也改了。','别急着下结论，像是当面问那个陌生意识。'],
  ['爸字贴近话筒，别喊。在第一下敲击前收声。','缓慢呼气后才回答。']
 ]
 function emit(id,scene,clock,start,end,row,note,when,event=null){
@@ -127,20 +130,52 @@ for(let i=0;i<5;i++){
   emit('T'+i+(cycle?'V'+cycle:''),chapters[i],'2.8 - game.shift25',.04,2.78,order,'前半句确认攻击方式。最后的方位或动作短促清楚。',when+' / optional / furyCycle % 3 = '+cycle)
  }
 }
+for(const [stage,rows] of radio41.entries()){
+ const cuts=witnessCuts41(stage)
+ for(const [i,row] of rows.entries())
+  emit('S'+stage+i,title41[stage],'9.6 - game.witness41',cuts[i],cuts[i+1],row,stage===1?[
+   '前半句是压力读数，接着急喊零七，切断他的进门动作。',
+   '让爆声先过。断口后停顿，跟着两次亮光数出两处焊痕，用疑问收尾。',
+   '认出自己的手艺，声音忽然放轻。第二句只字落重，让困惑留在句末。'
+ ][i]:[
+   '先看见异常，压低声线提醒同伴。重音落在方位或数量上。',
+   '让开第一下爆裂声，短促吸气，再辨认眼前的变化。',
+   '声音跟着残响落下。最后半句留给同伴，不要念成结论。'
+  ][i],'stage='+stage+' / witness41 > 0')
+}
+lines43.forEach(([stage,at,len,who,line],i)=>emit('G43-'+i,'航道现场','game.timer',at,at+len,[who,line],[
+ '先按敌炮转向上报，等半拍才发现目标，门轴二字短促落地。',
+ '左下角报得快，贴右边说清，冲字一口吐出，留给穿门声。',
+ '出口在收缩是读数，突然想到后船，后半句抬一度。',
+ '殿后两字收住气息，过门就散开逐字落下，稳定全队。',
+ '通道塌了轻一点。呼叫时带一口急促呼吸，不要失声。',
+ '近讲，先听见喘气，再报左边。挤出来时松口气，不笑。',
+ '第一句往下掉，等字突然截住，最后压低声音确认所见。',
+ '看到炮口再次发亮立即打断前句，重点放在又。',
+ '先说装甲，停一下看表，第二次压重读，别抬高音量。',
+ '中弹短促，停一下，残影像问自己，不要喊出来。',
+ '看护航灯用指令口吻，后半句读慢，表现推测刚被证实。',
+ '半圈说得实，问要不要绕时留一个快速换气。',
+ '别转向抢进来，确认锁销归位后才敢降速。',
+ '刚好轻读，吸一口气，最后四字贴近话筒，满是疑惑。',
+][i],'stage='+stage+' / campaign / cinema'))
+detourLines431.forEach(([at,len,dir,who,line,note],i)=>emit('D431-'+i,'副门改道','game.timer',at,at+len,[who,line],note,
+  'stage=1 / cinema / '+(dir<0?'左侧晶谷':dir>0?'右侧高线':'选路前')))
 assert.equal(new Set(out.map(x=>x.id)).size,out.length)
-assert.equal(out.length,136)
+assert.equal(out.length,151+lines43.length+detourLines431.length)
 const dir='voice/'
 fs.mkdirSync(dir,{recursive:true})
 fs.writeFileSync(dir+'lines.jsonl',out.map(x=>JSON.stringify(x)).join('\n')+'\n')
 const intro=[
- '# 第七秒 · Alpha 36 配音交接',
+ '# 第七秒 · Alpha 43.2 配音交接',
  '本版默认头像与字幕，无需联网。全表含互斥分支，切勿整表串播。按 voice_key 分配演员，甲乙分别录，保留接话感。相同台词在不同结局单独处理。',
  'C01 和 C09 共用六声敲击，按三、二、一分组。A 句必须在 4.20 秒前结束，留给音效完整的回响。C01 在 7.2 秒接话，C09 在 8 秒接话。C09 的四个结局都保留全员归航，11 秒穿门时语气从紧绷转为放松。',
- 'X 为途中，B 为接敌，T 为可选战术提示。T 按当前狂暴招式三选一，未署名的 T4 由陆遥演绎。双门之间的 R 台词随战斗播放，途中镜头 X 暂停模拟时钟，D 的首组回报留在镜头结束后。跳过镜头取消对应音轨。',
+ 'G43 是可操纵的战场通信，按 game.timer 排，倒带只反转画面中的物体，演员保持正向说话。G43-4 和 G43-5 隔着一次短促的呼叫等待，舰长回答前先喘口气。第五关的 G43-13 最后四个字放轻，问句不要读成已经知道答案。',
+ 'S 为目击镜头，暂停战斗，跳过立即淡出。X 为途中，B 为接敌，T 为可选战术提示。T 按当前狂暴招式三选一，未署名的 T4 由陆遥演绎。双门之间的 R 台词随战斗播放，途中镜头 X 暂停模拟时钟，D 的首组回报留在镜头结束后。跳过镜头取消对应音轨。',
  ...Object.values(roles),
  '数字零七逐字读，六十八公斤自然连读。人名沈砚读 shěn yàn，陆遥读 lù yáo。禁用机器人腔和播音腔。交付单声道 48 kHz 干声母带和同名 MP3，响度约 −18 LUFS，真峰值低于 −2 dBTP。对讲效果在游戏混音时统一做。',
  '游戏计时会暂停或减速。按当前模拟时钟触发，台词本身保持原速。跳过过场立即淡出。射击提示优先于对白。切换存档或重试后丢弃旧队列。支线在一句话中途改变时，以接收第一句时冻结的 dialogue.key 选取整对。',
  'R 是战斗问答，D 是截击后回报，W 是坠入门内，M 是融合。C 是影片，尾缀 F 表示未完成支线。C09 的四个结局只播本次命中项。不要将黑匣子中保存的整数当作音频清单下标。',
  '|编号|场景|起声秒|目标秒|角色|台词|演绎|','|---|---|---|---|---|---|---|']
-fs.writeFileSync(dir+'演绎交接.md',[...intro.map((v,i)=>i<11?v+'\n':v),...out.map(o=>[o.id,o.scene,o.onset_s,o.target_s,o.speaker,o.text,o.direction].join(' | '))].join('\n')+'\n')
+fs.writeFileSync(dir+'演绎交接.md',[...intro.map((v,i)=>i<intro.length-2?v+'\n':v),...out.map(o=>[o.id,o.scene,o.onset_s,o.target_s,o.speaker,o.text,o.direction].join(' | '))].join('\n')+'\n')
 console.log('PASS',out.length,'takes')

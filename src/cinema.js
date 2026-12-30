@@ -1,7 +1,9 @@
+import { skyMap } from './backdrop42.js'
 import { lightfold } from './lightfold36.js'
 import { passage, head } from './passage22.js'
 import { endings, reels, failedBridge, reelFor } from './story.js'
 import { evidence } from './evidence.js'
+import { staging40 } from './staging40.js'
 import { coverage } from './coverage.js'
 import { shotAt, travel, mines36 } from './edits.js'
 import { coronaArc, plasma } from './current.js'
@@ -28,7 +30,8 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
     ambient = new T.HemisphereLight(0xdbeaff, 0x66422b, 0.66),
     flash = new T.PointLight(0xff8833, 0, 70, 1.5)
   stage.add(sun, rim, ambient, flash)
-  const cover = coverage(stage, camera)
+  const cover = coverage(stage, camera),
+    direct = staging40(stage, camera)
   const arc = coronaArc(stage),
     batch = factory(),
     props22 = passage(stage, batch),
@@ -44,13 +47,7 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
     new T.MeshBasicMaterial({ color: 0xffbb45, transparent: true }),
   )
   stage.add(channel)
-  const tex = skies.map((im) => {
-    const m = new T.Texture(im)
-    m.colorSpace = T.SRGBColorSpace
-    if (im.complete && im.naturalWidth) m.needsUpdate = true
-    else im.addEventListener('load', () => (m.needsUpdate = true), { once: true })
-    return m
-  })
+  const tex = skies.map(skyMap)
   const projectFold = lightfold(stage, tex)
   const blueprints = {
     liner: carrier,
@@ -558,9 +555,11 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
         flash.intensity = 6 + 3 * Math.sin(t * 9)
       }
       if (seg === 2) {
-        for (let j = 0; j < (success ? 4 : 2); j++) {
-          const phase = t * 0.19 + j * pi * (success ? 0.5 : 1),
-            r = 5.46 * smooth(a * 1.8)
+        // Five recorders across both branches. Only the passenger manifests can be lost.
+        const reveal = store.calm ? 0.82 : smooth((t - 8) / 1.38)
+        for (let j = 0; j < 5; j++) {
+          const phase = (t - 8) * 0.21 + j * pi * 0.4,
+            r = 4.35 * reveal
           put(
             j,
             'box',
@@ -573,7 +572,7 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
             0.12 * Math.sin(phase),
           )
         }
-        lens(-2 + 4 * a, 2, 7 + 13 * a, 0, 0, 0, 34, 0.1)
+        lens(-2 + 4 * a, 2, 7 + 10 * reveal, 0, 0, 0, 36, 0.1)
         put(0, 'spark', 0, 0, -2, 10 * a)
         if (!success) rupture(0, -2, -4, t - 8.68, 17, 0.42)
       }
@@ -731,7 +730,38 @@ export function projection(renderer, pass, environment, ship, flare, skies) {
       outcome,
       pilot: props.get(root + ':0'),
     })
-    const change = cover(shot, { i, t, a, lens, props, root, rim, sun }, store)
+    const change = cover(
+      shot,
+      {
+        i,
+        t,
+        a,
+        lens,
+        props,
+        root,
+        rim,
+        sun,
+        direct: () =>
+          direct({
+            i,
+            t,
+            a,
+            shot,
+            seg,
+            root,
+            props,
+            lens,
+            store,
+            put,
+            beats,
+            flash,
+            rim,
+            flightTime,
+            success,
+          }),
+      },
+      store,
+    )
     boost = Math.max(boost, change.boost)
     arc(t, crossing === null && s === 1 && !store.calm && (i !== 3 || seg !== 1))
     // Grade lights in scene space. Keep the gates legible behind the silhouette.

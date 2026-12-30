@@ -1,0 +1,106 @@
+[
+  [
+    5,
+    "railBurst40",
+    {
+      "x": -3.5,
+      "y": 0.4,
+      "z": 14,
+      "radius": 1.2,
+      "wing": false,
+      "od": false,
+      "level": 1
+    }
+  ],
+  [
+    6,
+    "railBurst40",
+    {
+      "x": -2.5,
+      "y": 0.4,
+      "z": 14,
+      "radius": 1.4,
+      "wing": true,
+      "od": false,
+      "level": 2
+    }
+  ],
+  [
+    7,
+    "railBurst40",
+    {
+      "x": -1.5,
+      "y": 0.4,
+      "z": 14,
+      "radius": 1.6,
+      "wing": false,
+      "od": false,
+      "level": 3
+    }
+  ],
+  [
+    8,
+    "railBurst40",
+    {
+      "x": -0.5,
+      "y": 0.4,
+      "z": 14,
+      "radius": 1.8,
+      "wing": true,
+      "od": false,
+      "level": 4
+    }
+  ],
+  [
+    9,
+    "railBurst40",
+    {
+      "x": 0.5,
+      "y": 0.4,
+      "z": 14,
+      "radius": 2,
+      "wing": false,
+      "od": false,
+      "level": 5
+    }
+  ],
+  [
+    10,
+    "railBurst40",
+    {
+      "x": 1.5,
+      "y": 0.4,
+      "z": 14,
+      "radius": 2.2,
+      "wing": true,
+      "od": false,
+      "level": 6
+    }
+  ],
+  [
+    11,
+    "railBurst40",
+    {
+      "x": 2.5,
+      "y": 0.4,
+      "z": 14,
+      "radius": 2.4,
+      "wing": false,
+      "od": false,
+      "level": 7
+    }
+  ],
+  [
+    12,
+    "railBurst40",
+    {
+      "x": 3.5,
+      "y": 0.4,
+      "z": 14,
+      "radius": 2.6,
+      "wing": true,
+      "od": true,
+      "level": 8
+    }
+  ]
+]

@@ -1,0 +1,19 @@
+recorded 01 {"warning":1,"brief":1,"shot":6,"lock":3,"salvoImpact":30,"impact":10,"crack":3,"explode":5,"bomb":1}
+shot turn 01 frames 120
+recorded 02 {"spectacle41":3}
+shot witness 02 frames 408
+recorded 03 {"spectacle41":3}
+shot witness 03 frames 696
+recorded 04 {"warning":1,"brief":1,"shot":10,"rings":4,"impact":3,"overdrive":1,"force":1,"lance":4,"explode":1,"pass":1}
+shot turn 04 frames 816
+recorded 05 {"spectacle41":3}
+shot witness 05 frames 1104
+recorded 06 {"spectacle41":3}
+shot witness 06 frames 1392
+recorded 07 {"warning":1,"brief":2,"impact":9,"shot":9,"explode":3,"force":1,"pass":1,"crack":1}
+shot turn 07 frames 1512
+recorded 08 {"spectacle41":3}
+shot witness 08 frames 1800
+frames 1800 exit [ 0, null ]
+browser closed
+release/Stellar-Assault-Alpha41-Preview.mp4 27726609

@@ -1,0 +1,42 @@
+{
+  aspect: 0.46208530805687204,
+  samples: 21600,
+  off: 0,
+  pilots: 0,
+  peak: 0.792424669303341
+}
+{
+  aspect: 0.75,
+  samples: 21600,
+  off: 0,
+  pilots: 0,
+  peak: 0.8331427434881509
+}
+{
+  aspect: 1.3333333333333333,
+  samples: 21600,
+  off: 0,
+  pilots: 0,
+  peak: 0.7922953510003433
+}
+{
+  aspect: 1.56,
+  samples: 21600,
+  off: 0,
+  pilots: 0,
+  peak: 0.7399533378368741
+}
+{
+  aspect: 1.7777777777777777,
+  samples: 21600,
+  off: 0,
+  pilots: 0,
+  peak: 0.7085990373056751
+}
+{
+  aspect: 2.164102564102564,
+  samples: 21600,
+  off: 0,
+  pilots: 0,
+  peak: 0.7085990373056751
+}

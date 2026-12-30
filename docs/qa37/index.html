@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>另一条航线 · 飞行记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1180px;padding:clamp(16px,4vw,50px);background:#060c16;color:#eaf4ff;font:16px/1.7 system-ui,sans-serif}header{border-left:3px solid #98fbec;padding:0 18px}small,b,a{color:#9cefe9}small{letter-spacing:.19em}h1{font-size:clamp(30px,6vw,58px);letter-spacing:.06em;margin:0}nav{display:flex;flex-wrap:wrap;gap:9px;margin:24px 0}button{background:#122037;color:#e3edff;border:1px solid #32445e;padding:10px 14px;font:inherit;cursor:pointer}button[aria-pressed=true],button:hover{background:#9cefe9;color:#070b17}img{display:block;max-width:100%;max-height:74vh;margin:auto}figure{margin:0;background:#030711}figcaption{padding:14px;color:#bccfe8;border-bottom:1px solid #2a4258}table{width:100%;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:9px;border-bottom:1px solid #263749}td:nth-child(2){color:#9cefe9}td:nth-child(3){color:#ffd691}p{color:#beccdf}a{margin-right:18px}
+</style>
+<header><small>STELLAR ASSAULT　/　ALPHA 37</small><h1>另一条航线</h1>五章 · 十段亚空间 · 五架回响友机</header>
+<nav aria-label="选择画面"></nav><figure><img id="scene"><figcaption aria-live="polite"></figcaption></figure>
+<h2>穿门时刻</h2><p>以游戏内战役计时为准。第一次跃迁先熟悉航道，第二次留意远处的碰撞和先前航迹。开启减弱动态效果或最低画质会隐藏远景交战。</p>
+<table><thead><tr><th>章节</th><th>首次进出</th><th>再次进出</th><th>观察点</th></tr></thead><tbody>
+<tr><td>空站</td><td>1:18–1:56</td><td>4:18–5:01</td><td>翻转的飞船残片</td></tr>
+<tr><td>回声</td><td>1:19–1:57</td><td>4:22–5:07</td><td>晶柱与电弧</td></tr>
+<tr><td>坠机记录</td><td>1:17–1:55</td><td>4:15–4:59</td><td>熔岩带横移</td></tr>
+<tr><td>唯一原件</td><td>1:20–1:58</td><td>4:20–5:08</td><td>货舰遭袭</td></tr>
+<tr><td>第七秒</td><td>1:18–1:59</td><td>4:46–5:24</td><td>三层钟轮变六层</td></tr>
+</tbody></table>
+<h2>终章演练</h2><p>在飞行学院选择「终章演练」。能量从晶体沿两条路径流出。青环速射 5 秒，金环护体 1.65 秒。停留 0.38 秒，或在脉冲到达时接住它。升级后离开再进入同一对环，不应重复加分。</p>
+<p>选择「回响突入」，逐一击破外环。观察五机从截弹切换到编队齐射。停止开火，确认友军不能代替你击穿最后一点核心耐久。</p>
+<a href="verification.txt">浏览器记录</a><a href="regression.txt">回归记录</a>
+<script>
+const frames=[
+['实机剪辑','film37','六个片段按时间顺序排列。为展示齐射，最后一段由测试脚本同时解除五个回响。'],
+['双重跃迁','flight','五章航道与远景交火。穿门时始终可以操纵战机。'],
+['双机接力','leak37-1280-2','双方各领一次，同环也可以。'],
+['横屏','leak37-844-1','844 × 390 视口。核对环与战机位置。'],
+['竖屏','leak37-390-1','390 × 844 视口。核对提示与触控区。'],
+['通讯肖像','cast','右下角为缄默号中国籍舰长。']]
+for(const [name,file,note] of frames){
+ const btn=document.createElement('button')
+ btn.textContent=name
+ btn.onclick=()=>{
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn))
+ Object.assign(document.getElementById('scene'),{src:file+'.jpg',alt:name})
+ document.querySelector('figcaption').textContent=note
+ }
+ document.querySelector('nav').append(btn)
+}
+document.querySelector('button').click()
+</script></html>

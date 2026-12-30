@@ -1,3 +1,4 @@
+import { bytes431 } from './bytes431.js'
 // Resistive collars around quartz inclusions, all in one opaque pass.
 // Bend the local ray inside the crystal, leaving projectile depth intact.
 import * as T from 'three'
@@ -8,7 +9,7 @@ const anchor=new T.Object3D(), local=new T.Object3D(), basis=new T.Matrix4()
 const drive={value:new T.Vector2()}
 export function strata30(bytes){
   if(crystals)return crystals
-  bytes??=Uint8Array.from(atob(ASSETS.strata30.split(',')[1]),c=>c.charCodeAt(0))
+  bytes??=bytes431(ASSETS.strata30.split(',')[1])
   const [geo]=unpack(bytes,true)
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.41,metalness:.68})
   mat.onBeforeCompile=s=>{
@@ -54,7 +55,7 @@ export function strata30(bytes){
   crystals.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return crystals
 }
-export function directStrata30(route,travel,t,quality,capital,calm,beams){
+export function directStrata30(route,travel,t,quality,capital,calm,beams,opening=0){
   let count=0,charge=0
   for(const b of beams||[])if(b.type===1)
     charge=Math.max(charge,1-T.MathUtils.smoothstep(b.t,.12,1.3))
@@ -67,7 +68,7 @@ export function directStrata30(route,travel,t,quality,capital,calm,beams){
     anchor.updateMatrix()
     const outer=n%5===1||n%5===4
     const offset=outer?40:24
-    local.position.set(side*(offset+2.8*Math.sin(n*2.71))*(capital?1.48:1),8*Math.sin(n*3.8)-2,0)
+    local.position.set(side*(offset+2.8*Math.sin(n*2.71))*(capital?1.48:1+.79*opening),8*Math.sin(n*3.8)-2,0)
     local.rotation.set(.26*Math.sin(n),n*1.78,side*(.23+.19*Math.cos(n*2.4)))
     local.scale.setScalar((outer?1.52:1.02)+.19*Math.sin(n*1.53))
     local.updateMatrix()

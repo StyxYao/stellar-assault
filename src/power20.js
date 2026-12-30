@@ -145,7 +145,6 @@ export function energize(ship, p, t, dt, settings) {
   const skill = Math.max(
     charging ? 0.36 + 0.64 * p.charge : 0,
     p.type === 1 && p.lance19 ? 1 : 0,
-    p.type === 1 && (p.force === 'detached' || p.force === 'returning') ? 0.62 : 0,
     Math.min(1, (p.cloak || 0) * 4),
     Math.min(1, 2.5 * sys.pulse),
   )

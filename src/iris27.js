@@ -1,10 +1,11 @@
+import { bytes431 } from './bytes431.js'
 import * as T from 'three'
 
 // One bevelled blade, exported by forge/corona29.py via Bob and Blender. Coordinates are already in
 // heart space. All three nested gears share one draw and one sweep of light.
 export function iris27() {
   const raw = new Int16Array(
-    Uint8Array.from(atob(ASSETS.corona29.split(',')[1]), (c) => c.charCodeAt(0)).buffer,
+    bytes431(ASSETS.corona29.split(',')[1]).buffer,
   )
   const p = [],
     slots = []

@@ -1,3 +1,4 @@
+import { bytes431 } from './bytes431.js'
 import * as T from 'three'
 import { unpack } from './meridian22.js'
 import { normalMap, wear } from './lighting.js'
@@ -22,7 +23,7 @@ export function kilns(field) {
     return smoothstep(.07,.34,f)*(1.-smoothstep(.36,.84,f));
  }`
   function prepare() {
-    const binary = Uint8Array.from(atob(ASSETS.kiln24.split(',')[1]), (v) => v.charCodeAt(0))
+    const binary = bytes431(ASSETS.kiln24.split(',')[1])
     const [body] = unpack(binary)
     const steel = new T.MeshStandardMaterial({
       vertexColors: true,
@@ -114,7 +115,7 @@ export function kilns(field) {
       root.add(mesh)
     }
   }
-  return function draw(route, travel, t, show, calm) {
+  function draw(route, travel, t, show, calm, opening=0) {
     root.visible = !!(show && ASSETS.kiln24)
     if (!root.visible) return
     if (root.parent !== field) field.add(root)
@@ -127,7 +128,7 @@ export function kilns(field) {
       arc(anchor, route, z)
       anchor.updateMatrix()
       const side = j % 2 ? -1 : 1
-      local.position.set(side * (13.94 + 1.08 * Math.cos(j * 2.1)), -2.9 + 1.1 * Math.sin(j * 3.89), 0)
+      local.position.set(side * (13.94 + 13*opening + 1.08 * Math.cos(j * 2.1)), -2.9 + 1.1 * Math.sin(j * 3.89), 0)
       local.rotation.set(0, j * 0.73, -side * 0.062)
       local.scale.setScalar(0.88 + 0.11 * Math.cos(j * 2.6))
       local.updateMatrix()
@@ -137,4 +138,10 @@ export function kilns(field) {
     }
     towers.instanceMatrix.needsUpdate = vents.instanceMatrix.needsUpdate = true
   }
+  draw.prime431 = () => {
+    if (!ASSETS.kiln24) return null
+    if (!towers) prepare()
+    return root
+  }
+  return draw
 }

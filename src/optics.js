@@ -274,7 +274,7 @@ const composite = `
 varying vec2 v;
 #include <tonemapping_pars_fragment>
 uniform float kick,eclipse,focus30,rack30,planeZ30;
-uniform vec2 epicentre;
+uniform vec2 epicentre,splice43;
 uniform sampler2D sceneColor;
 uniform sampler2D photo,nearLight,midLight,farLight,glint;
 uniform vec2 pixel;
@@ -304,6 +304,19 @@ vec4 antialias(vec4 p){
 void main(){
  vec4 raw=texture2D(photo,v);
  raw=antialias(raw);
+ if(splice43.x>0.001){
+   float step43=floor(splice43.y*19.);
+   float row=floor(v.y*48.);
+   float rn=fract(sin(dot(vec2(row,step43),vec2(12.9898,78.233)))*43758.5453);
+   float seam=1.-smoothstep(.001,.022,abs(v.y-fract(.76-splice43.y*.68)));
+   float tear=splice43.x*max(seam,smoothstep(.87,.99,rn));
+   vec2 slip=vec2((rn-.44)*.068*tear,0.);
+   vec4 trace=texture2D(photo,v+slip);
+   trace.r=texture2D(photo,v+slip*1.44).r;
+   trace.b=texture2D(photo,v+slip*.68).b;
+   raw=mix(raw,trace,.8*tear);
+   raw.rgb+=vec3(.09,.23,.32)*seam*tear*(.5+.5*sin(gl_FragCoord.y*2.));
+ }
  raw.a=texture2D(sceneColor,v).a;
  if(kick>.012){
    vec2 d=(v-epicentre)*.009*kick;
@@ -442,6 +455,7 @@ export function optics(renderer) {
   const down = pass(blur, { source: null, stepUV: new T.Vector2(), extract: false })
   const lens = pass(flareFilter, { source: chain[1].texture, stepUV: new T.Vector2() })
   const finish = pass(composite, {
+    splice43:new T.Vector2(),
     sceneColor: target.texture,
     kick: 0,
     eclipse: 0,
@@ -472,6 +486,20 @@ export function optics(renderer) {
     total.triangles += 2
   }
   return {
+    // Compile with the same output encoding as the HDR pass. The default
+    // canvas and the linear render target use different shader keys.
+    prepare42(group,camera,world,q=2) {
+      const saved=renderer.shadowMap.enabled
+      const previous = renderer.getRenderTarget()
+      try {
+        renderer.shadowMap.enabled=!!q
+        renderer.setRenderTarget(q?target:null)
+        return renderer.compileAsync(group,camera,world)
+      } finally {
+        renderer.shadowMap.enabled=saved
+        renderer.setRenderTarget(previous)
+      }
+    },
     draw(world, camera, quality, boost, movie = false, calm = false, options = {}) {
       if (!quality) {
         last = ''
@@ -510,6 +538,7 @@ export function optics(renderer) {
       f.tint.value.set(options.tint ?? 0x91bfff)
       f.phase.value = temporal ? index % 8 : 0
       f.clock.value = options.time || 0
+      finish.uniforms.splice43.value.set(calm?0:options.tracking||0,f.clock.value)
       f.full.value = quality === 2
       run(shade, lights)
       current.multiplyMatrices(P, camera.matrixWorldInverse)

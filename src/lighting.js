@@ -1,7 +1,8 @@
+import { bytes431 } from './bytes431.js'
 import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 export function lighting(renderer) {
-  const buf = Uint8Array.from(atob(ASSETS.orbitHDR.split(',')[1]), (x) => x.charCodeAt(0))
+  const buf = bytes431(ASSETS.orbitHDR.split(',')[1])
   const { data, width, height, type } = new HDRLoader().parse(buf.buffer)
   const sky = new T.DataTexture(data, width, height, T.RGBAFormat, type)
   sky.mapping = T.EquirectangularReflectionMapping

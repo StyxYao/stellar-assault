@@ -1,0 +1,10 @@
+0 first 72 geometry 70/1 draw 70/0 compile 27/0 sync 500/45 textures 6/0
+0 insert 4 geometry 49/0 draw 87/0 sync 20/1
+2 first 113 geometry 62/0 draw 55/0 compile 39/0 sync 664/62 textures 6/0
+2 insert 3 geometry 25/0 draw 73/0 sync 18/0
+4 first 69 geometry 61/0 draw 63/0 compile 27/0 sync 500/43 textures 6/0
+4 insert 10 geometry 61/0 textures 2/0 draw 52/0 compile 3/0 sync 332/5
+1 first 64 geometry 45/0 draw 41/0 compile 30/0 sync 504/45 textures 6/0
+1 insert 9 geometry 169/0 textures 2/0 compile 3/0 sync 288/5 draw 87/0
+3 first 115 geometry 76/1 draw 60/0 compile 45/0 sync 776/72 textures 6/0
+3 insert 3 geometry 22/0 draw 72/0

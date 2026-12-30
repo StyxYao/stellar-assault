@@ -34,13 +34,21 @@ export function chase(camera, g, dt, opt, shake, route = null) {
   const dive = gain ? route.run * gain : 0
   const reveal = gain ? (0.46 * route.split + Math.max(0, -route.speed / 15)) * gain : 0
   const gate = flying ? transit36(g) : null
+  // Separate the optical impulse from camera shake. The shoulder stays
+  // locked during the crossing, even for a manually chosen viewpoint.
+  const thrust = gain ? gate.surge * gain : 0
+  const lag = gain ? gate.lag * gain : 0
   const target = {
-    travel: 0.84 * reveal - 0.78 * dive,
+    travel: 0.84 * reveal - 0.78 * dive + .38*thrust - .17*lag,
     zoom: gain ? route.sprint * 6.8 * gain + reveal * 1.2 + gate.aim*1.26*gain : 0,
     turn: gain ? -route.yaw * 0.43 * gain : 0,
     climb: gain ? route.rise * 0.4 * gain : 0,
     tilt: opt.shake && gain ? route.bank * gain : 0,
     offset28: g.beyond ? portrait * portrait * (3 - 2 * portrait) : 0,
+    // During the crystal encounter the choice between two opposite
+    // apertures must stay visible even when one pilot dives towards the core.
+    // Ease back to normal pursuit when the fusion sequence takes over.
+    paired: !coop && g.beyond && g.boss?.crystal ? 1 : 0,
     cx: coop ? 0 : p.x * 0.76,
     cy: coop ? 0 : p.y * 0.81,
     side: sx * (coop ? 0.62 : 1) * wide * (1 - 0.22 * dive + 0.08 * reveal),
@@ -56,14 +64,18 @@ export function chase(camera, g, dt, opt, shake, route = null) {
   rig.manualUntil = manualUntil
   rig.timer = g.timer
   for (const k of Object.keys(target))
-    rig[k] = damper(rig[k], target[k], dt, k === 'side' || k === 'up' ? 6 : k === 'roll' ? 21 : 12)
+    rig[k] = damper(rig[k], target[k], dt, k === 'paired' ? 5 : k === 'side' || k === 'up' ? 6 : k === 'roll' ? 21 : 12)
   const lift =
     !g.beyond && g.boss ? [0.193, 0.065, 0.062, 0.12, 0.065][g.stage] * wide * (coop ? 0.64 : 1) : 0
   rig.lift = damper(rig.lift ?? lift, lift, dt, 5.7)
-  const { cx, cy, side, up, bank, boost, roll, depth } = rig
+  const { side, up, boost, roll, paired } = rig
+  const cx = rig.cx * (1 - .64 * paired)
+  const cy = rig.cy * (1 - .78 * paired)
+  const bank = rig.bank * (1 - .55 * paired)
+  const depth = rig.depth * (1 - paired)
   const alt = up * (wide < 1 ? 1 + (1 - wide) * 0.4 : 1)
   const high = Math.max(0, (up - 6.9) / 1.75),
-    z = d - depth * 0.65 + high * 1.6 + rig.travel
+    z = d - depth * 0.65 + high * 1.6 + rig.travel + 2.7 * paired
   const yaw = Math.atan2(side, d * (coop ? 1.44 : 2.47))
   let pitch = Math.atan2(alt, (d + high * 1.65) * (coop ? 1.63 : 2.08)) - 0.009 * cy * wide
   const rise28 = rig.offset28 * d * (coop ? 0.54 : 0.43)
@@ -72,6 +84,7 @@ export function chase(camera, g, dt, opt, shake, route = null) {
     const pilot = Math.atan2(alt + rise28 + (coop ? 0 : cy * 0.1), z + depth)
     pitch += rig.offset28 * ((centre + pilot) * 0.5 + 0.031 - pitch)
   }
+  pitch += .101 * wide * paired
   rig.lens = damper(rig.lens ?? high, high, dt, 0.78)
   camera.fov = (coop ? 57 : 55) + rig.lens * 6 + (opt.shake ? 3.8 * boost + 3.8 * roll : 0)
   rig.clock = (rig.clock || 0) + dt
@@ -93,9 +106,12 @@ export function chase(camera, g, dt, opt, shake, route = null) {
   camera.rotation.z += rig.tilt
   camera.rotation.x += rig.climb
   camera.rotation.y += rig.turn
-  camera.fov += rig.zoom
+  camera.fov += rig.zoom + lensImpulse37(thrust,lag)
   return [cx, cy]
 }
+// This optical cue is evaluated directly on campaign time. Smoothing it
+// with flight inertia would shift the peak away from the contact flash.
+export const lensImpulse37=(surge,lag)=>10.6*surge-1.56*lag
 export function resetRig() {
   rig = null
 }

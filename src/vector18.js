@@ -1,9 +1,10 @@
+import { bytes431 } from './bytes431.js'
 import * as T from 'three'
 
 // The same Z-up, five metres per flight unit convention is used by our FBX export.
 // The baker changes basis once and splits emissive, glazed and painted sections.
 export function buildVector(uri, metal, emission, canopy) {
-  const bytes = Uint8Array.from(atob(uri.split(',')[1]), (c) => c.charCodeAt(0))
+  const bytes = bytes431(uri.split(',')[1])
   const view = new DataView(bytes.buffer)
   if (view.getUint32(0) !== 0x56453138) throw Error('Unexpected VECTOR mesh')
   let p = 8

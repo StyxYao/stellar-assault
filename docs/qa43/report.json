@@ -1,0 +1,411 @@
+{
+  "rows": {
+    "mute": {
+      "limited": 0,
+      "peak": 0,
+      "rms": 0,
+      "phoneRms": 0,
+      "first": -1,
+      "takes": []
+    },
+    "shieldA": {
+      "limited": 0,
+      "peak": 0.41028130054473877,
+      "rms": 0.06836298183684696,
+      "phoneRms": 0.06428772670971027,
+      "first": 0.0074375,
+      "takes": [
+        "facet"
+      ]
+    },
+    "shieldB": {
+      "limited": 0,
+      "peak": 0.40982937812805176,
+      "rms": 0.07560412521805353,
+      "phoneRms": 0.07036673279196798,
+      "first": 0.014,
+      "takes": [
+        "shell"
+      ]
+    },
+    "break": {
+      "limited": 0,
+      "peak": 0.4510996341705322,
+      "rms": 0.08054662604608769,
+      "phoneRms": 0.07425112780957978,
+      "first": 0.008458333333333333,
+      "takes": [
+        "shards",
+        "rupture"
+      ]
+    },
+    "lock": {
+      "limited": 0,
+      "peak": 0.6586601734161377,
+      "rms": 0.08973305322072331,
+      "phoneRms": 0.05937826842794851,
+      "first": 0.0060625,
+      "takes": [
+        "lock",
+        "piston"
+      ]
+    },
+    "clock": {
+      "limited": 0,
+      "peak": 0.4060854911804199,
+      "rms": 0.08059608157072186,
+      "phoneRms": 0.05858223678846255,
+      "first": 0.006,
+      "takes": [
+        "lock",
+        "lock"
+      ]
+    },
+    "strike": {
+      "limited": 0,
+      "peak": 0.536074161529541,
+      "rms": 0.09944066027011754,
+      "phoneRms": 0.056413486535101816,
+      "first": 0.0153125,
+      "takes": [
+        "rupture",
+        "avalanche",
+        "shards"
+      ]
+    },
+    "reverse": {
+      "limited": 0,
+      "peak": 0.4376777410507202,
+      "rms": 0.08524645973755664,
+      "phoneRms": 0.05920323768854104,
+      "first": 0.038125,
+      "takes": [
+        "rewind",
+        "shell",
+        "shell",
+        "shell"
+      ]
+    },
+    "seal": {
+      "limited": 0,
+      "peak": 0.44951486587524414,
+      "rms": 0.0923697563206223,
+      "phoneRms": 0.06807629229556286,
+      "first": 0.007354166666666667,
+      "takes": [
+        "lock",
+        "piston"
+      ]
+    },
+    "entry": {
+      "limited": 0,
+      "peak": 0.4168710708618164,
+      "rms": 0.05096325199585425,
+      "phoneRms": 0.02601790452847296,
+      "first": 0.2266875,
+      "takes": [
+        "rewind",
+        "flyby"
+      ]
+    },
+    "exit": {
+      "limited": 0,
+      "peak": 0.5423705577850342,
+      "rms": 0.0598189607845334,
+      "phoneRms": 0.029460249144315546,
+      "first": 0.24039583333333334,
+      "takes": [
+        "rewind",
+        "flyby",
+        "lock"
+      ]
+    },
+    "giant": {
+      "limited": 0,
+      "peak": 0.5925428867340088,
+      "rms": 0.08679297311796484,
+      "phoneRms": 0.046784800555777606,
+      "first": 0.008333333333333333,
+      "takes": [
+        "rupture",
+        "avalanche",
+        "shards"
+      ]
+    },
+    "stress": {
+      "limited": 0.005399305555555556,
+      "peak": 0.7434251308441162,
+      "rms": 0.1921364566821348,
+      "phoneRms": 0.09546346152481075,
+      "first": 0.002416666666666667,
+      "takes": [
+        "rupture",
+        "avalanche",
+        "shards",
+        "rupture",
+        "rupture",
+        "rupture",
+        "rupture",
+        "rupture",
+        "rupture",
+        "rupture",
+        "rupture",
+        "rupture"
+      ]
+    }
+  },
+  "film": [
+    {
+      "i": 0,
+      "limited": 0,
+      "peak": 0.587796688079834,
+      "rms": 0.10082058359690299,
+      "phoneRms": 0.046595535563541825,
+      "first": 0.015104166666666667,
+      "takes": [
+        "rewind",
+        "flyby"
+      ]
+    },
+    {
+      "i": 1,
+      "limited": 0,
+      "peak": 0.7066559791564941,
+      "rms": 0.08735321226934435,
+      "phoneRms": 0.0491091799117986,
+      "first": 0.032125,
+      "takes": [
+        "rewind",
+        "flyby"
+      ]
+    },
+    {
+      "i": 2,
+      "limited": 0,
+      "peak": 0.6456996202468872,
+      "rms": 0.09457354549518315,
+      "phoneRms": 0.06207783718510198,
+      "first": 0.023708333333333335,
+      "takes": [
+        "rewind",
+        "flyby"
+      ]
+    },
+    {
+      "i": 3,
+      "limited": 0,
+      "peak": 0.7104189395904541,
+      "rms": 0.10528944000633399,
+      "phoneRms": 0.06210274214907997,
+      "first": 0.0693125,
+      "takes": [
+        "rewind",
+        "flyby",
+        "lock",
+        "lock",
+        "avalanche",
+        "rupture"
+      ]
+    },
+    {
+      "i": 4,
+      "limited": 0.000005208333333333333,
+      "peak": 0.8115731477737427,
+      "rms": 0.10984827000981007,
+      "phoneRms": 0.06426913926776828,
+      "first": 0.018416666666666668,
+      "takes": [
+        "rewind",
+        "flyby",
+        "avalanche",
+        "rupture",
+        "avalanche",
+        "rupture",
+        "avalanche"
+      ]
+    },
+    {
+      "i": 5,
+      "limited": 0,
+      "peak": 0.7380738258361816,
+      "rms": 0.109022975873682,
+      "phoneRms": 0.05333305837331615,
+      "first": 0.0075,
+      "takes": [
+        "rewind",
+        "flyby",
+        "avalanche",
+        "rupture",
+        "avalanche",
+        "rupture",
+        "avalanche",
+        "rupture"
+      ]
+    },
+    {
+      "i": 6,
+      "limited": 0,
+      "peak": 0.6996738910675049,
+      "rms": 0.10217072531496252,
+      "phoneRms": 0.05613659131205043,
+      "first": 0.015104166666666667,
+      "takes": [
+        "rewind",
+        "flyby"
+      ]
+    },
+    {
+      "i": 7,
+      "limited": 0,
+      "peak": 0.7372163534164429,
+      "rms": 0.102247748511272,
+      "phoneRms": 0.06474984361727273,
+      "first": 0.08510416666666666,
+      "takes": [
+        "rewind",
+        "flyby",
+        "avalanche",
+        "rupture",
+        "avalanche",
+        "rupture"
+      ]
+    },
+    {
+      "i": 8,
+      "limited": 0,
+      "peak": 0.7003438472747803,
+      "rms": 0.115980449239884,
+      "phoneRms": 0.06748841136933705,
+      "first": 0.005541666666666667,
+      "takes": [
+        "rewind",
+        "flyby",
+        "lock",
+        "lock",
+        "lock",
+        "lock",
+        "lock",
+        "lock"
+      ]
+    },
+    {
+      "i": 9,
+      "limited": 0.00005555555555555556,
+      "peak": 0.8994976282119751,
+      "rms": 0.11133842409924503,
+      "phoneRms": 0.060378366495584736,
+      "first": 0.0037916666666666667,
+      "takes": [
+        "rewind",
+        "flyby",
+        "lock",
+        "lock",
+        "avalanche",
+        "rupture",
+        "avalanche",
+        "rupture",
+        "avalanche",
+        "rupture"
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "i": 0,
+      "limited": 0,
+      "peak": 0.7295212745666504,
+      "rms": 0.08816655416707873,
+      "phoneRms": 0.04172721147164479,
+      "first": 0.19802083333333334,
+      "takes": [
+        [
+          "piston",
+          0.12
+        ],
+        [
+          "rupture",
+          3.17
+        ]
+      ]
+    },
+    {
+      "i": 1,
+      "limited": 0,
+      "peak": 0.7043313980102539,
+      "rms": 0.06592054171165089,
+      "phoneRms": 0.042545765738558734,
+      "first": 0.29122916666666665,
+      "takes": [
+        [
+          "shards",
+          3.1959999999999997
+        ]
+      ]
+    },
+    {
+      "i": 2,
+      "limited": 0.000004340277777777778,
+      "peak": 0.7434251308441162,
+      "rms": 0.11358809023379719,
+      "phoneRms": 0.05920818503167807,
+      "first": 0.05325,
+      "takes": [
+        [
+          "avalanche",
+          3.17
+        ],
+        [
+          "rewind",
+          5.05
+        ],
+        [
+          "lock",
+          6.2
+        ]
+      ]
+    },
+    {
+      "i": 3,
+      "limited": 0,
+      "peak": 0.7132822275161743,
+      "rms": 0.06883030438969538,
+      "phoneRms": 0.03267191876326617,
+      "first": 0.014791666666666667,
+      "takes": [
+        [
+          "shell",
+          3.17
+        ],
+        [
+          "rupture",
+          4.54
+        ]
+      ]
+    },
+    {
+      "i": 4,
+      "limited": 0,
+      "peak": 0.6303582191467285,
+      "rms": 0.0763215126932846,
+      "phoneRms": 0.03544985604635721,
+      "first": 0.0269375,
+      "takes": [
+        [
+          "rewind",
+          3.9699999999999998
+        ],
+        [
+          "lock",
+          6.140000000000001
+        ]
+      ]
+    }
+  ],
+  "stopped": {
+    "limited": 0,
+    "peak": 0,
+    "rms": 0,
+    "phoneRms": 0,
+    "first": -1
+  }
+}

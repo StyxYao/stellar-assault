@@ -26,7 +26,7 @@ for(let code=0;code<9;code++){
   const targets=[11,20,28].map(z=>g.uidFor({z,x:shot.x,y:shot.y,hp:500,max:500,r:1,t:0,dummy:true}))
   g.actors.push(...targets)
   for(let i=0;i<30;i++)g.step(1/60)
-  for (const [j,ratio] of [1,.55,0].entries())assert(Math.abs(500-targets[j].hp-ratio*damage)<1e-5)
+  for (const [j,ratio] of [1,0,0].entries())assert(Math.abs(500-targets[j].hp-ratio*damage)<1e-5)
 }
 let dual=0
 for (let mask=0;mask<32;mask++)for(let turn=0;turn<15;turn++){
@@ -66,4 +66,4 @@ for (let mask=0;mask<32;mask++)for(let turn=0;turn<15;turn++){
   assert(g.beams.length>0)
   assert(g.beams.every(a=>Number.isFinite(a.x+a.y+a.t+a.r)))
 }
-console.log('PASS 9 rail pickup and penetration paths, 480 final boss casts including',dual,'pairs')
+console.log('PASS 9 rail pickup and first-impact stops, 480 final boss casts including',dual,'pairs')

@@ -1,3 +1,7 @@
+import {detouring431,lead431,lock431} from './detour431.js'
+import {fieldRadio43} from './splice43.js'
+import { witnessHud } from './witness41.js'
+import { drawPair37, uptake37 } from './leak37.js'
 import { tag33 } from './labels33.js'
 import { clearOptics32 } from './optical32.js'
 import { timingCaption, warningLead, rollGate } from './timing28.js'
@@ -31,7 +35,7 @@ import {
 import { project, pilotProject28, coreProject31 } from './world.js'
 import { introLength, guidance } from './ops.js'
 import { flightPoint, realTime, meters, sectors, chapters, titles, bosses, bombNames } from './sim.js'
-import { BOMB_CAP, cloneCap, forceShieldMax } from './arsenal.js'
+import { BOMB_CAP, cloneCap, forceShieldMax, aegisAction, aegisProgress, aegisReady, aegisChargeSeconds, AEGIS_HOLD_MIN } from './arsenal.js'
 const el = document.querySelector('#hud'),
   c = el.getContext('2d'),
   cyan = '#74f4ff',
@@ -45,18 +49,18 @@ function resources(p, left, width) {
   const size = Math.max(14, Math.min(18, 11 / s))
   const bottom = h - 12 * s, y = bottom - 19 * s
   const od = 'OD ' + (active ? p.odT.toFixed(1) + 's' : Math.floor(p.od) + '%')
-  const stock = ['炸弹', '弹仓', '相位'][p.type] + ' ' + p.bombs + '/' + BOMB_CAP[p.type]
+  const stock = ['炸弹', p.force === 'broken' ? '修盾' : '净空', '相位'][p.type] + ' ' + p.bombs + '/' + BOMB_CAP[p.type]
   label(od, left, y, size, active ? amber : white, 'left', 'Raj', width * .46)
   label(stock, left+width, y, size, p.bombs ? white : red, 'right', 'Raj', width * .51)
   const charge = document.getElementById('charge19-' + p.slot)
   if (charge) charge.hidden = p.type !== 1 || p.hp <= 0 || active
   if (p.type === 1) {
     const broken = p.force === 'broken'
-    const caption = broken ? '破盾' : p.force === 'detached' ? '离舰' : p.force === 'returning' ? '回收' : '护盾'
+    const caption = broken ? '破盾' : '护盾'
     const value = broken ? Math.max(0,p.forceT).toFixed(1)+'s' : Math.ceil(p.shield)+'/'+forceShieldMax(p)
     label(caption + '  ' + value, left, bottom, size, broken ? red : bright, 'left', 'Raj', width * .55)
     const key = p.slot && !guest ? '/' : keyName(settings.binds, 'KeyC')
-    const action = active ? '自动蓄力' : p.charging ? '释放' : p.chargeQueued ? '待发' : '蓄力'
+    const action = active ? '自动蓄力' : aegisAction(p)
     const text = (!charge || active || navigator.maxTouchPoints ? '' : key + ' ') + action
     const x = left + width * .58, w = width * .42, h0 = 17 * s
     if (charge && !charge.hidden) {
@@ -68,9 +72,19 @@ function resources(p, left, width) {
         })
       }
     }
-    c.fillStyle = p.charging ? '#995219ca' : '#294862ba'
+    const ready = p.charging && aegisReady(p)
+    c.fillStyle = ready ? '#9a5b13ec' : '#294862ba'
     c.fillRect(x,bottom-h0/2,w,h0)
-    label(text,x+w/2,bottom,size,p.charging||active?amber:white,'center','Raj',w-4*s)
+    if (!active && (p.charging || p.aegisCool > 0)) {
+      const y0 = bottom + h0 / 2
+      c.fillStyle = ready || p.chargeQueued ? amber : cyan
+      c.fillRect(x, y0 - 2*s, w * aegisProgress(p), 2*s)
+      if (p.charging) {
+        c.fillStyle = white
+        c.fillRect(x + w * AEGIS_HOLD_MIN / aegisChargeSeconds(p), y0 - 4*s, s, 4*s)
+      }
+    }
+    label(text,x+w/2,bottom,size,p.chargeQueued||active?amber:white,'center','Raj',w-4*s)
   }
   if (p.type === 2) {
     let odClones=0, remaining=Infinity
@@ -212,60 +226,6 @@ function gateTransition(angle, t) {
   }
   if (gateAsh && t - gateAsh.start >= .33) gateAsh = undefined
 }
-function nullZone(ctx,x,y,r,u,t,inside,calm,age,outgoing=false) {
-  if (!(r>0) || !Number.isFinite(r)) return
-  const f=Math.min(1,Math.max(0,age/(outgoing ? .33 : .27)))
-  const flash=(1-f)**2*(calm ? .21 : 1)
-  const alpha=outgoing?(1-f)**1.5:1
-  const tau=2*Math.PI
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.rotate(calm?0:.39*t)
-  ctx.globalCompositeOperation='lighter'
-  ctx.globalAlpha=alpha
-  // White core on the exact collision radius. The warm corona is hollow
-  // so bullets and the pilot silhouette stay readable through the field.
-  const glow=ctx.createRadialGradient(0,0,.61*r,0,0,1.39*r)
-  glow.addColorStop(0,'#ffb37100')
-  glow.addColorStop(.36,inside?'#fffbb86e':'#ffc97936')
-  glow.addColorStop(.5,inside?'#fcffffe8':'#fff7c8b0')
-  glow.addColorStop(.68,'#ffbb6634')
-  glow.addColorStop(1,'#f5965200')
-  ctx.fillStyle=glow
-  ctx.fillRect(-1.4*r,-1.4*r,2.8*r,2.8*r)
-  function arc(radius,a,b,width,color){
-    ctx.beginPath()
-    ctx.arc(0,0,radius,a,b)
-    ctx.strokeStyle=color
-    ctx.lineWidth=width
-    ctx.stroke()
-  }
-  arc(r,0,tau,Math.max(1.4,s*((inside?2.8:1.65)+flash*4)),'#ffffff')
-  if(!outgoing) for(let i=0;i<4;i++) {
-    const a=i*tau/4+(calm?0:u*1.27)
-    arc(r*(1+.31*u),a,a+1.1,1.4*s,'#fff9d8cc')
-  }
-  const count=calm?24:68
-  for(let i=0;i<count;i++) {
-    const seed=i*.618033989%1
-    const life=(seed+(calm?0:t*(.46+(i%7)*.094)))%1
-    const a=i*2.39996+(calm?0:(i%2?1:-1)*life*.69)
-    const fade=Math.sin(Math.PI*life)
-    const travel=(outgoing ? f*f : -((1-f)**2))*(.3+seed*.53)
-    const dist=r*(.98+.19*life*life+(calm?0:travel))
-    const size=Math.max(.65,s*(.7+seed*1.5+flash*1.5))
-    const dx=Math.cos(a), dy=Math.sin(a)
-    ctx.globalAlpha=alpha*(.22+.78*fade)
-    ctx.strokeStyle=i%3?'#fffef0':'#ffcf84'
-    ctx.lineWidth=size
-    ctx.beginPath()
-    ctx.moveTo(dist*dx,dist*dy)
-    const tail=(calm?0:r*.22*(outgoing?f:flash))
-    ctx.lineTo((dist+tail)*dx-size*dy,(dist+tail)*dy+size*dx)
-    ctx.stroke()
-  }
-  ctx.restore()
-}
 function lock(x, y, r, color) {
   for (let i of [-1, 1])
     for (let j of [-1, 1]) {
@@ -277,6 +237,7 @@ function lock(x, y, r, color) {
 const promptSide = [0, 0]
 export function hud(game, state, dt, t) {
   if (!game || state !== 'play') promptSide.fill(0)
+  if (!game?.boss?.crystal || game.phase !== 'run') gatePair = gateAsh = undefined
   clearOptics32()
   let ratio = Math.min(devicePixelRatio, 1.65)
   w = innerWidth
@@ -291,7 +252,7 @@ export function hud(game, state, dt, t) {
   c.clearRect(0, 0, w, h)
   const touchSignals = []
   if (navigator.maxTouchPoints) {
-    const active = state==='play' && game?.phase==='run' && !game.orbit && !game.entry && !game.shift25 && !game.cross25
+    const active = state==='play' && game?.phase==='run' && !game.orbit && !game.witness41 && !game.entry && !game.shift25 && !game.cross25
     for(const btn of document.querySelectorAll('[data-do="roll"],[data-do="p2roll"]')){
       const i=guest||btn.dataset.do==='p2roll'?1:0
       const ship=game?.team?.[i]
@@ -320,6 +281,7 @@ export function hud(game, state, dt, t) {
     riftHUD(game)
     return
   }
+  if (game.witness41 > 0) return witnessHud(c,w,h,game,!guest && !game.album)
   if (game.cross25 > 0) return crossingHud25(c, w, h, game, s, !guest && !game.album)
   if (game.entry || game.shift25) {
     const i = game.stage, shift = !!game.shift25
@@ -478,35 +440,22 @@ export function hud(game, state, dt, t) {
     }
     const gating=b.crystal && (b.windows?.length || tell(b)>0)
     gateTransition(gating ? (b.windows?.[0]?.angle ?? aperture(b)) : undefined,game.timer)
-    if (gateAsh) for(const side of [-1,1]){
-      const q=gap(gateAsh.angle,side)
-      const [x,y]=project(q.x,q.y,0)
-      const r=Math.abs(project(q.x+1.12,q.y,0)[0]-x)
-      nullZone(c,x,y,r,0,game.timer,false,settings.calm,game.timer-gateAsh.start,true)
+    if (b.crystal && gateAsh) {
+      const fading = [-1,1].map(side=>gap(gateAsh.angle,side))
+      drawPair37(c,game,fading,project,null,game.timer-gateAsh.start,0,true,s,settings)
     }
+    if (b.crystal) uptake37(c,game,coreProject31,s,settings)
     if (gating) {
       const current=b.windows?.[0]
       const points=[-1,1].map(dir=>gap(current?.angle??aperture(b),dir))
       const u=current ? Math.min(1,current.eta*19/b.z) : 1
-      for (const q of points) {
-        const [px,py]=project(q.x,q.y,0)
-        const radius=Math.abs(project(q.x+1.12,q.y,0)[0]-px)
-        const occupants=game.team.filter(p=>p.hp>0 && p.z<1.5 && Math.hypot(p.x-q.x,p.y-q.y)<1.12)
-        nullZone(c,px,py,radius,u,game.timer,occupants.length>0,settings.calm,game.timer-gatePair.start)
-        for (const p of occupants) {
-          const a=p.slot?0:Math.PI
-          c.beginPath()
-          c.arc(px,py,radius+4*s,a-.98,a+.98)
-          c.lineWidth=3*uiScale
-          c.strokeStyle=p.slot?amber:cyan
-          c.stroke()
-        }
-      }
-      const primary=gateStatus(game.team,localSlot,points)
-      const msg=current?primary:'相消带　·　任一光环充能'
+      drawPair37(c,game,points,project,current,game.timer-gatePair.start,u,false,s,settings)
+      const primary=gateStatus(game.team,localSlot,points,current)
+      const claimed=current?.taken37?.[localSlot??0]
+      const msg=current?(claimed && (localSlot!=null||game.team.length===1)?(claimed<0?'已接入 · 超频':'已接入 · 护体'):primary):'晶体渗流　青环超频 · 金环护体'
       const lineY=yy+42*uiScale
       ribbon(c,w/2,lineY,cueWidth,msg,realTime(current?.eta??b.fire,game.slow),
-        current?u:1-tell(b),msg.includes('退回')?amber:cyan,s)
+        current?u:1-tell(b),msg.includes('退回') || msg.endsWith('· 护体') ? amber : cyan,s)
       warningBottom=lineY+14*uiScale
     }
     if (b.guard || b.stun > 0)
@@ -831,6 +780,34 @@ export function hud(game, state, dt, t) {
   if (game.allies?.length) {
     label('友机  ' + game.allies.length + ' / 5', x, y + (game.combo > 1 ? 76 : 54) * s, 14, cyan, 'left')
   }
+  if (detouring431(game) && game.timer<lock431+.7) {
+    c.save()
+    const selected=game.detour431||lead431(game)
+    const y=h*(w<h?.256:.269)
+    const unit=Math.max(.82,s)
+    const fade=Math.min(1,(game.timer-126)*4,(lock431+.7-game.timer)*3)
+    for(const dir of [-1,1]){
+      if(game.detour431 && dir!==selected)continue
+      const active=dir===selected
+      const color=dir<0?'#79efff':'#ffd291'
+      c.globalAlpha=fade*(active?1:.86)
+      c.shadowBlur=6
+      c.shadowColor='#020813'
+      const x=w*.5+dir*Math.min(.27*w,200*unit)
+      const pad=Math.min(70*unit,.19*w)
+      c.fillStyle=active?'#03101add':'#050813bc'
+      c.fillRect(x-pad,y-16*unit,pad*2,32*unit)
+      label(dir<0?'◀  左 · 晶谷':'高线 · 右  ▶',x,y,(active?19:16)*unit/s,color,'center','Raj',w*.36)
+      if(active) {
+        const length=Math.min(.14*w,65*s)
+        line(x-length,y+15*unit,x-length+2*length*Math.min(1,(game.timer-126)/(lock431-126)),y+15*unit,color,2)
+      }
+    }
+    const cueY=w<h?y-29*unit:y
+    c.globalAlpha=fade
+    label(game.detour431?'航向锁定':(game.team.length>1?'长机左右移动选择航线':'左右移动选择航线'),w*.5,cueY,15*unit/s,white,'center','Raj',w*(w<h?.74:.29))
+    c.restore()
+  }
   const duo = game.team.length===2 && game.team.every(p=>p.hp>0)
   const locations=duo?game.team.map(p=>project(p.x,p.y,p.z)):[]
   const overlap=duo && Math.abs(locations[0][0]-locations[1][0])<142*uiScale &&
@@ -922,9 +899,9 @@ export function hud(game, state, dt, t) {
         gain31(c,px,py,uiScale,p,w)
       if (game.team.length > 1 && !together && (!overlap || localSlot===p.slot)) label('P' + (p.slot + 1), px, py - 46 * s, 12, p.slot ? amber : cyan)
       if (p.type === 1 && p.charge > 0) {
-        const loaded=p.charge>=1
-        bar(px-29*s,py+36*s,58*s,p.charge,loaded?white:amber,4)
-        label(loaded?'满蓄力':Math.floor(p.charge*100)+'%',px,py+51*s,13,loaded?white:amber)
+        const loaded=p.charge>=1, ready=aegisReady(p)
+        bar(px-29*s,py+36*s,58*s,p.charge,loaded?white:ready?amber:cyan,4)
+        label(loaded?'满蓄力':(ready?'可发射 ':'')+Math.floor(p.charge*100)+'%',px,py+51*s,13,loaded?white:ready?amber:cyan)
       }
     }
     let l = p.slot && (narrow || navigator.maxTouchPoints) ? w - x - edge : x + p.slot * (edge + 30 * s),
@@ -972,9 +949,12 @@ export function hud(game, state, dt, t) {
     }
     label('P'+(p.slot+1)+'  '+(p.hp>0 ? mode+'   LV.0'+p.level : '离线'),
       l+2*s,cy-3*s,size,color,'left','Raj',range-4*s)
+    const lives=!game.lesson && !game.opts.range && !game.orbit && !(game.drill>=0)
+    const inset=lives?32*s:0
+    if(lives)label('×'+(p.hp>0?(p.spare37?2:1):0),l,bot-34*s,14,p.recall37>0?cyan:p.spare37?white:amber,'left','Raj',28*s)
     for (let n = 0; n < p.max; n++) {
       c.fillStyle = n < p.hp ? (p.hp < 2 ? red : white) : '#ffffff40'
-      c.fillRect(l + (n * edge) / p.max, bot - 37 * s, edge / p.max - 3, 6 * s)
+      c.fillRect(l + inset + (n * (edge-inset)) / p.max, bot - 37 * s, (edge-inset) / p.max - 3, 6 * s)
     }
     bar(l, bot - 24 * s, edge, p.odT > 0 ? p.odT / 5 : p.od / 100, p.odT > 0 ? amber : cyan)
     resources(p, l, edge)
@@ -1219,7 +1199,7 @@ function radioLive(g) {
     !g.opts.practice &&
     !g.boss &&
     g.phase === 'run' &&
-    (debrief(g) || radioPair(g))
+    (debrief(g) || radioPair(g) || fieldRadio43(g))
   )
 }
 function radioBounds(minis) {
@@ -1230,10 +1210,10 @@ function radioBounds(minis) {
 }
 function radio(g,y) {
   const pair=radioPair(g)
-  const rx=pair || debrief(g)
+  const rx=pair || debrief(g) || fieldRadio43(g)
   if (!rx) return
   const [age,line]=rx
-  const span=pair?callDuration:4.1
+  const span=pair?callDuration:rx[2]??4.1
   transmission(...line,y,Math.min(1,age*7,(span-age)*7),age,span)
 }
 function riftHUD(g) {
@@ -1280,7 +1260,7 @@ function riftHUD(g) {
     )
     label(g.merging ? '分形畸体' : '时空晶核', X, h * 0.71, 53, white, 'left', 'Raj', w * 0.7)
     label(
-      g.merging ? '击碎蓄能中的金色封印　 /　 打断合奏，救回友机' : '两股脉冲在光环内抵消　 /　 回到零纵深吸收余能',
+      g.merging ? '击碎蓄能中的金色封印　 /　 打断合奏，救回友机' : '退回零纵深，停留 0.38 秒　 /　 青环超频 · 金环护体',
       X,
       h * 0.806,
       16,
@@ -1393,7 +1373,7 @@ function orbitHUD(g) {
       Math.round(o.speed * 4) +
       ' M/S   ·   ' +
       (p.type === 1 && p.force !== 'broken'
-        ? 'Force ' + Math.ceil(p.shield) + '/' + forceShieldMax(p) + (p.force !== 'attached' ? ' ' + p.force : '')
+        ? '护盾 ' + Math.ceil(p.shield) + '/' + forceShieldMax(p)
         : 'HULL'),
     left,
     bottom - 48 * s,

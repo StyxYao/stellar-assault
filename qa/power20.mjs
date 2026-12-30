@@ -65,10 +65,6 @@ for (let code = 0; code < 9; code++) {
   for (let j = 0; j < 60; j++) update()
   assert.equal(effect.visible, false)
   if (p.type === 1) {
-    p.force = 'detached'
-    update()
-    assert.ok(effect.visible)
-    p.force = 'attached'
     p.charging = true
     p.charge = 0.1
     update()

@@ -3,7 +3,7 @@ import { Flight, assist36, targets } from '../src/sim.js'
 
 const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, x + ' != ' + y)
 const rad = Math.PI / 180
-const slope = Math.tan(.93 * rad)
+const slope = Math.tan(2.93 * rad)
 const sx = -.6 * slope, sy = .8 * slope
 const dt = 1 / 60
 function rig(code = 0, weapon = 0, od = false, level = 8) {
@@ -36,12 +36,12 @@ function pattern(rounds, base) {
   })
 }
 // A circular cone in both axes, independent of enemy order and depth.
-for (const angle of [.99, 1, 1.0001, 1.1]) {
+for (const angle of [.99, 1, 1.1, 2.99, 3, 3.0001, 3.1]) {
   const { g, p, add } = rig()
   const t = Math.tan(angle * rad)
   add(t * .6, -t * .8)
   const aim = assist36(g, p)
-  if (angle > 1) assert.equal(aim, null)
+  if (angle > 3) assert.equal(aim, null)
   else { near(aim.x, .6 * t); near(aim.y, -.8 * t) }
 }
 {
@@ -134,4 +134,4 @@ for (const hz of [30, 60, 120]) {
   near(s.y, y + sy * (s.z - z))
   assert.ok(s.z > z + 20)
 }
-console.log('PASS 1° cone, ties and invalid targets,', count, 'salvos, 6 clone modes, OD fork, frozen shots and 4 s damage', damage.toFixed(3), 'at 30/60/120 Hz')
+console.log('PASS 3° cone, ties and invalid targets,', count, 'salvos, 6 clone modes, OD fork, frozen shots and 4 s damage', damage.toFixed(3), 'at 30/60/120 Hz')

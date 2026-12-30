@@ -1,0 +1,37 @@
+[
+  {
+    "level": 0,
+    "calm": false,
+    "sum": 147827,
+    "count": 2982,
+    "dim": 1467
+  },
+  {
+    "level": 1,
+    "calm": false,
+    "sum": 499453,
+    "count": 6651,
+    "dim": 1409
+  },
+  {
+    "level": 4,
+    "calm": false,
+    "sum": 1051090,
+    "count": 12249,
+    "dim": 2053
+  },
+  {
+    "level": 8,
+    "calm": false,
+    "sum": 2022384,
+    "count": 20571,
+    "dim": 1553
+  },
+  {
+    "level": 8,
+    "calm": true,
+    "sum": 98946,
+    "count": 3908,
+    "dim": 13
+  }
+]

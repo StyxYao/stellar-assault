@@ -1,4 +1,4 @@
-import {ease36,portals36} from './transit36.js'
+import {ease36,portals36,portals37} from './transit36.js'
 // Hold the chosen shoulder for the opening pursuit. Show the deck separating
 // from above. Sight through the gates, then bank underneath the formation.
 // Each camera key owns the transition from the previous key, with a hold
@@ -8,15 +8,16 @@ const angles={
   P:[0,2.45], G:[0,1.65], L:[-4.4,3.55], R:[4.4,3.55]
 }
 const plans=portals36.map(([start,end],s)=>{
-  const right=s%2
+  const right=s%2, [late,exit]=portals37[s]
   // Stage 3 has an inverted slope, stage 5 holds the clock on axis.
   const bank=(right||s===2)?'B':'A', far=bank==='A'?'B':'A'
   return [
     [0,0,'home'], [30,11,'H'], [51,11,right?'L':'R'],
     [start-14,10,'G'],[start+1.5,9,bank],[end-14,10,'G'],
     [end+2,10,s===2?'K':far],[145,10,s===2?far:'K'],[161,12,'home'],
-    [230,11,'H'],[252,11,right?'R':'L'],[266,10,s===4?'K':far],
-    [290,12,'H'],[319,10,s===4?'P':bank],[341,13,'home']
+    [230,11,'H'], ...(s===4 ? [[249,10,'P']] : []),
+    [late-13,9,'G'],[late+2,9,s===4?'K':far],[exit-13,9,'G'],
+    [exit+1.5,10,s===4?'P':bank],[341,13,'home']
   ]
 })
 export function manualUntil35(time,stage=0){

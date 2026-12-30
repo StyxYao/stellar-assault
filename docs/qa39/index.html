@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逆行航迹 · 场景回看</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050c16;color:#e4eefb;font:16px/1.65 system-ui,sans-serif}main{max-width:1300px;padding:4vw;margin:auto}
+header,nav,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #365064;padding-bottom:12px}
+small,time,a{color:#87dced;letter-spacing:.08em;text-decoration:none}time,small{font:600 14px monospace}
+h1{letter-spacing:.08em;font-size:clamp(22px,3vw,40px);margin:.5em 0}figure{margin:0;display:grid;grid-template-columns:3.84fr 1fr;gap:10px}
+img{width:100%;display:block;background:#101828}button{cursor:pointer;color:#add4e9;border:1px solid #2a445f;background:#091626;padding:10px;border-radius:4px;font:inherit}
+button:hover,button:focus-visible{border-color:#89ebff}button[aria-pressed=true]{background:#9ceeff;color:#03101e;font-weight:650}
+#list{display:grid;gap:7px;grid-template-columns:repeat(5,1fr);margin:20px 0 14px}p{color:#c6d3dd;min-height:3em}footer{border-top:1px solid #365064;padding-top:15px}
+@media(max-width:740px){#list{grid-template-columns:repeat(2,1fr)}figure{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}img{flex:none;object-fit:contain;scroll-snap-align:start;max-height:57vh}button{font-size:14px}}
+</style>
+<main><header><strong>星海强袭 3D　／　逆行航迹</strong><small>ALPHA 39　·　FLIGHT ARCHIVE</small></header>
+<nav><h1 id="title"></h1><time id="mark"></time></nav>
+<figure><img id="wide" alt="横屏游戏引擎画面"><img id="tall" alt="模拟竖屏游戏引擎画面"></figure>
+<p id="note" aria-live="polite"></p>
+<nav><button id="prev">← 上一幕</button><small id="step"></small><button id="next">下一幕 →</button></nav>
+<div id="list"></div>
+<footer><a href="gates.jpg">星门点火组图 ↗</a><a href="verification.txt">验收记录 ↗</a><a href="timing.json">帧间隔数据 ↗</a><a href="audio.json">声音数据 ↗</a></footer>
+<p>按左右方向键换幕。窄屏可在图片上左右滑动查看另一种构图。时间标记为关内演出峰值，画面取自峰值后约 0.15 至 0.42 秒。使用本机 Chrome 和脚本控制战况，单独截取渲染层。手机尺寸为模拟视口。</p>
+</main><script>
+const shots=[["天梯断裂", "天梯接头断开，两段结构绕断口分别倾倒。", "00:54", "01"], ["断口救援", "五艘护航舰从断口依次穿出，推进尾光划过两侧残骸。", "03:58", "01"], ["电弧汇聚", "晶柱之间出现细小先导电弧，向同一位置释放。", "00:57", "02"], ["连锁放电", "观察各根晶柱依次放电，第二轮比第一轮更迟抵达中心。", "04:01", "02"], ["地幔撞击", "陨石撞开地幔，热裂隙从内向外亮起。", "00:54", "03"], ["潮汐撕裂", "破碎的岩块继续受力，在第二次穿门前被拖离轨道。", "03:55", "03"], ["舰阵齐射", "斜穿画面的光线来自远方舰阵，目标舰的动力舱连续爆炸。", "00:55", "04"], ["最后反击", "右侧旗舰在失去动力之前打出四轮反击。", "03:58", "04"], ["表针倒转", "指针倒转，彼此错开的船影短暂合为一艘。", "00:57", "05"], ["时间回声", "钟面在不同深度展开，重合的时间线向外分离。", "04:14", "05"]],el=id=>document.getElementById(id)
+let index=0
+function show(n){
+ index=(n+shots.length)%shots.length
+ const [title,note,stamp,stage]=shots[index]
+ el('title').textContent=stage+'　'+title
+ el('note').textContent=note
+ el('mark').textContent=(index%2?'回程　':'去程　')+stamp
+ el('step').textContent=String(index+1).padStart(2,'0')+' / 10'
+ for(const id of ['wide','tall'])el(id).src=id+index+'.jpg'
+ Array.from(el('list').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+}
+shots.forEach(([name,note,t,stage],i)=>{
+ const b=document.createElement('button');b.textContent=stage+' '+name;b.onclick=()=>show(i);el('list').append(b)
+})
+el('prev').onclick=()=>show(index-1)
+el('next').onclick=()=>show(index+1)
+document.onkeydown=e=>{if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)}
+show(0)
+</script></html>

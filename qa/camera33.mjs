@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { chase, resetRig } from '../src/chase.js'
+import { transit36 } from '../src/transit36.js'
+import { chase, resetRig, lensImpulse37 } from '../src/chase.js'
 import { course } from '../src/sim.js'
 
 const camera = new PerspectiveCamera()
@@ -76,12 +77,16 @@ for (let view = 0; view < 4; view++) {
   for (let i = 0; i <= 360 * 30; i++) {
     game.timer = i / 30
     chase(camera, game, 1 / 30, { view, shake: true }, 0, course(game))
+    const gate=transit36(game)
+    const impulse=lensImpulse37(gate.surge,gate.lag)
     if (last) {
       assert.ok(last.pos.distanceTo(camera.position) < 0.08)
       assert.ok(last.rotation.angleTo(camera.quaternion) < 0.005)
-      assert.ok(Math.abs(camera.fov - last.fov) < 0.12)
+      // Only the authored gate pulse may exceed normal camera inertia.
+      assert.ok(Math.abs(camera.fov - last.fov - (impulse-last.impulse)) < 0.12)
+      assert.ok(Math.abs(camera.fov-last.fov) < 1.95)
     }
-    last = { pos: camera.position.clone(), rotation: camera.quaternion.clone(), fov: camera.fov }
+    last = { pos: camera.position.clone(), rotation: camera.quaternion.clone(), fov: camera.fov, impulse }
   }
 }
 console.log(

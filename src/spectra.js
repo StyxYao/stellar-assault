@@ -172,8 +172,7 @@ export function spectra(world) {
     missiles = missileRack(root),
     a = V(),
     b = V(),
-    origin = V(),
-    forcePos = V()
+    origin = V()
   const shells = [shell(), shell()],
     bursts = Array.from({ length: 44 }, () => ({ life: 0 })),
     start = V(),
@@ -245,7 +244,7 @@ export function spectra(world) {
             salvo = m.kind === 0 && m.charged,
             // A three-row OD volley projects onto itself. Stagger the wakes
             // and limit their exposure without moving the collision points.
-            length = m.salvo28 ? 31 : m.timeline ? 12 : m.rail29 ? 7.3 : spread ? 4.2 : m.weapon === 2 ? 14.2 : boltLength[m.kind],
+            length = m.salvo28 ? 31 : m.timeline ? (m.pulse37 ? 3.1 : spread ? 5.7 : 12) : m.rail29 ? 7.3 : spread ? 4.2 : m.weapon === 2 ? 14.2 : boltLength[m.kind],
             tail = Math.max(
               m.launch28 ?? ((g.team[m.owner]?.z || 0) + 0.83),
               m.z - length * size * (salvo ? 0.64 + 0.11 * (m.id % 3) : m.charged ? 1.12 : 1),
@@ -261,7 +260,7 @@ export function spectra(world) {
           firingPlane(a)
           firingPlane(b)
           let exposure = m.kind === 2 ? 0.74 : 0.94
-          if (m.timeline) exposure = m.salvo28 ? (calm?.68:1.36) : calm ? .51 : .81
+          if (m.timeline) exposure = m.salvo28 ? (calm?.68:1.36) : calm ? .4 : spread ? .57 : .79
           else if (salvo && spread) {
             const offset = Math.abs(m.x - (g.team[m.owner]?.x || 0))
             exposure = Math.min(0.86, 0.19 + 0.022 * l + m.z * 0.019 + 0.23 * Math.min(1, offset / 1.6))
@@ -269,12 +268,12 @@ export function spectra(world) {
           line(
             a,
             b,
-            (m.salvo28 ? 1.12 : m.timeline ? .48 : spread ? 0.39 : boltRadius[m.kind]) * size * f * (salvo ? 0.93 : m.charged ? 1.15 : 1),
+            (m.salvo28 ? 1.12 : m.timeline ? (m.pulse37 ? .58 : spread ? .33 : .44) : spread ? 0.39 : boltRadius[m.kind]) * size * f * (salvo ? 0.93 : m.charged ? 1.15 : 1),
             m.kind + (m.weapon ? 3 * (m.weapon + 1) : 0),
             Number(!!(m.charged||m.salvo28)),
             amp * exposure,
           )
-          if (m.timeline && l>1 && g.shots.length<180) {
+          if (m.timeline && dense && (m.salvo28 || m.rail29) && l>1 && g.shots.length<180) {
             // Short, converging secondary filaments travel with the five allies.
             for (const side of [-1,1]) {
               start.copy(a)
@@ -307,6 +306,24 @@ export function spectra(world) {
             }
           }
         }
+      for (const p of g.allies || []) {
+        if (p.beam && p.beamT > 0) {
+          const light = Math.min(1, p.beamT / .08) * .74
+          ions.pilot(p, g, t, amp * light, (x, y, z, r, color, echo) => flash(x, y, z, r, color, echo, light))
+        }
+        if (!dense || !p.muzzle37 || g.shots.length > 180) continue
+        // A short iris of white-hot sparks opens at the emitter. The core
+        // stays clear even when the whole escort fires in the same frame.
+        const u = 1 - p.muzzle37 / .14, f = scaleAt(p.z + 1)
+        origin.set(p.x * f, p.y * f, -p.z - 1)
+        const count = p.weapon === 1 ? 5 : 3
+        for (let j = 0; j < count; j++) {
+          const angle = j * 2 * pi / count + p.echo + u * .4
+          const r = f * (.25 + u * .65)
+          end.set(origin.x + r*cos(angle), origin.y + r*sin(angle), origin.z - .42*u)
+          line(origin, end, .16*f, 15+p.type, 0, amp*(1-u))
+        }
+      }
       for (const p of g.team)
         if (p.hp > 0) {
           const f = scaleAt(p.z),
@@ -341,14 +358,7 @@ export function spectra(world) {
           if (p.type === 1) {
             if (p.force !== 'broken' && p.shield > 0) {
               const ratio = Math.min(1, p.shield / forceShieldMax(p))
-              if (p.force === 'attached') {
-                field(p.slot, origin, 1.72 + 0.24 * ratio, 0, amp * ratio, t)
-              } else {
-                const ff = scaleAt(p.forceZ || p.z)
-                forcePos.set((p.forceX ?? p.x) * ff, (p.forceY ?? p.y) * ff, -(p.forceZ || p.z))
-                field(p.slot, forcePos, 1.95, 0, amp, t)
-                line(origin, forcePos, 0.22, 0, 0, amp * 0.38)
-              }
+              field(p.slot, origin, 1.72 + 0.24 * ratio, 0, amp * ratio, t)
             }
             if (p.charge > 0.21) {
               const u = p.charge

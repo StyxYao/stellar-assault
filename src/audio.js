@@ -18,11 +18,14 @@ export function synth(ctx, k, obj, volume, at = ctx?.currentTime) {
   if (k === 'perfect') return swoosh31(ctx, obj.dir, volume, at, master(ctx), noise(ctx))
   // Five Phantom doubles leave as one event. Do not add the generic OD tail.
   if (k === 'odEnd' && obj.type === 2) return
-  if (k === 'bomb') return detonate(ctx, obj, volume, at, master(ctx))
+  if (k === 'bomb') {
+    effects(ctx, k, obj, volume, at)
+    return detonate(ctx, obj, volume, at, master(ctx))
+  }
   // One launch per volley. Skip both the generic plate and the synthetic shot.
   if (k === 'shot' && obj.weapon === 3) return missileLaunch(ctx, volume, at)
   effects(ctx, k, obj, volume, at)
-  if (k === 'explode' || k === 'impact') return
+  if (k === 'explode' || k === 'impact' || (k==='force' && obj.repaired !== undefined)) return
   const pan = Math.min(0.84, Math.max(-0.84, (obj.x || 0) * 0.103)),
     z = obj.z || 0
   const timbres = {

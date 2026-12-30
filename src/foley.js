@@ -3,6 +3,9 @@
 import { prepareDetonation } from './detonation.js'
 export function foley(ctx, bank) {
   prepareDetonation(ctx)
+  bodyClips431(ctx, bank)
+}
+export function bodyClips431(ctx, bank) {
   let seed = 49
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   // Damped plate modes and a diffuse short contact. Fixed pitches, no sweeping transients.

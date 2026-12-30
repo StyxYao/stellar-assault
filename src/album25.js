@@ -1,3 +1,4 @@
+import { at41, duration41, witnessTick } from './witness41.js'
 import { Flight } from './sim.js'
 import { introLength } from './ops.js'
 
@@ -25,4 +26,20 @@ export function chapter25(index, code) {
   }
   seek(0)
   return { index, stage, scene, duration, seek, g, elapsed: 0, paused: false }
+}
+
+// Replay from the original clock and audio events without mutating the
+// active campaign, unlocking a mission, or consuming a player's save.
+export function evidence42(index, code, sounds) {
+  const g = new Flight({ stage: index, codes: [code], cinema: true }, sounds)
+  const at = at41[index]
+  Object.assign(g, { timer: at, travel: 36 * at, album: true, witness41: duration41, entry: 0 })
+  let last = 0
+  const seek = (seconds) => {
+    if (!last && seconds > 0) g.event('spectacle41', { index, kind: 'charge', x: -3 })
+    witnessTick(g, seconds - last)
+    last = seconds
+    return g
+  }
+  return { index, stage: index, witness: true, duration: duration41, seek, g, elapsed: 0, paused: false }
 }

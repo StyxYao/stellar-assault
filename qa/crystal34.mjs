@@ -61,7 +61,7 @@ try {
     const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
     const canvas = renderer.domElement,
       gl = renderer.getContext()
-    const sky = horizon(),
+    const sky = horizon(new Image()),
       camera = new T.PerspectiveCamera(56, 16 / 9, 0.05, 500),
       scene = new T.Scene()
     const texture = document.createElement('canvas')

@@ -184,7 +184,7 @@ export const lessons = [
   ['翻滚', '按 Shift 翻滚，尝试躲过训练弹', '点「翻滚」，尝试躲过训练弹', '按 B 翻滚，尝试躲过训练弹'],
   ['纵深', '按 E 突进，观察右侧距离变化', '点「突进」接近目标', '按 X 突进，观察距离变化'],
   ['折时', '按 Q，观察来弹减速', '点「折时」，观察来弹减速', '按 Y，观察来弹减速'],
-  ['炸弹', '按空格释放炸弹 / Force / 相位', '点「炸弹」释放炸弹 / Force / 相位', '按 A 释放炸弹 / Force / 相位'],
+  ['炸弹', '按空格释放炸弹 / 净空 / 相位', '点「炸弹」释放炸弹 / 净空 / 相位', '按 A 释放炸弹 / 净空 / 相位'],
 ]
 export function academy(g, i, dt) {
   const p = g.team[0],
@@ -265,14 +265,13 @@ export function assemble(g, fused = !!g.merging) {
     rush = g.opts.mode === 1,
     // Real rush pilots carry upgraded loadouts through both rift fights.
     crystalHp = g.rush ? 4100 : rush ? 1700 : 4500,
-    // Second-phase fused HP: balance request reduces the prior 200% setting to 150%.
-    fusedHp = Math.round((g.rush ? 5400 : rush ? 2900 : 6150) * 0.75),
+    fusedHp = g.rush ? 4050 : rush ? 2175 : 4613,
     hp = Math.round((fused ? fusedHp : crystalHp) * f),
     shardHP = Math.round((rush ? 71 : 99) * f)
   for (const p of g.team) {
     const keepCloneHp = p.cloneHp
     Object.assign(p, {
-      hp: p.max,
+      hp: p.hp > 0 ? p.max : 0,
       grace: 2,
       cool: 0,
       reheat: 0,
@@ -354,32 +353,39 @@ export function driveFractal(g, b, dt) {
     if (b.windows)
       b.windows = b.windows.filter((w) => {
         w.eta -= dt
-        if (w.eta > 0) return true
-        for (const p of g.team)
-          if (
-            p.hp > 0 &&
-            p.z < 1.5 &&
-            [-1, 1].some((side) => {
-              const q = gap(w.angle, side)
-              return Math.hypot(q.x - p.x, q.y - p.y) < 1.12
-            })
-          ) {
-            g.gainOd(p, 25)
-            p.riposte = Math.max(p.riposte || 0, 1.55)
-            g.score += 250
-            // Catch-up is earned at the actual contact, once per wave.
-            // No weapon switch, no scaling above the academy loadout.
-            const recover = p.level < 5
-            if (recover) {
-              p.level++
-              for (const clone of p.clones) clone.power = p.level
-            }
-            g.event('resonate', {
-              slot: p.slot, type: p.type, x: p.x, y: p.y, z: p.z,
-              text: recover ? '火力升至 Lv.' + p.level : '短时强化',
-            })
+        // A pair is a single leak. Pilots claim it independently. Changing
+        // side or leaving the plane cancels dwell, never a prior claim.
+        w.taken37 ??= []
+        w.hold37 ??= []
+        w.side37 ??= []
+        for (const p of g.team) {
+          const id=p.slot
+          if(w.taken37[id]) continue
+          const side=p.hp>0 && p.z<1.5 && [-1,1].find(sign=>{
+            const q=gap(w.angle,sign)
+            return Math.hypot(q.x-p.x,q.y-p.y)<1.12
+          })
+          if(!side || w.side37[id]!==side) w.hold37[id]=0
+          w.side37[id]=side || 0
+          if(!side)continue
+          w.hold37[id]=Math.min(.38,w.hold37[id]+dt)
+          if(w.hold37[id]+1e-8<.38 && w.eta>0)continue
+          w.taken37[id]=side
+          p.resonance37={at:g.timer,side}
+          g.gainOd(p,25)
+          p.riposte=Math.max(p.riposte||0,3.15)
+          if(side<0)p.rapid=Math.max(p.rapid,5)
+          else p.grace=Math.max(p.grace,1.65)
+          g.score+=250
+          const recover=p.level<5
+          if(recover){
+            p.level++
+            for(const clone of p.clones)clone.power=p.level
           }
-        return false
+          g.event('resonate',{slot:id,type:p.type,x:p.x,y:p.y,z:p.z,side,
+            text:(side<0?'超频 5s':'护体 1.65s')+(recover?' · Lv.'+p.level:'')})
+        }
+        return w.eta>0
       })
     // This halo opens a corridor around the axis shown during the wind-up.
     if ((b.fire -= dt) <= 0) {
@@ -433,12 +439,13 @@ export function timelineCode(code, index) {
 }
 export function releasePilot(g, a) {
   const i = a.echo,
-    b = g.boss
+    b = g.boss, code = timelineCode(g.team[0].code, i)
   b.released[i] = g.timer
   g.allies.push(
     g.uidFor({
       echo: i,
-      code: timelineCode(g.team[0].code, i),
+      code, type: Math.floor(code / 3), slot: 0,
+      timeline: true, level: 8, weapon: [0, 1, 2, 3, 0][i],
       x: a.x,
       y: a.y,
       z: a.z,
@@ -462,8 +469,12 @@ export function flyEchoes(g, dt) {
     core.salvo28 = true
     g.event('converge28', {x:core.x,y:core.y,z:core.z})
   }
-  for (const p of g.allies) {
+  // An ion pulse can free another pilot. Let them enter on the next tick.
+  for (let j = 0, n = g.allies.length; j < n; j++) {
+    const p = g.allies[j]
     p.age += dt
+    p.muzzle37 = Math.max(0, (p.muzzle37 || 0) - dt)
+    if (p.beam && (p.beamT -= dt) <= 0) p.beam = null
     const i = p.echo,
       side = i % 2 ? -1 : 1,
       t = p.age,
@@ -489,20 +500,38 @@ export function flyEchoes(g, dt) {
         g.event('parry', p.intercept)
       }
     }
-    // Crossfire lanes are fixed in space. The five pilots bracket the core
-    // even if it moves away, and cannot steer a round after launch.
-    const reach = Math.max(6, 36 - p.z - 1)
-    p.barrelX = ([3.1,-3.1,1.65,-1.65,0][i] - p.x) / reach
-    p.barrelY = ([1.35,-1.35,-.8,.8,0][i] - p.y) / reach
-    p.link28 = link ? Math.min(1, age/.96,Math.max(0,(1.33-age)/.21)) : 0
-    if (link) {
-      const d=Math.max(6,core.z-p.z-1)
-      p.barrelX += aim*((core.x-p.x)/d-p.barrelX)
-      p.barrelY += aim*((core.y-p.y)/d-p.barrelY)
-      if(!core.salvo28) continue
+    // Each pilot covers the nearest live seal, then the exposed core.
+    // Only seekers can update their heading after leaving a rack.
+    if (!core || core.hp <= 0) continue
+    let target = core
+    if (core.guard) {
+      let best = Infinity
+      for (const a of g.actors) {
+        if (a.echo == null || a.hp <= 0 || a.z <= p.z + 1) continue
+        const d = (a.x-p.x)**2 + (a.y-p.y)**2
+        if (d < best) { best = d; target = a }
+      }
+      if (target === core) continue
     }
-    if (!fire && ((p.fire -= dt) > 0 || p.age < 0.7)) continue
-    p.fire = 0.45 + i * 0.032
+    const reach = Math.max(6, target.z - p.z - 1)
+    p.barrelX = (target.x - p.x) / reach
+    p.barrelY = (target.y - p.y) / reach
+    if (p.beam) {
+      const seg = p.beam.segments[0]
+      seg.x = p.x; seg.y = p.y; seg.z = p.z + 1
+    }
+    p.link28 = link ? Math.min(1, age/.96,Math.max(0,(1.33-age)/.21)) : 0
+    if (link && !core.salvo28) continue
+    if (!fire) {
+      p.fire -= dt
+      if (p.fire > 1e-8 || p.age < .7) continue
+      // Preserve fractional cooldown at 30/60/120 Hz. Leave extra room
+      // for each full seeker's eleven separate trails.
+      p.fire += p.weapon === 3 ? .96 : .45 + i * .032
+      g.echoSalvo37(p)
+      continue
+    }
+    p.fire = .45 + i * .032
     g.shots.push(
       g.uidFor({
         x: p.x,
@@ -517,7 +546,7 @@ export function flyEchoes(g, dt) {
         salvo28: fire,
         launch28: p.z+1,
         charged: false,
-        damage: fire ? 22 : 2.6,
+        damage: 22,
         r: 0.28,
         owner: 0,
       }),

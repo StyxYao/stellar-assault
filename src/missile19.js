@@ -1,3 +1,4 @@
+import { bytes431 } from './bytes431.js'
 import { bend33, curved33 } from './corridor33.js'
 import * as T from 'three'
 import { firingPlane } from './rosette.js'
@@ -6,7 +7,7 @@ import { scaleAt } from './sim.js'
 const laneDir = new T.Vector3(), lanePos = new T.Vector3()
 // Local +Z is the seeker's axis. One immutable, packed Blender mesh per rack.
 export function dartMesh(uri) {
-  const bytes = Uint8Array.from(atob(uri.split(',')[1]), (c) => c.charCodeAt(0))
+  const bytes = bytes431(uri.split(',')[1])
   if (!bytes.length || bytes.length % 36) throw Error('Invalid dart mesh')
   const view = new DataView(bytes.buffer),
     size = bytes.length / 4

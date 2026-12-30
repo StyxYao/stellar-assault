@@ -1,3 +1,5 @@
+import { mix42 } from './mix42.js'
+import {soundstage41, stopScene42} from './sonic41.js'
 import { passage36 } from './passage36.js'
 import { escapement35 } from './gear35.js'
 import { airflow33 } from './airflow33.js'
@@ -24,19 +26,8 @@ const sounds = [
 // Same waveshaper as the classic playSample() path. The charge stays clean.
 const laserCurve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(((i * 2) / 1024 - 1) * 3.2))
 const states = new WeakMap()
-// Match both the initial level and the continuous gameplay fader. The five
-// boss themes, menu, movies and final credits have independent arrangements.
-const stageThemes = new Set(['m', 'a', 'b', 'stage4', 'stage5', 'encore1', 'encore2', 'encore3'])
-export const BGM_VOLUME_SCALE = 3.75
-export const bgmLevel = (level) => Math.min(1, level * BGM_VOLUME_SCALE)
-export const musicGain = (name) => stageThemes.has(name) ? 0.212 : 0.106
+export {musicGain,BGM_VOLUME_SCALE} from './level41.js'
 
-// Leave quiet passages untouched. With a half-gain input the shaper can sum
-// two overlapping tracks plus effects without hard clipping at unity.
-const mixCurve = Float32Array.from({ length: 4097 }, (_, i) => {
-  const x = (i - 2048) / 1024
-  return Math.abs(x) <= 0.84 ? x : Math.sign(x) * (0.84 + 0.13 * Math.tanh((Math.abs(x) - 0.84) / 0.13))
-})
 export function connectScore(ctx, music, name) {
   if (!ctx?.createMediaElementSource || name.startsWith('menu-')) return
   // External file: audio has an opaque origin and would be silent in Web Audio.
@@ -50,10 +41,36 @@ export function connectScore(ctx, music, name) {
       filter.frequency.value = 2480
       filter.Q.value = 1.16
       filter.gain.value = 0
-      filter.connect(desk.sum)
+      const body = ctx.createBiquadFilter()
+      body.type = 'peaking'
+      body.frequency.value = 350
+      body.Q.value = 0.72
+      body.gain.value = 0
+      filter.connect(body).connect(desk.sum)
+      desk.body42 = body
       desk.presence = filter
     }
-    ctx.createMediaElementSource(music).connect(desk.presence || desk.sum)
+    // The shaper restores the half-gain internally. Keep the media path at unity.
+    const src = ctx.createMediaElementSource(music)
+    const dest = desk.presence || desk.sum
+    if (desk.previous42 && !desk.previous42.paused && ctx.currentTime !== undefined && music.addEventListener) {
+      // Existing 512ms outgoing fade lives on the old HTML element. Launch
+      // the complementary gain on actual playback, not while buffering.
+      const blend = ctx.createGain()
+      blend.gain.value = 0
+      const then = ctx.currentTime
+      music.addEventListener('playing', () => {
+        const t = ctx.currentTime
+        const u = Math.min(1, (t - then) / .512)
+        blend.gain.setValueAtTime(Math.sqrt(u * (2-u)), t)
+        for (let n = 1; n <= 16 && u < 1; n++) {
+          const x = u + (1-u)*n/16
+          blend.gain.linearRampToValueAtTime(Math.sqrt(x*(2-x)), then + .512*x)
+        }
+      }, { once: true })
+      src.connect(blend).connect(dest)
+    } else src.connect(dest)
+    desk.previous42 = music
   } catch {
     // Browsers without media graph support keep the element's native output.
   }
@@ -92,10 +109,8 @@ function get(ctx) {
     limit = ctx.createWaveShaper()
   trim.gain.value = 0.74
   limit.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.83 * Math.tanh(((i - 1024) * 1.45) / 1024))
-  const sum = ctx.createGain(), ceiling = ctx.createWaveShaper()
-  sum.gain.value = 0.5
-  ceiling.curve = mixCurve
-  trim.connect(limit).connect(sum).connect(ceiling).connect(ctx.destination)
+  const sum = mix42(ctx)
+  trim.connect(limit).connect(sum)
   dry.connect(trim)
   echo.delayTime.value = 0.147
   wet.gain.value = 0.155
@@ -178,6 +193,7 @@ export function missileLaunch(ctx, volume, t) {
 export function hush(ctx) {
   if (!ctx) return
   const d = get(ctx)
+  stopScene42(d, ctx.currentTime)
   stopMissile(d, ctx.currentTime)
   hushRoom32(ctx, d.trim)
   d.trim.gain.setTargetAtTime(0.74, ctx.currentTime, 0.032)
@@ -186,6 +202,9 @@ export function effects(ctx, k, o, v, t) {
   if (!ctx || !v) return
   const desk = get(ctx)
   if (k === 'voice') return
+  if (k === 'salvoImpact' || k === 'spectacle41' || k === 'bomb' || (k === 'force' && o.repaired !== undefined))
+    return soundstage41(ctx,desk,k,o,v,t)
+  if(k==='explode' && o.big) soundstage41(ctx,desk,k,o,v,t)
   const pan = ctx.createStereoPanner()
   pan.pan.value = Math.max(-0.81, Math.min(0.81, (o.x || 0) * 0.1))
   const volume = (v * 0.42) / (1 + Math.max(o.z || 0, 0) * 0.009)
@@ -314,7 +333,7 @@ export function effects(ctx, k, o, v, t) {
     sample('collapse', 0.24, 1.24 + take*.07, 0.069)
   }
   if (k === 'lance') sample('aegis-cannon', 0.45, 1.03)
-  if (k === 'bomb' || k === 'force' || k === 'phase' || k === 'pulse') {
+  if (k === 'force' || k === 'phase' || k === 'pulse') {
     if (o.type === 0) {
       sample('heavy-missile-a', 0.44, 1.08)
       for (let i = 0; i < 4; i++) voice(385 + i * 138, 64, 0.3, 0.18, i * 0.061, 'triangle')
@@ -347,7 +366,8 @@ export function effects(ctx, k, o, v, t) {
     const lane = 'induction' + (o.slot ?? 0)
     if (t - (desk[lane] ?? -1) < .09) return
     desk[lane] = t
-    sample('induction', .57, o.slot===1 ? 1.032 : 1)
+    const tone = o.side < 0 ? 1.125 : o.side > 0 ? .925 : 1
+    sample('induction', .57, tone * (o.slot===1 ? 1.032 : 1))
   }
   if (k === 'join') sample('tide', 0.42, 1.54 + o.index * 0.07)
   if (k === 'converge28') {
@@ -399,10 +419,11 @@ export function effects(ctx, k, o, v, t) {
   }
 }
 // Continuous near-field engine layer follows motion.
-export function engine(ctx, g, vol, route=null, slot=0, t=ctx?.currentTime) {
+export function engine(ctx, g, vol, route=null, slot=0, t=ctx?.currentTime, scenery=true) {
   if (!ctx) return
   const d = get(ctx)
-  passage36(ctx,d,g,vol,t)
+  if (!g?.witness41 || !vol) stopScene42(d,t)
+  if (!g?.witness41) passage36(ctx,d,g,vol,t,scenery)
   if (!d.motor) {
     const gain = ctx.createGain()
     gain.gain.value = 0
@@ -422,7 +443,7 @@ export function engine(ctx, g, vol, route=null, slot=0, t=ctx?.currentTime) {
     p = g?.team[slot]?.hp>0 ? g.team[slot] : g?.team.find(x=>x.hp>0)
   const thrust=route?.active ? route.sprint : 0
   const speed = p ? Math.hypot(p.vx,p.vy)+p.z*1.6+thrust*8 : 0
-  const volume = g?.phase==='run' && p ? vol : 0
+  const volume = g?.phase==='run' && p && !g.witness41 ? vol : 0
   const base = [53,46,61][p?.type] ?? 53
   a.frequency.setTargetAtTime(base+speed*2.1,t,.103)
   b.frequency.setTargetAtTime(2*base+2+speed*4.3,t,.079)

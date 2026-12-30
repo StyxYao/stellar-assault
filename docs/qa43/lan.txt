@@ -1,0 +1,1 @@
+PASS host to touch guest, force, salvo, cinematic clock, guest tap, host skip both protected, gate cues and grace expiry

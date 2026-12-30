@@ -1,3 +1,4 @@
+import {menuVolume} from '../src/menu-audio.js'
 import assert from 'node:assert/strict'
 import { readFileSync as read } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -45,7 +46,7 @@ try {
     await p.click('[data-do=options]')
     const result = await p.evaluate(()=>[qa.track,window.musicLog.length,window.musicLog[0].volume,window.musicLog[0].loop,window.started])
     const move=[[0.15,0.61965,1],[0.10,0.61965,1]], yes=[[0.13,0.61965,1],[0.20,0.61965,1]]
-    assert.deepEqual(result,['menu-m',1,0.765325,true,[...move,...yes,...move]])
+    assert.deepEqual(result,['menu-m',1,menuVolume(2),true,[...move,...yes,...move]])
     await p.evaluate(()=>{qa.store.sound=0;qa.store.music=0;qa.act('back')})
     assert.deepEqual(await p.evaluate(()=>[window.musicLog[0].paused,window.started.length]),[true,6])
     await p.evaluate(()=>{qa.store.sound=2;qa.store.music=2;qa.act('prev')})

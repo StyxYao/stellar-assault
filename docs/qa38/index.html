@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晶体余晖 · 星海强袭 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070b16;color:#e3eeff;font:16px/1.65 system-ui,sans-serif}main{width:min(1080px,94vw);margin:2em auto 7em}
+header,nav{display:flex;flex-wrap:wrap;align-items:center;gap:.6em 1.1em}header{justify-content:space-between;color:#8adeff;font:600 13px monospace;letter-spacing:.1em}
+h1{font-size:clamp(34px,6vw,70px);line-height:1.1;margin:.55em 0 .2em}h2{margin-top:2em;border-top:1px solid #2c405f;padding-top:1em}p{color:#b4c5df;max-width:48em}video,img{width:100%;display:block}video{aspect-ratio:16/9;background:black}
+nav{margin:1em 0}a{color:#91ddff}button{font:inherit;color:inherit;padding:.45em .8em;cursor:pointer;background:#101b33;border:1px solid #39577e;border-radius:4px}button:hover,button:focus-visible{background:#214772}button[aria-pressed=true]{color:#09223d;background:#95edff}
+figure{margin:0;position:relative}figure img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}figure i{position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:#ebf8ff}
+input{accent-color:#b6eeff;width:100%;height:32px;cursor:ew-resize;margin:0}label{display:flex;justify-content:space-between}b{color:#9ef6ff}strong{color:#ffd588}
+@media(max-width:600px){main{margin-top:1em}body{font-size:14px}header{font-size:11px}}
+</style>
+<main>
+<header><span>STELLAR ASSAULT　/　38.1</span><span>飞行学院　·　终章演练</span></header>
+<h1>晶体余晖</h1>
+<p>看晶核泄出的两道光。想扛过密集来弹，就接住<strong>金环</strong>。想趁空隙追击，就飞进<b>青环</b>。进入零纵深后对准环心，等白弧合拢。</p>
+<video controls playsinline preload="metadata" poster="halo.jpg" src="halo38.mp4"></video>
+<nav aria-label="演练回看">
+<button data-t="0">开场 · 辨认双环</button><button data-t="1.1"><strong>金环</strong> · 护体 1.65 秒</button><button data-t="3.3"><b>青环</b> · 速射 5 秒</button>
+<button id="slow" aria-pressed="false">半速回看</button></nav>
+<p>在环内停留 0.38 秒，或在脉冲抵达时接住它。每人每波可以选一个，队友也能选同一个。成功后加 25 点过载和 250 分，火力不足五级会再升一级。片段取自脚本控制的游戏实录。</p>
+<h2>同一时刻，比较镜头</h2>
+<p>拖动滑杆查看金环接入的一瞬间。留意画面左侧的青环，以及机体与晶核之间的距离。两个版本的判定范围相同。</p>
+<figure style="--cut:38%">
+<img src="shoulder-before.jpg" alt="原追拍镜头，左侧青环大半离开画面">
+<img src="shoulder-after.jpg" alt="调整后，金环接入时青环仍完整可见"><i></i>
+</figure>
+<input id="split" type="range" min="0" max="100" value="38" aria-label="向左拖动看新版，向右拖动看旧版">
+<label for="split"><span>左侧　38</span><span>右侧　38.1</span></label>
+<h2>复测记录</h2>
+<p>连续晶核战抽取了 45 个预警时刻。镜头调整前有 39 次能同时看到两环中心，调整后为 45 次。测试在本机 Chrome 内完成，使用脚本移动、保护和停火。手机画幅为模拟视口。</p>
+<nav><a href="verification.txt">验收摘要</a><a href="cruise.json">晶核战帧时间</a><a href="net38.json">双人重连</a><a href="aim.md">火力对照</a><a href="scene38.jpg">十段跃迁取景</a></nav>
+</main>
+<script>
+const v=document.querySelector('video'),split=document.querySelector('#split'),slow=document.querySelector('#slow')
+split.oninput=()=>document.querySelector('figure').style.setProperty('--cut',split.value+'%')
+for(const btn of document.querySelectorAll('[data-t]'))btn.onclick=()=>{v.currentTime=+btn.dataset.t;v.play()}
+slow.onclick=()=>{v.playbackRate=v.playbackRate===1?.5:1;slow.setAttribute('aria-pressed',String(v.playbackRate===.5))}
+</script>
+</html>

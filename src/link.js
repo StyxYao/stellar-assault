@@ -4,6 +4,7 @@ export const guest = role === 'wing',
 let sock,
   ready = false,
   last = 0,
+  lastCharge = false,
   objects = new Map(),
   report
 export function connect(onData, onDisconnect) {
@@ -16,10 +17,12 @@ export function connect(onData, onDisconnect) {
   }
   function open() {
     wait()
+    objects.clear()
     sock = new WebSocket('ws://' + location.host + location.pathname)
     sock.onmessage = (e) => {
       if (e.data === '-') {
         ready = false
+        objects.clear()
         wait()
         onDisconnect()
         return
@@ -50,6 +53,7 @@ export function connect(onData, onDisconnect) {
           bomb: d.bomb === true,
           charge: d.charge === true,
           chargeEdge: d.chargeEdge === true,
+          chargeCancel: d.chargeCancel === true,
           weaponLock: typeof d.weaponLock === 'boolean' ? d.weaponLock : undefined,
         })
       } else {
@@ -74,7 +78,7 @@ export function connect(onData, onDisconnect) {
               return m
             })
           objects = next
-        }
+        } else objects.clear()
         onData(d)
       }
     }
@@ -87,6 +91,19 @@ export function connect(onData, onDisconnect) {
   }
   open()
 }
+// An input can arrive and end between two host simulation ticks. Preserve one
+// edge per action, but an interrupted pointer must never become a tap.
+export function mergeWing(previous, d) {
+  return {
+    ...d,
+    focus: d.focus || previous.focus,
+    dash: d.dash || previous.dash,
+    roll: d.roll || previous.roll,
+    bomb: d.bomb || previous.bomb,
+    chargeCancel: d.chargeCancel || previous.chargeCancel,
+    chargeEdge: !d.chargeCancel && (d.chargeEdge || (d.charge && !previous.charge) || previous.chargeEdge),
+  }
+}
 export function transmit(stamp, data) {
   if (!ready || sock.readyState !== 1 || sock.bufferedAmount > 180000) return
   if (
@@ -94,11 +111,15 @@ export function transmit(stamp, data) {
     !data.focus &&
     !data.bomb &&
     !data.charge &&
+    !data.chargeEdge &&
+    !data.chargeCancel &&
+    !(guest && lastCharge) &&
     !data.roll &&
     !data.dash
   )
     return
   last = stamp
+  lastCharge = !!data.charge
   sock.send(
     JSON.stringify(data, function (k, v) {
       // Guests need only the ID for the missile's real lock, never a nested actor.

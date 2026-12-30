@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>逆时证词 · 星海强袭 3D</title>
+<style>
+*{box-sizing:border-box}
+body{color:#f1f4fd;background:#080d16;margin:0 auto;padding:5vw;max-width:1500px;font:16px/1.65 system-ui,sans-serif}
+header{padding:7% 5%;background:linear-gradient(90deg,#030a13 15%,#020911a1 52%,#09121a08),url('scene42-land-4-4.61.jpg') center 46%/cover}
+h1{font-size:clamp(24px,5vw,68px);margin:.1em 0}
+h2{margin:2.5em 0 .7em;letter-spacing:.04em}
+p{color:#c3d1e4;max-width:48em}
+small,a{color:#78e6fb}
+small{font:600 13px monospace;letter-spacing:.13em}
+img{display:block;width:100%;height:auto}
+section{display:grid;grid-template-columns:repeat(4,1fr);gap:.6em}
+a:hover{color:white}
+nav{display:flex;flex-wrap:wrap;gap:1em;align-items:center;margin-top:1.5em}
+button{font:inherit;color:#a3e7ff;background:#142739;border:1px solid #28516d;padding:.45em 1em;cursor:pointer}
+button[aria-pressed=true]{background:#96eaff;color:#050e22}
+audio{width:100%;display:block;margin-top:.5em}
+label{padding:.8em;background:#101b29}
+h3{margin:1.2em 0 .5em;font-size:1em;font-weight:500;color:#e3eaf5}
+@media(max-width:920px){section{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:610px){#audio{grid-template-columns:1fr}}
+</style>
+<header><small>STELLAR ASSAULT　/　42.1</small><h1>逆时证词</h1><div>五段现场通信　·　四十帧实机分镜</div></header>
+<nav><button aria-pressed="true" id="wide">横屏</button><button aria-pressed="false" id="narrow">竖屏</button><a href="#sky">回放控制</a><a href="#sound">音效试听</a><a href="film.jpg">一分钟预览分镜</a></nav>
+<p>每行对应一关。点击画面可查看原图。四个采样点分别为镜头开始后 2.12、3.28、4.61 和 7.25 秒。</p>
+<div id="images"></div>
+<h2 id="sky">飞行学院　/　航迹影院　/　目击记录</h2>
+<p>五段共 48 秒。可暂停、切段和退出。画面取自桌面 Chrome 的触摸视口模拟。</p>
+<h3>横屏　·　失压的星门</h3><img style="max-width:844px" src="archive42-844-1.jpg" alt="横屏回放控制">
+<h3>竖屏　·　逆行的航迹</h3><img style="max-width:390px" src="archive42-390-4.jpg" alt="竖屏回放控制">
+<h2 id="sound">声音设计</h2>
+<p>以下为离线渲染的独立音效，未叠加配乐。建议先调低耳机音量。</p>
+<section id="audio"></section>
+<nav><a href="verification.txt">验证范围</a><a href="visual.txt">浏览器结果</a><a href="regression.txt">完整回归</a><a href="report.json">音频测量</a><a href="sky42.json">十处星门</a><a href="sweep.txt">偏航构图</a><a href="dense.txt">舰船碰撞</a><a href="net41.json">联机事件</a><a href="cost-hotfix.json">帧耗时</a></nav>
+<script>
+function show(narrow){
+ document.getElementById('wide').setAttribute('aria-pressed',String(!narrow))
+ document.getElementById('narrow').setAttribute('aria-pressed',String(narrow))
+ document.getElementById('images').innerHTML=['地平线炮阵','失压的星门','双星接触','第七码头','逆行的航迹'].map((name,i)=>{
+ const row=[2.12,3.28,4.61,7.25].map(t=>{
+ const src='scene42-'+(narrow?'port':'land')+'-'+i+'-'+t+'.jpg'
+ return '<a href="'+src+'"><img alt="'+name+' '+t+' 秒" src="'+src+'"></a>'
+ }).join('')
+ return '<h3><small>0'+(i+1)+'　/　'+[47,126,164,47,250][i]+' s</small>　'+name+'</h3><section>'+row+'</section>'
+ }).join('')
+}
+document.getElementById('wide').onclick=()=>show(false)
+document.getElementById('narrow').onclick=()=>show(true)
+show(false)
+for(const [key,title] of Object.entries({missile:'追踪弹命中',shield:'破盾修复',free:'净空与过载',Vector:'VECTOR 爆破',charge:'镜头起势',burst:'撞击',fall:'余震',heavy:'重爆炸'})){
+ const l=document.createElement('label')
+ l.textContent=title
+ const a=document.createElement('audio')
+ a.controls=true;a.preload='metadata';a.src=key+'.mp3';a.volume=.55
+ a.onplay=()=>document.querySelectorAll('audio').forEach(o=>{if(o!==a)o.pause()})
+ l.appendChild(a)
+ document.getElementById('audio').appendChild(l)
+}
+</script>
+</html>

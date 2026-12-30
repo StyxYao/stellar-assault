@@ -1,0 +1,7 @@
+
+> stellar-assault-3d@2.0.0-alpha.43 build
+> node build.mjs
+
+Site HTML 16444639
+Offline build 224.4 MB
+OK source clean rebuild offline and site byte identical

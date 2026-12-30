@@ -1,0 +1,1395 @@
+[
+  {
+    "stage": 0,
+    "setup": {
+      "gl": {},
+      "blocking": [],
+      "cpu": 8.2
+    },
+    "first": {
+      "gl": {
+        "geometry": {
+          "n": 70,
+          "ms": 0.4
+        },
+        "draw": {
+          "n": 70,
+          "ms": 0.1
+        },
+        "compile": {
+          "n": 27,
+          "ms": 0
+        },
+        "sync": {
+          "n": 500,
+          "ms": 47.2
+        },
+        "textures": {
+          "n": 6,
+          "ms": 0.1
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          2.2
+        ],
+        [
+          "getProgramInfoLog",
+          13.5
+        ],
+        [
+          "getProgramInfoLog",
+          9.9
+        ],
+        [
+          "getProgramInfoLog",
+          8.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          7.1
+        ],
+        [
+          "getProgramInfoLog",
+          1.1
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ],
+        [
+          "getProgramInfoLog",
+          1
+        ]
+      ],
+      "cpu": 88.1
+    },
+    "second": {
+      "gl": {
+        "geometry": {
+          "n": 15,
+          "ms": 0
+        },
+        "compile": {
+          "n": 3,
+          "ms": 0.1
+        },
+        "sync": {
+          "n": 18,
+          "ms": 1.3
+        },
+        "draw": {
+          "n": 69,
+          "ms": 0.1
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1.2
+        ]
+      ],
+      "cpu": 3.6
+    },
+    "cruise": {
+      "gl": {
+        "geometry": {
+          "n": 126,
+          "ms": 0.5
+        },
+        "draw": {
+          "n": 1229,
+          "ms": 0.9
+        }
+      },
+      "blocking": [],
+      "cpu": 29.1
+    },
+    "prime": {
+      "gl": {
+        "geometry": {
+          "n": 113,
+          "ms": 0.6
+        },
+        "draw": {
+          "n": 93,
+          "ms": 0
+        },
+        "compile": {
+          "n": 30,
+          "ms": 0
+        },
+        "sync": {
+          "n": 430,
+          "ms": 40.1
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          2.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.7
+        ],
+        [
+          "getProgramInfoLog",
+          9.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.7
+        ],
+        [
+          "getProgramInfoLog",
+          8.1
+        ],
+        [
+          "getProgramInfoLog",
+          9.7
+        ],
+        [
+          "getProgramInfoLog",
+          1.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.9
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ],
+        [
+          "getProgramInfoLog",
+          1.1
+        ]
+      ],
+      "cpu": 111.4
+    },
+    "idle": {
+      "gl": {
+        "geometry": {
+          "n": 1735,
+          "ms": 5.4
+        },
+        "draw": {
+          "n": 8513,
+          "ms": 5.5
+        },
+        "compile": {
+          "n": 18,
+          "ms": 0
+        },
+        "sync": {
+          "n": 30,
+          "ms": 0
+        }
+      },
+      "blocking": [],
+      "cpu": 227.7
+    },
+    "approach": {
+      "gl": {
+        "geometry": {
+          "n": 15,
+          "ms": 0.1
+        },
+        "draw": {
+          "n": 83,
+          "ms": 0.1
+        }
+      },
+      "blocking": [],
+      "cpu": 1.6
+    },
+    "insert": {
+      "gl": {
+        "geometry": {
+          "n": 103,
+          "ms": 0.5
+        },
+        "textures": {
+          "n": 2,
+          "ms": 0
+        },
+        "compile": {
+          "n": 21,
+          "ms": 0.1
+        },
+        "sync": {
+          "n": 298,
+          "ms": 39.8
+        },
+        "draw": {
+          "n": 58,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          3
+        ],
+        [
+          "getProgramInfoLog",
+          18.3
+        ],
+        [
+          "getProgramInfoLog",
+          2.8
+        ],
+        [
+          "getProgramInfoLog",
+          11
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          1
+        ]
+      ],
+      "cpu": 53.1
+    },
+    "repeat": {
+      "gl": {
+        "draw": {
+          "n": 174,
+          "ms": 0.1
+        }
+      },
+      "blocking": [],
+      "cpu": 1.5
+    }
+  },
+  {
+    "stage": 2,
+    "setup": {
+      "gl": {},
+      "blocking": [],
+      "cpu": 9
+    },
+    "first": {
+      "gl": {
+        "geometry": {
+          "n": 62,
+          "ms": 0
+        },
+        "draw": {
+          "n": 55,
+          "ms": 0
+        },
+        "compile": {
+          "n": 39,
+          "ms": 0
+        },
+        "sync": {
+          "n": 664,
+          "ms": 54.4
+        },
+        "textures": {
+          "n": 6,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1.7
+        ],
+        [
+          "getProgramInfoLog",
+          10.7
+        ],
+        [
+          "getProgramInfoLog",
+          8.5
+        ],
+        [
+          "getProgramInfoLog",
+          2.3
+        ],
+        [
+          "getProgramInfoLog",
+          7.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.5
+        ],
+        [
+          "getProgramInfoLog",
+          6.5
+        ],
+        [
+          "getProgramInfoLog",
+          7.5
+        ],
+        [
+          "getProgramInfoLog",
+          1.5
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ],
+        [
+          "getProgramInfoLog",
+          1.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ]
+      ],
+      "cpu": 127
+    },
+    "second": {
+      "gl": {
+        "geometry": {
+          "n": 15,
+          "ms": 0
+        },
+        "compile": {
+          "n": 3,
+          "ms": 0
+        },
+        "sync": {
+          "n": 18,
+          "ms": 1
+        },
+        "draw": {
+          "n": 55,
+          "ms": 0.1
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1
+        ]
+      ],
+      "cpu": 3.1
+    },
+    "cruise": {
+      "gl": {
+        "geometry": {
+          "n": 162,
+          "ms": 0.1
+        },
+        "draw": {
+          "n": 976,
+          "ms": 0.4
+        }
+      },
+      "blocking": [],
+      "cpu": 26.7
+    },
+    "prime": {
+      "gl": {
+        "geometry": {
+          "n": 133,
+          "ms": 0.6
+        },
+        "compile": {
+          "n": 39,
+          "ms": 0.1
+        },
+        "sync": {
+          "n": 604,
+          "ms": 46.1
+        },
+        "draw": {
+          "n": 87,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1.5
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.8
+        ],
+        [
+          "getProgramInfoLog",
+          8.9
+        ],
+        [
+          "getProgramInfoLog",
+          8.9
+        ],
+        [
+          "getProgramInfoLog",
+          1.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.4
+        ],
+        [
+          "getProgramInfoLog",
+          6.6
+        ],
+        [
+          "getProgramInfoLog",
+          8
+        ],
+        [
+          "getProgramInfoLog",
+          1.5
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ]
+      ],
+      "cpu": 128.6
+    },
+    "idle": {
+      "gl": {
+        "geometry": {
+          "n": 2126,
+          "ms": 5.6
+        },
+        "draw": {
+          "n": 8355,
+          "ms": 5
+        },
+        "compile": {
+          "n": 9,
+          "ms": 0
+        },
+        "sync": {
+          "n": 13,
+          "ms": 0
+        }
+      },
+      "blocking": [],
+      "cpu": 254.7
+    },
+    "approach": {
+      "gl": {
+        "geometry": {
+          "n": 21,
+          "ms": 0.2
+        },
+        "draw": {
+          "n": 84,
+          "ms": 0.2
+        }
+      },
+      "blocking": [],
+      "cpu": 3.9
+    },
+    "insert": {
+      "gl": {
+        "geometry": {
+          "n": 16,
+          "ms": 0.1
+        },
+        "textures": {
+          "n": 2,
+          "ms": 0
+        },
+        "compile": {
+          "n": 9,
+          "ms": 0
+        },
+        "sync": {
+          "n": 128,
+          "ms": 21.6
+        },
+        "draw": {
+          "n": 11,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          4.4
+        ],
+        [
+          "getProgramInfoLog",
+          15.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ]
+      ],
+      "cpu": 28.4
+    },
+    "repeat": {
+      "gl": {
+        "geometry": {
+          "n": 3,
+          "ms": 0
+        },
+        "draw": {
+          "n": 33,
+          "ms": 0
+        }
+      },
+      "blocking": [],
+      "cpu": 1.6
+    }
+  },
+  {
+    "stage": 4,
+    "setup": {
+      "gl": {},
+      "blocking": [],
+      "cpu": 10.3
+    },
+    "first": {
+      "gl": {
+        "geometry": {
+          "n": 61,
+          "ms": 0.4
+        },
+        "draw": {
+          "n": 63,
+          "ms": 0.2
+        },
+        "compile": {
+          "n": 27,
+          "ms": 0.1
+        },
+        "sync": {
+          "n": 500,
+          "ms": 46.1
+        },
+        "textures": {
+          "n": 6,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          2.1
+        ],
+        [
+          "getProgramInfoLog",
+          13
+        ],
+        [
+          "getProgramInfoLog",
+          9.6
+        ],
+        [
+          "getProgramInfoLog",
+          8.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          7
+        ],
+        [
+          "getProgramInfoLog",
+          1
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ],
+        [
+          "getProgramInfoLog",
+          1
+        ]
+      ],
+      "cpu": 78.2
+    },
+    "second": {
+      "gl": {
+        "geometry": {
+          "n": 15,
+          "ms": 0.1
+        },
+        "compile": {
+          "n": 3,
+          "ms": 0
+        },
+        "sync": {
+          "n": 18,
+          "ms": 1.2
+        },
+        "draw": {
+          "n": 63,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1.2
+        ]
+      ],
+      "cpu": 3.9
+    },
+    "cruise": {
+      "gl": {
+        "geometry": {
+          "n": 126,
+          "ms": 0.5
+        },
+        "draw": {
+          "n": 1120,
+          "ms": 0.4
+        }
+      },
+      "blocking": [],
+      "cpu": 25.3
+    },
+    "prime": {
+      "gl": {
+        "geometry": {
+          "n": 53,
+          "ms": 0.5
+        },
+        "draw": {
+          "n": 74,
+          "ms": 0
+        },
+        "compile": {
+          "n": 15,
+          "ms": 0
+        },
+        "sync": {
+          "n": 174,
+          "ms": 15.8
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1.9
+        ],
+        [
+          "getProgramInfoLog",
+          9.3
+        ],
+        [
+          "getProgramInfoLog",
+          2.5
+        ]
+      ],
+      "cpu": 88.6
+    },
+    "idle": {
+      "gl": {
+        "geometry": {
+          "n": 990,
+          "ms": 2.3
+        },
+        "draw": {
+          "n": 8575,
+          "ms": 3.4
+        },
+        "textures": {
+          "n": 2,
+          "ms": 13.4
+        },
+        "compile": {
+          "n": 36,
+          "ms": 0
+        },
+        "sync": {
+          "n": 54,
+          "ms": 1.8
+        }
+      },
+      "blocking": [
+        [
+          "texSubImage2D",
+          13.4
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ]
+      ],
+      "cpu": 207.8
+    },
+    "approach": {
+      "gl": {
+        "geometry": {
+          "n": 9,
+          "ms": 0.1
+        },
+        "draw": {
+          "n": 100,
+          "ms": 0.1
+        }
+      },
+      "blocking": [],
+      "cpu": 2.6
+    },
+    "insert": {
+      "gl": {
+        "geometry": {
+          "n": 61,
+          "ms": 0.1
+        },
+        "textures": {
+          "n": 2,
+          "ms": 0
+        },
+        "draw": {
+          "n": 52,
+          "ms": 0
+        },
+        "compile": {
+          "n": 27,
+          "ms": 0
+        },
+        "sync": {
+          "n": 332,
+          "ms": 40.4
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          3
+        ],
+        [
+          "getProgramInfoLog",
+          17.8
+        ],
+        [
+          "getProgramInfoLog",
+          2.3
+        ],
+        [
+          "getProgramInfoLog",
+          1.8
+        ],
+        [
+          "getProgramInfoLog",
+          9.2
+        ],
+        [
+          "getProgramInfoLog",
+          1.7
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.2
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ]
+      ],
+      "cpu": 54.1
+    },
+    "repeat": {
+      "gl": {
+        "geometry": {
+          "n": 14,
+          "ms": 0
+        },
+        "compile": {
+          "n": 6,
+          "ms": 0
+        },
+        "sync": {
+          "n": 32,
+          "ms": 5.2
+        },
+        "draw": {
+          "n": 156,
+          "ms": 0.1
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          3.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.4
+        ]
+      ],
+      "cpu": 8.2
+    }
+  },
+  {
+    "stage": 1,
+    "setup": {
+      "gl": {},
+      "blocking": [],
+      "cpu": 8.1
+    },
+    "first": {
+      "gl": {
+        "geometry": {
+          "n": 45,
+          "ms": 0.1
+        },
+        "draw": {
+          "n": 41,
+          "ms": 0
+        },
+        "compile": {
+          "n": 30,
+          "ms": 0
+        },
+        "sync": {
+          "n": 504,
+          "ms": 51.5
+        },
+        "textures": {
+          "n": 6,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          2.6
+        ],
+        [
+          "getProgramInfoLog",
+          13
+        ],
+        [
+          "getProgramInfoLog",
+          10.6
+        ],
+        [
+          "getProgramInfoLog",
+          2.3
+        ],
+        [
+          "getProgramInfoLog",
+          8.1
+        ],
+        [
+          "getProgramInfoLog",
+          8.2
+        ],
+        [
+          "getProgramInfoLog",
+          1.2
+        ],
+        [
+          "getProgramInfoLog",
+          2
+        ],
+        [
+          "getProgramInfoLog",
+          1.4
+        ],
+        [
+          "getProgramInfoLog",
+          1
+        ]
+      ],
+      "cpu": 81
+    },
+    "second": {
+      "gl": {
+        "geometry": {
+          "n": 13,
+          "ms": 0
+        },
+        "compile": {
+          "n": 3,
+          "ms": 0
+        },
+        "sync": {
+          "n": 18,
+          "ms": 1.3
+        },
+        "draw": {
+          "n": 41,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1.2
+        ]
+      ],
+      "cpu": 3.2
+    },
+    "cruise": {
+      "gl": {
+        "geometry": {
+          "n": 144,
+          "ms": 0.4
+        },
+        "draw": {
+          "n": 738,
+          "ms": 0.5
+        }
+      },
+      "blocking": [],
+      "cpu": 26.2
+    },
+    "prime": {
+      "gl": {
+        "geometry": {
+          "n": 41,
+          "ms": 0.2
+        },
+        "draw": {
+          "n": 42,
+          "ms": 0
+        },
+        "compile": {
+          "n": 24,
+          "ms": 0
+        },
+        "sync": {
+          "n": 340,
+          "ms": 45.2
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          4
+        ],
+        [
+          "getProgramInfoLog",
+          17.9
+        ],
+        [
+          "getProgramInfoLog",
+          13.2
+        ],
+        [
+          "getProgramInfoLog",
+          1.9
+        ],
+        [
+          "getProgramInfoLog",
+          2.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.9
+        ],
+        [
+          "getProgramInfoLog",
+          1
+        ],
+        [
+          "getProgramInfoLog",
+          1.8
+        ]
+      ],
+      "cpu": 56.8
+    },
+    "idle": {
+      "gl": {
+        "geometry": {
+          "n": 542,
+          "ms": 1.3
+        },
+        "draw": {
+          "n": 4293,
+          "ms": 2.3
+        },
+        "compile": {
+          "n": 24,
+          "ms": 0
+        },
+        "sync": {
+          "n": 24,
+          "ms": 0
+        }
+      },
+      "blocking": [],
+      "cpu": 128.7
+    },
+    "approach": {
+      "gl": {
+        "geometry": {
+          "n": 8,
+          "ms": 0
+        },
+        "draw": {
+          "n": 43,
+          "ms": 0.1
+        }
+      },
+      "blocking": [],
+      "cpu": 2.3
+    },
+    "insert": {
+      "gl": {
+        "geometry": {
+          "n": 169,
+          "ms": 0.6
+        },
+        "textures": {
+          "n": 2,
+          "ms": 0
+        },
+        "compile": {
+          "n": 21,
+          "ms": 0
+        },
+        "sync": {
+          "n": 288,
+          "ms": 35.7
+        },
+        "draw": {
+          "n": 87,
+          "ms": 0.1
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          3.3
+        ],
+        [
+          "getProgramInfoLog",
+          10.5
+        ],
+        [
+          "getProgramInfoLog",
+          2.4
+        ],
+        [
+          "getProgramInfoLog",
+          12.4
+        ],
+        [
+          "getProgramInfoLog",
+          2.5
+        ],
+        [
+          "getProgramInfoLog",
+          2
+        ],
+        [
+          "getProgramInfoLog",
+          1.5
+        ]
+      ],
+      "cpu": 49.3
+    },
+    "repeat": {
+      "gl": {
+        "draw": {
+          "n": 261,
+          "ms": 0.1
+        }
+      },
+      "blocking": [],
+      "cpu": 2.1
+    }
+  },
+  {
+    "stage": 3,
+    "setup": {
+      "gl": {},
+      "blocking": [],
+      "cpu": 11.8
+    },
+    "first": {
+      "gl": {
+        "geometry": {
+          "n": 76,
+          "ms": 0.3
+        },
+        "draw": {
+          "n": 60,
+          "ms": 0
+        },
+        "compile": {
+          "n": 45,
+          "ms": 0
+        },
+        "sync": {
+          "n": 776,
+          "ms": 64.3
+        },
+        "textures": {
+          "n": 6,
+          "ms": 0.1
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          2
+        ],
+        [
+          "getProgramInfoLog",
+          1.7
+        ],
+        [
+          "getProgramInfoLog",
+          1.9
+        ],
+        [
+          "getProgramInfoLog",
+          11.2
+        ],
+        [
+          "getProgramInfoLog",
+          8.8
+        ],
+        [
+          "getProgramInfoLog",
+          8
+        ],
+        [
+          "getProgramInfoLog",
+          1.5
+        ],
+        [
+          "getProgramInfoLog",
+          6.7
+        ],
+        [
+          "getProgramInfoLog",
+          7.3
+        ],
+        [
+          "getProgramInfoLog",
+          7.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.5
+        ],
+        [
+          "getProgramInfoLog",
+          1.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.4
+        ],
+        [
+          "getProgramInfoLog",
+          1.2
+        ]
+      ],
+      "cpu": 119.6
+    },
+    "second": {
+      "gl": {
+        "geometry": {
+          "n": 16,
+          "ms": 0
+        },
+        "draw": {
+          "n": 60,
+          "ms": 0
+        }
+      },
+      "blocking": [],
+      "cpu": 2
+    },
+    "cruise": {
+      "gl": {
+        "geometry": {
+          "n": 162,
+          "ms": 0.5
+        },
+        "draw": {
+          "n": 1080,
+          "ms": 0.6
+        }
+      },
+      "blocking": [],
+      "cpu": 27.6
+    },
+    "prime": {
+      "gl": {
+        "geometry": {
+          "n": 109,
+          "ms": 0.6
+        },
+        "draw": {
+          "n": 81,
+          "ms": 0
+        },
+        "compile": {
+          "n": 33,
+          "ms": 0.1
+        },
+        "sync": {
+          "n": 442,
+          "ms": 36.5
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          2.2
+        ],
+        [
+          "getProgramInfoLog",
+          9.5
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          7.1
+        ],
+        [
+          "getProgramInfoLog",
+          8.2
+        ],
+        [
+          "getProgramInfoLog",
+          1.4
+        ],
+        [
+          "getProgramInfoLog",
+          1.4
+        ]
+      ],
+      "cpu": 107.2
+    },
+    "idle": {
+      "gl": {
+        "geometry": {
+          "n": 2200,
+          "ms": 4.6
+        },
+        "draw": {
+          "n": 7870,
+          "ms": 3.5
+        },
+        "compile": {
+          "n": 21,
+          "ms": 0
+        },
+        "sync": {
+          "n": 26,
+          "ms": 0
+        }
+      },
+      "blocking": [],
+      "cpu": 186.4
+    },
+    "approach": {
+      "gl": {
+        "geometry": {
+          "n": 21,
+          "ms": 0
+        },
+        "draw": {
+          "n": 79,
+          "ms": 0.1
+        }
+      },
+      "blocking": [],
+      "cpu": 0.9
+    },
+    "insert": {
+      "gl": {
+        "geometry": {
+          "n": 53,
+          "ms": 0.2
+        },
+        "textures": {
+          "n": 2,
+          "ms": 0
+        },
+        "compile": {
+          "n": 18,
+          "ms": 0
+        },
+        "sync": {
+          "n": 278,
+          "ms": 26.8
+        },
+        "draw": {
+          "n": 76,
+          "ms": 0
+        }
+      },
+      "blocking": [
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          11.8
+        ],
+        [
+          "getProgramInfoLog",
+          1.6
+        ],
+        [
+          "getProgramInfoLog",
+          8.9
+        ],
+        [
+          "getProgramInfoLog",
+          1.3
+        ],
+        [
+          "getProgramInfoLog",
+          1
+        ]
+      ],
+      "cpu": 33.4
+    },
+    "repeat": {
+      "gl": {
+        "draw": {
+          "n": 228,
+          "ms": 0
+        }
+      },
+      "blocking": [],
+      "cpu": 1.5
+    }
+  }
+]

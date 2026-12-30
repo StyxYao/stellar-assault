@@ -1,0 +1,7 @@
+94 scripts passed
+PASS host to touch guest, force, salvo, cinematic clock, guest tap, host skip both protected, gate cues and grace expiry
+PASS 30 decoded frames, 2 viewports, 10 chapter controls, play and seek
+PASS Play menu and flight [ 0, 1, true ]
+PASS Chat menu and flight [ 0, 1, true ]
+PASS Chrome menu and flight [ 0, 1, true ]
+PASS Web menu and flight [ 0, 1, true ]

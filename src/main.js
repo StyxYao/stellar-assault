@@ -1,5 +1,5 @@
 import { expose32 } from './optical32.js'
-import { chapter25 } from './album25.js'
+import { evidence42, chapter25 } from './album25.js'
 import { updateAlerts29, strike29 } from './warning29.js'
 import { syncContact25 } from './contact25.js'
 import {
@@ -19,6 +19,8 @@ import {
   thumbMarkup,
   wheelFeedback,
   clearThumbs,
+  chargeDown,
+  chargeUp,
   thumbDown,
   thumbMove,
   thumbUp,
@@ -32,7 +34,7 @@ import { card } from './rescue22.js'
 import { ending } from './story.js'
 import { playTape } from './signal28.js'
 import { archivePage, logCue, fileEvidence } from './blackbox.js'
-import { samples, engine, master, hush, musicGain, connectScore, bgmLevel } from './score.js'
+import { samples, engine, master, hush, musicGain, connectScore } from './score.js'
 import { beginTiming, timingReport } from './timing28.js'
 import { assemble } from './encounters.js'
 import { synth } from './audio.js'
@@ -40,7 +42,8 @@ import { views } from './chase.js'
 import { Flight, course, bombNames, bombShort, skins, chapters, sectors, boostNames } from './sim.js'
 import { render, impulse, clearTransient, diagnostics, formation33, project, coreProject31, rotateJet } from './world.js'
 import { hud, say, hurt } from './hud.js'
-import { connect, hosting, guest, transmit } from './link.js'
+import { connect, hosting, guest, transmit, mergeWing } from './link.js'
+import { cancelAegisCharge } from './arsenal.js'
 import { syncReef, closeReef } from './reef21.js'
 import { cinema } from './world.js'
 import { encodeProgress,decodeProgress,describeProgress,fileLimit } from './progress.js'
@@ -77,8 +80,8 @@ function chargeButtons() {
     const slot = guest ? 0 : i
     const key = slot ? '/' : keyName(store.binds, 'KeyC')
     return '<button id="charge19-' + i + '" class="charge19" data-charge19="' + slot +
-      '" aria-label="P' + (i + 1) + ' 蓄力炮，点按自动蓄满，再按提前释放" title="' +
-      key + ' / LT · 点按蓄力，再按或长按后松开发射"></button>'
+      '" aria-label="P' + (i + 1) + ' 蓄力炮，点按自动蓄满，聚能后再按提前释放" title="' +
+      key + ' / LT · 点按蓄力，聚能后再按或长按松开发射"></button>'
   }).join('')
 }
 function pads() {
@@ -325,22 +328,29 @@ function travelScore(g) {
   return firstCue[g.stage]
 }
 let album25 = null
-function playAlbum25(index) {
+function playAlbum25(index, witness = !!album25?.witness) {
+  if (album25?.witness) hush(ctx)
   syncContact25(null, 'gallery', store, null)
-  if (index >= 15 || index < 0) {
+  if (index >= (witness ? 5 : 15) || index < 0) {
     album25 = null
     clearTransient()
     return show('gallery')
   }
-  album25 = chapter25(index, store.code)
+  album25 = witness ? evidence42(index, store.code, (k,o)=>synth(ctx,k,o,store.sound)) : chapter25(index, store.code)
   state = 'album'
   document.body.className = 'game'
   ui.innerHTML = '<div class="controls">' +
     btn('albumExit','返回') + btn('albumHold','暂停') + btn('albumNext',index === 14 ? '结束' : '下一段  ›') + '</div>'
+  if (witness) {
+    ui.innerHTML = '<div class="controls witness42">' +
+      btn('albumExit','返回') + btn('albumPrev',index ? '上一段' : '重看') +
+      btn('albumHold','暂停') + btn('albumNext',index===4?'结束':'下一段') + '</div>'
+  }
   mix()
-  if (index % 3 === 1) synth(ctx,'boss',album25.g.boss,store.sound)
+  if (!witness && index % 3 === 1) synth(ctx,'boss',album25.g.boss,store.sound)
 }
 function holdAlbum25(value) {
+  if (album25.witness && value) hush(ctx)
   album25.paused = value
   ui.querySelector('[data-do=albumHold]').textContent = value ? '继续' : '暂停'
   syncContact25(album25.g, value ? 'pause' : 'play', store, ctx)
@@ -366,7 +376,7 @@ function mix() {
     return
   }
   const name =
-    album25 ? ['c','boss2','boss3','boss4','boss5'][album25.stage] : !game ? 'menu-m' : state === 'won'
+    album25?.witness ? 'boss5' : album25 ? ['c','boss2','boss3','boss4','boss5'][album25.stage] : !game ? 'menu-m' : state === 'won'
       ? 'menu-singularity'
       : game.boss || game.beyond || game.phase === 'rift' || game.phase === 'exit' || game.phase === 'clear'
         ? ['c', 'boss2', 'boss3', 'boss4', 'boss5'][game.stage]
@@ -392,11 +402,8 @@ function mix() {
     music.loop = true
     connectScore(ctx, music, name)
   }
-  music.volume = bgmLevel(
-    name === 'menu-m' ? menuVolume(store.music) :
-    store.music *
-    (state !== 'play' && game && state !== 'won' ? 0.025 : game?.phase === 'rift' ? 0.027 : musicGain(name))
-  )
+  music.volume = name === 'menu-m' ? menuVolume(store.music) :
+    musicGain(name, store.music) * (state === 'pause' ? 0.1 : 1)
   if (!store.music || document.hidden) music.pause()
   else if (music.paused) music.play().catch(() => {})
 }
@@ -498,6 +505,8 @@ function show(next) {
   closeReef()
   if (next !== 'play' && next !== 'won') hush(ctx)
   if(next!=='files') pendingFile=undoFile=null
+  if (next === 'pause' && !guest && game)
+    for (const p of game.team) if (p.type === 1 && p.chargeHeld) cancelAegisCharge(p)
   state = next
   document.body.className = game ? 'game' : 'menu'
   clearThumbs()
@@ -685,6 +694,7 @@ function show(next) {
       title = '航迹影院'
       tag = 'NAMELESS MASS    /    SPOILERS'
       h =
+        option('witnessStart', '目击记录', '五段现场通信　·　48 秒') +
         option('albumStart', '首领档案', '五关连播　·　途中 / 入场 / 变招') +
         option('watchAll', '完整连播', '十段　·　全员获救路线') +
         (ASSETS.rollcall23
@@ -788,13 +798,13 @@ function show(next) {
       title = '操作指南'
       h =
         '<p>弹种锁　/　点按左下角武器栏或按 ' + keyName(store.binds,'KeyX') +
-        ' 锁定当前弹种，再按一次解锁。同屏二号机点右侧武器栏或按分号，手柄用十字键上。锁定时仍接收强化、维修和充能。换弹保留火力等级，弹药仅在近处轻微吸附，锁弹可防止误换。</p><p>首领连战从四级火力开始。每名飞行员独立接收空投，带 P1、P2 标记的补给仅供对应机体。</p>' +
-        '<p>VECTOR 僚机独立开火，每发伤害为主炮的 30%。初始磁轨弹可击穿一架轻型敌机，拾取黄绿色双轨弹匣即可换回。磁轨、散射和光束沿准星方向发射，过弯时随航向转动。只有导弹会追踪橙框目标。VECTOR 和 AEGIS 过载时，光束命中后可折射，导弹双排齐射。预计命中前约半秒，机身泛光并响一声。VECTOR 为青色，AEGIS 为金色，PHANTOM 为紫色。等机翼两侧蓝弧合拢再翻滚。完美规避后无敌持续到冷却结束。擦弹、五连击、完美规避和拾取会累积 OD；满槽自动进入 5 秒 OVERDRIVE：期间无敌、伤害 ×1.2、射速提升。穿过金环可短时加速开火。</p><p>完成本章支线可得 4000 分，存活队员各修复一格并补满折时。Q 或手柄 Y 开启折时，短暂减慢敌军和弹幕。双人共用充能，P2 用逗号键。</p><p>V 切换视角。按住 R / F 前移或后撤，松开保持深度。P2 用 PageUp / PageDown，手柄用双肩键。E 突进至 36 米处，短时增强火力。来弹或场景危险命中前 0.26 秒内翻滚可触发完美规避，恢复 OD 并强化 2.1 秒反击。</p><p>各章依次避开漂移残骸、晶柱放电、陨群、旋翼和回放航迹。机体外圈倒计时表示当前航迹有危险。终战击碎五个回响，释放友机。金环倒计时内击碎正在蓄力的回响，可打断这次攻击。</p><p>P1　WASD 或拖动移动　 /　空格释放炸弹 / Force / 相位　 /　Shift 翻滚　 /　Esc 暂停</p><p>P2　方向键移动　 /　Enter 炸弹 / Force / 相位　 /　右 Shift 翻滚　 /　斜杠蓄力　 /　句点突进。手柄用左摇杆、A、B 和 X。</p><p>鼠标左键拖动，右键翻滚，中键炸弹 / 相位，滚轮调纵深。触屏左摇杆移动，右边直接点按或从圆心滑向炸弹 / 相位后松手，滑回圆心取消。同屏双人分别拖动左右半区。设置的操控与辅助可切回拖动飞行。</p><p>VECTOR 随升级获取僚机；空格消耗炸弹清空敌弹与敌方光束，初始 3 枚、上限 5。追踪弹每升一级多发一枚，爆炸范围扩大。OD 离子光束命中前方首个目标后向附近敌人折射两次。</p>' +
+        ' 锁定当前弹种，再按一次解锁。同屏二号机点右侧武器栏或按分号，手柄用十字键上。锁定时仍接收强化、维修和充能。换弹保留火力等级，弹药仅在近处轻微吸附，锁弹可防止误换。</p><p>战役和首领连战每关每人两条命。首次击毁原地复归，保留火力等级并无敌 3 秒。首领连战从四级火力开始。每名飞行员独立接收空投，带 P1、P2 标记的补给仅供对应机体。</p>' +
+        '<p>VECTOR 僚机独立开火，每发伤害为主炮的 30%。初始磁轨弹在命中时向周围溅射，等级越高范围越大，离爆心越远伤害越低，拾取黄绿色双轨弹匣即可换回。磁轨、散射和光束在开火瞬间提供 3° 辅助瞄准。只有导弹会追踪橙框目标。VECTOR 和 AEGIS 过载时，光束命中后可折射，导弹双排齐射。预计命中前约半秒，机身泛光并响一声。VECTOR 为青色，AEGIS 为金色，PHANTOM 为紫色。等机翼两侧蓝弧合拢再翻滚。完美规避后无敌持续到冷却结束。擦弹、五连击、完美规避和拾取会累积 OD；满槽自动进入 5 秒 OVERDRIVE：期间无敌、伤害 ×1.2、射速提升。穿过金环可短时加速开火。</p><p>完成本章支线可得 4000 分，存活队员各修复一格并补满折时。Q 或手柄 Y 开启折时，短暂减慢敌军和弹幕。双人共用充能，P2 用逗号键。</p><p>V 切换视角。按住 R / F 前移或后撤，松开保持深度。P2 用 PageUp / PageDown，手柄用双肩键。E 突进至 36 米处，短时增强火力。来弹或场景危险命中前 0.26 秒内翻滚可触发完美规避，恢复 OD 并强化 2.1 秒反击。</p><p>各章依次避开漂移残骸、晶柱放电、陨群、旋翼和回放航迹。机体外圈倒计时表示当前航迹有危险。终战击碎五个回响，释放友机。金环倒计时内击碎正在蓄力的回响，可打断这次攻击。</p><p>P1　WASD 或拖动移动　 /　空格释放炸弹 / 净空 / 相位　 /　Shift 翻滚　 /　Esc 暂停</p><p>P2　方向键移动　 /　Enter 炸弹 / 净空 / 相位　 /　右 Shift 翻滚　 /　斜杠蓄力　 /　句点突进。手柄用左摇杆、A、B 和 X。</p><p>鼠标左键拖动，右键翻滚，中键炸弹 / 净空 / 相位，滚轮调纵深。触屏左摇杆移动，右边直接点按或从圆心滑向炸弹 / 净空 / 相位后松手，滑回圆心取消。同屏双人分别拖动左右半区。设置的操控与辅助可切回拖动飞行。</p><p>VECTOR 随升级获取僚机；空格消耗炸弹清空敌弹与敌方光束，初始 3 枚、上限 5。追踪弹每升一级多发一枚，爆炸范围扩大。OD 离子光束命中前方首个目标后向附近敌人折射两次。</p>' +
         '<p>AEGIS　点按 ' + keyName(store.binds, 'KeyC') +
-        '、手柄 LT、鼠标前进键或屏幕「蓄力」即可自动蓄满发射。再按一次或长按后松开可提前发射。同屏 P2 用斜杠。OD 期间自动蓄力连发。</p>' +
+        '、手柄 LT、鼠标前进键或屏幕「蓄力」即可自动蓄满发射。聚能 0.35 秒后可再次点按或松开长按键提前发射。手动炮击冷却 0.45 秒，冷却期间可预存一次蓄力。同屏 P2 用斜杠。OD 期间自动蓄力连发。</p>' +
         '<p>按 ' + keyName(store.binds, 'Space') +
-        ' 恢复、发射或回收 Force。三种护盾上限依次为 36、22、41，受击扣 8，1.2 秒后每秒回充 8.4，破盾后 7.5 秒恢复一半。</p>' +
-        '<p>PHANTOM 消耗相位充能潜行并生成分身，充能初始 3、上限 6。紫色裂隙召唤的主动分身最多持续 8 秒。OD 时本体保持常规弹型，伤害和射速提升。另有 5 个无敌分身从青色裂隙出现，独立开火，最多持续 5 秒。</p><p>强化　提升火力　　 维修　恢复耐久　　 充能核心补充炸弹 / Force / 相位与 OD</p>' +
+        ' 消耗一枚脉冲，清除半径 6.5 内的敌弹。破盾时立即回满护盾，有盾时直接进入 5 秒 OD，保留已累积的 OD 能量。三种护盾上限依次为 36、22、41，受击扣 8，1.2 秒后每秒回充 8.4，破盾后 7.5 秒恢复一半。</p>' +
+        '<p>PHANTOM 消耗相位充能潜行并生成分身，充能初始 3、上限 6。紫色裂隙召唤的主动分身最多持续 8 秒。OD 时本体保持常规弹型，伤害和射速提升。另有 5 个无敌分身从青色裂隙出现，独立开火，最多持续 5 秒。</p><p>强化　提升火力　　 维修　恢复耐久　　 充能核心补充炸弹 / 净空 / 相位与 OD</p>' +
         pair(btn('back', '返回'))
     } else if (next === 'pause') {
       title = '已暂停'
@@ -832,7 +842,7 @@ function show(next) {
           ? '保持转向，接近追兵时释放脉冲。'
           : game.beyond
             ? game.boss?.crystal
-              ? '在任一光环内吸收脉冲。火力不足五级时，每次升一级。'
+              ? '晶体渗出其他时间线的能量。退回零纵深，青环超频，金环护体。'
               : '击碎金环标记的回响可打断蓄力。释放五架友机，再攻击本核。'
             : '听到叮声、看见白光就准备，蓝色光弧合拢时翻滚。闪避后继续追击，折时可以争取空间。') +
         '</p>' +
@@ -963,7 +973,7 @@ function event(k, o) {
       'round',
       'side', 'arrayGun', 'arrayMask',
       'guarded',
-      'ion', 'missile', 'weapon30', 'damage', 'echo',
+      'radius', 'wing', 'ion', 'missile', 'weapon30', 'damage', 'echo',
       'type',
       'kind',
       'typeId',
@@ -990,7 +1000,7 @@ function event(k, o) {
       'capped',
       'weapon',
       'shield',
-      'force',
+      'force', 'repaired',
       'cloak',
       'cloneHp',
       'manual',
@@ -1021,6 +1031,7 @@ function event(k, o) {
       ?.catch(() => {})
   }
   impulse(k, o, store)
+  if (k === 'railBurst40') return
   if (k === 'beyond') hush(ctx)
   const localRoll = hosting ? o.slot === 0 : guest ? o.slot === 1 : true
   if (localRoll || (k !== 'roll' && k !== 'perfect')) synth(ctx, k, o, store.sound)
@@ -1059,7 +1070,11 @@ function event(k, o) {
   if (k === 'explode') {
     if (o.big) say('', 0)
   }
-  if (k === 'resonate') say('相消充能　/　OD +25　·　' + (o.text || '火力强化'), 1.2)
+  if (k === 'recall37') {
+    say('P'+(o.slot+1)+'  复归　/　最后一条命 · 无敌 3 秒',2)
+    synth(ctx,'phase',o,store.sound)
+  }
+  if (k === 'resonate') say('P'+(o.slot+1)+'  时间线接入 · OD +25  /  ' + o.text, 1.35)
   if (k === 'brief') say(o.text, 2.6)
   if (k === 'reward') {
     say('支线达成　+4000　 /　 机体修复', 2.25)
@@ -1106,7 +1121,7 @@ function event(k, o) {
     say('完美规避　/　反击增幅 +45%', 1.45)
   }
   if (k === 'lance') {
-    if (!o.orbit) say('蓄力炮', 0.8)
+    if (!o.orbit && !o.odT) say('蓄力炮', 0.8)
   }
   if (k === 'bomb') {
     if (!o.orbit) say('冲击爆破' + (o.cleared ? '　/　消弹 ×' + o.cleared : ''), 1.05)
@@ -1114,7 +1129,7 @@ function event(k, o) {
   if (k === 'force') {
     if (!o.orbit)
       say(
-        o.force === 'detached' ? 'Force 发射' : o.force === 'returning' ? 'Force 回收' : 'Force 恢复',
+        (o.repaired ? '护盾重构' : '净空过载　/　保留 OD') + (o.cleared ? '　消弹 ×' + o.cleared : ''),
         1.05,
       )
   }
@@ -1124,8 +1139,8 @@ function event(k, o) {
   if (k === 'overdrive') {
     say('OVERDRIVE　/　火力与射速提升', 1.1)
   }
-  if (k === 'shieldBreak') say('Force 破裂')
-  if (k === 'shieldRestore') say('Force 恢复')
+  if (k === 'shieldBreak') say('护盾破裂')
+  if (k === 'shieldRestore') say('护盾恢复')
   if (['lost', 'clear', 'won'].includes(k)) {
     if (game.orbit && k === 'won') {
       store.orbitBest = Math.max(game.score, store.orbitBest || 0)
@@ -1154,6 +1169,7 @@ function act(id) {
   if (album25) {
     if (id === 'albumExit') playAlbum25(-1)
     else if (id === 'albumHold') holdAlbum25(!album25.paused)
+    else if (id === 'albumPrev') playAlbum25(Math.max(0,album25.index-1))
     else if (id === 'albumNext') playAlbum25(album25.index+1)
     return
   }
@@ -1172,10 +1188,10 @@ function act(id) {
     menuFeedback(ctx, id, id === 'sound' ? (store.sound + 1) % 4 : store.sound)
   }
   if (!guest && !hosting && id === 'gallery' && !game) return show('gallery')
-  if (id === 'albumStart' && state === 'gallery' && !game && !hosting && !guest) {
+  if ((id === 'albumStart' || id === 'witnessStart') && state === 'gallery' && !game && !hosting && !guest) {
     clearTransient()
     clearHits()
-    return playAlbum25(0)
+    return playAlbum25(0,id === 'witnessStart')
   }
   const filmUrl = id === 'sortie23' ? ASSETS.rollcall23 : id === 'sortie21' ? ASSETS.reef21 : id === 'sortie20' ? ASSETS.salvo20 : id === 'sortie18' ? ASSETS.flyby18 : null
   if (state === 'gallery' && filmUrl && !orbitMovie) {
@@ -1311,14 +1327,14 @@ function act(id) {
       { ...opts(), codes: [store.code], mode: 0, stage: 0, practice: true, range: true },
       event,
     )
-    say('数字键换机　 /　 ' + keyName(store.binds, 'Space') + ' 释放炸弹 / Force / 相位', 2.15)
+    say('数字键换机　 /　 ' + keyName(store.binds, 'Space') + ' 释放炸弹 / 净空 / 相位', 2.15)
     return show('play')
   }
   if (game?.opts.range && state === 'play' && id === 'ammo') {
     const p = game.team[0]
     p.weapon = ((p.weapon || 0) + 1) % 4
     game.resetRangeFire()
-    say(['磁轨贯穿', '扇形散射', '持续光束', '追踪齐射'][p.weapon], 1.2)
+    say(['磁轨溅射', '扇形散射', '持续光束', '追踪齐射'][p.weapon], 1.2)
     return
   }
   if (game?.opts.range && state === 'play' && ['rank', 'boostTest', 'formation'].includes(id)) {
@@ -1517,13 +1533,9 @@ ui.onpointerdown = (e) => {
   if (e.target.dataset.trim || e.target.dataset.charge19 != null) {
     const slot = Number(e.target.dataset.charge19 || e.target.dataset.p2 || 0),
       val = Number(e.target.dataset.trim || 2)
-    if (Object.values(drag).some((d) => d.slot === slot && d.trim && (d.trim === 2) === (val === 2))) return
-    if (val === 2) {
-      e.preventDefault()
-      chargeTouch[slot] = true
-      taps[slot?'charge2':'charge'] = true
-    }
-    else trimTouch[slot] = val
+    if (val === 2) return chargeDown(e, slot, drag, chargeTouch, taps)
+    if (trimTouch[slot]) return
+    trimTouch[slot] = val
     drag[e.pointerId] = { slot, trim: val }
     e.target.setPointerCapture(e.pointerId)
     return
@@ -1537,7 +1549,7 @@ ui.onpointerdown = (e) => {
     assemble(game)
     return
   }
-  if (e.target.id === 'aim' && (game?.entry || game?.cross25 || game?.shift25) && !guest) {
+  if (e.target.id === 'aim' && (game?.witness41 || game?.entry || game?.cross25 || game?.shift25) && !guest) {
     game.skipBeat()
     say('', 0)
     return
@@ -1545,12 +1557,8 @@ ui.onpointerdown = (e) => {
   if (e.target.id !== 'aim') return
   if (e.pointerType === 'mouse' && e.button !== 0) {
     e.preventDefault()
-    if (e.button === 4 && game.team[guest ? 1 : 0].type === 1) {
-      taps.charge = true
-      chargeTouch[0] = true
-      drag[e.pointerId] = { slot: 0, trim: 2 }
-      e.target.setPointerCapture(e.pointerId)
-    }
+    if (e.button === 4 && game.team[guest ? 1 : 0].type === 1)
+      return chargeDown(e, 0, drag, chargeTouch, taps)
     if (e.button === 2) taps.roll = true
     if (e.button === 1) taps.bomb = true
     if (e.button === 3) taps.dash = true
@@ -1602,11 +1610,10 @@ ui.onpointerup =
   ui.onpointercancel =
   ui.onlostpointercapture =
     (e) => {
-      if (thumbUp(e, touch, act)) return
+      if (thumbUp(e, touch, act) || chargeUp(e, drag, chargeTouch, taps)) return
       let d = drag[e.pointerId]
       if (d) {
-        if (d.trim === 2) chargeTouch[d.slot] = false
-        else if (d.trim) {
+        if (d.trim) {
           if (trimTouch[d.slot] === d.trim) trimTouch[d.slot] = 0
         } else if (!d.inspect) delete touch[d.slot]
         delete drag[e.pointerId]
@@ -1717,7 +1724,7 @@ window.addEventListener('keydown', (e) => {
     assemble(game)
     return
   }
-  if ((game.entry || game.cross25 || game.shift25) && !guest && (k === 'Enter' || k === 'Space')) {
+  if ((game.witness41 || game.entry || game.cross25 || game.shift25) && !guest && (k === 'Enter' || k === 'Space')) {
     game.skipBeat()
     say('', 0)
     return
@@ -1742,7 +1749,7 @@ function resetHands() {
   clearThumbs()
   drag = {}
   touch = {}
-  taps = {}
+  taps = { cancel: chargeTouch[0], cancel2: chargeTouch[1] }
   trimTouch = [0, 0]
   chargeTouch = [false, false]
   lastTouch = [-1, -1]
@@ -1760,7 +1767,7 @@ function pause() {
     chargeTouch = [false, false]
     taps = {}
     wheelUntil = 0
-    transmit(performance.now() + 30, { x: 0, y: 0 })
+    transmit(performance.now() + 30, { x: 0, y: 0, chargeCancel: true })
     return
   }
   if (state === 'play') show('pause')
@@ -1775,7 +1782,8 @@ document.addEventListener('visibilitychange', () => {
   mix()
 })
 function input() {
-  if (hosting && performance.now() - remoteAt > 450) remote = {}
+  if (hosting && performance.now() - remoteAt > 450)
+    remote = remote.charge || remote.chargeEdge || remote.chargeCancel ? { chargeCancel: true } : {}
   const d = (a, b) => Number(!!keys[a]) - Number(!!keys[b]),
     arrows = { x: d('ArrowRight', 'ArrowLeft'), y: d('ArrowUp', 'ArrowDown') }
   let a = [
@@ -1787,6 +1795,7 @@ function input() {
       dash: taps.dash,
       charge: taps.charge || chargeTouch[0] || keys.KeyC,
       chargeEdge: !!taps.charge,
+      chargeCancel: !!taps.cancel,
       roll: taps.roll,
       bomb: taps.bomb,
       ...touch[0],
@@ -1798,6 +1807,7 @@ function input() {
       dash: taps.dash2,
       charge: taps.charge2 || chargeTouch[1] || keys.Slash,
       chargeEdge: !!taps.charge2,
+      chargeCancel: !!taps.cancel2,
       bomb: taps.second,
       roll: taps.flip,
       ...touch[1],
@@ -1832,6 +1842,7 @@ function input() {
   if (!hosting) a[1].weaponLock = pilotLocks[1]
   if (remote.chargeEdge) a[1].charge = true
   delete remote.chargeEdge
+  delete remote.chargeCancel
   delete remote.focus
   delete remote.dash
   delete remote.roll
@@ -1905,7 +1916,7 @@ function tick(stamp) {
     settings: store,
     stage: game ? game.stage : mode ? 0 : stage,
   })
-  ui.classList.toggle('letterbox', !!(state === 'play' && (game?.phase === 'rift' || game?.entry || game?.shift25 || game?.cross25)))
+  ui.classList.toggle('letterbox', !!(state === 'play' && (game?.phase === 'rift' || game?.witness41 || game?.entry || game?.shift25 || game?.cross25)))
   if (
     state === 'play' &&
     game.phase === 'run' &&
@@ -1915,12 +1926,12 @@ function tick(stamp) {
   )
     mix()
   if (music && state === 'play') {
-    const level = bgmLevel(store.music * (game.phase === 'rift' ? 0.037 : musicGain(track)))
+    const level = musicGain(track,store.music)
     music.volume += (level - music.volume) * (1 - Math.exp(-dt * 8))
   }
   if (ctx && permitted) {
     const flying = state === 'play' && !document.hidden ? game : null
-    engine(ctx, flying, store.sound, flying ? course(flying,store.calm) : null, guest ? 1 : 0)
+    engine(ctx, flying, store.sound, flying ? course(flying,store.calm) : null, guest ? 1 : 0, ctx.currentTime, !store.calm && store.quality > 0)
   }
   hud(game, state, dt, t)
   if (state === 'play' && game.opts.range) {
@@ -1946,14 +1957,7 @@ connect(
   (d) => {
     if (hosting) {
       remoteAt = performance.now()
-      remote = {
-        ...d,
-        focus: d.focus || remote.focus,
-        dash: d.dash || remote.dash,
-        roll: d.roll || remote.roll,
-        bomb: d.bomb || remote.bomb,
-        chargeEdge: d.chargeEdge || (d.charge && !remote.charge) || remote.chargeEdge,
-      }
+      remote = mergeWing(remote, d)
       return
     }
     if (d.state === 'menu' || d.state === 'lost') pilotLocks.fill(false)
@@ -1985,6 +1989,9 @@ connect(
     game = d.game
     if (game) for (const p of game.team) p.skin = skins[p.type]?.[p.variant]
     if (!was && game) {
+      // The first P2 input after a reload must echo the saved host lock.
+      // Once flying, leave intent local until the next session boundary.
+      pilotLocks[0] = !!game.team[1]?.weaponLock
       clearTransient()
       clearHits()
     }

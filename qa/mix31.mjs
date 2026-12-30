@@ -31,11 +31,12 @@ try {
         for (const v of data.subarray(t * 48000, t * 48000 + 2400)) sum += v * v
         return 10 * Math.log10(sum)
       }
-      rows.push([hz, power(0.14) - power(0.03), power(0.36) - power(0.03)])
+      rows.push([hz, power(0.14) - power(0.03), power(0.36) - power(0.03), power(0.03) - 10 * Math.log10(2400 * 0.05 ** 2 / 2)])
     }
     return rows
   })
-  for (const [hz, change, end] of rows) {
+  for (const [hz, change, end, trim] of rows) {
+    assert(Math.abs(trim) < 0.02, "Web Audio and native playback must use the same gain")
     assert(Number.isFinite(change) && Math.abs(end) < 0.06)
     if (hz === 100 || hz === 7800) assert(Math.abs(change) < 0.5)
     else assert(change < -4.6 && change > -5.1)

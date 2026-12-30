@@ -1,4 +1,13 @@
-import { transit36 } from './transit36.js'
+import {guides431,reflection431} from './guides431.js'
+import {launchQueue431} from './launch431.js'
+import {continuous43,tracking43} from './splice43.js'
+import { at41 } from './witness41.js'
+import { backdrops } from './backdrop42.js'
+import {witnessRenderer} from './setpiece41.js'
+import { echoes40 } from './afterimage40.js'
+import { railBursts40 } from './rail40.js'
+import { bounce39 } from './bounce39.js'
+import { epoch40, transit36 } from './transit36.js'
 import { slipstream36 } from './slipstream36.js'
 import { guardShell33, tuneGuard33 } from './aegis33.js'
 import { bend33, curved33, setRoute33, faceRoute35, attitude33, orient33 } from './corridor33.js'
@@ -45,7 +54,7 @@ import {
   miniBoss,
   relay,
   emitter17,
-  arch,
+  arch, collar431,
   flagship,
   core,
   landscape,
@@ -75,6 +84,8 @@ import { debrisField, hitPaint } from './response.js'
 import { makeCorona } from './corona.js'
 import { spectra } from './spectra.js'
 import { atmosphere } from './atmosphere.js'
+import { haloPair38 } from './corona38.js'
+const halo38=haloPair38(world)
 const shock = vectorBlast(world)
 const air = atmosphere(world)
 const jumpPass=slipstream36(world,camera)
@@ -84,11 +95,9 @@ const debrisFX = debrisField(world)
 let corona
 let bay = false
 world.fog = new T.FogExp2(0x253754, 0.0065)
-const skies = Array.from({ length: 5 }, (_, i) => {
-  let a = new Image()
-  a.src = ASSETS[i]
-  return a
-})
+const sky = document.querySelector('#sky')
+const backplate = backdrops(sky, ASSETS)
+const skies = backplate.skies
 const ambient = new T.HemisphereLight(0xedfaff, 0x4f6896, 1.48),
   sun = new T.DirectionalLight(0xfff1dc, 2.15),
   back = new T.DirectionalLight(0x72cfff, 2.9)
@@ -227,10 +236,12 @@ const hangar = new T.Group(),
 world.add(hangar, play, field)
 import { strikeBank } from './strike27.js'
 const armourHits = strikeBank(world)
-const beyond = horizon(),
+const beyond = horizon(skies[4]),
   plume = ejecta(world)
 world.add(beyond.mesh)
 const refractions=refractions36(play)
+const visitors40=echoes40(code=>model('player'+code,()=>makeShip(code)))
+const rail40=railBursts40(world)
 function old(i) {
   return model('a' + (4 + i), () => flagship(i))
 }
@@ -347,6 +358,23 @@ const lines = new T.LineSegments(
 )
 lines.frustumCulled = false
 world.add(lines)
+let witnessView41
+const prepared42 = new Set()
+function primeInsert42(game,stage) {
+  if (!game?.opts?.cinema || game.opts.mode || game.opts.practice || game.opts.training || game.album ||
+      game.witness41 || prepared42.has(stage) || game.timer < at41[stage]-12 || game.timer >= at41[stage]-1) return
+  prepared42.add(stage)
+  const warm = () => {
+    if (bay || sector!==stage || game.timer>=at41[stage]-1) {
+      prepared42.delete(stage)
+      return
+    }
+    witnessView41??=witnessRenderer(pass,world.environment,flare)
+    witnessView41.prime(stage,world,camera,quality).catch(()=>prepared42.delete(stage))
+  }
+  if (window.requestIdleCallback) window.requestIdleCallback(warm,{timeout:490})
+  else setTimeout(warm,160)
+}
 let sector = -1,
   terrain = [],
   gates = [],
@@ -509,6 +537,7 @@ const axisY = new T.Vector3(0, 1, 0),
 let fx = []
 // Round boundaries can happen without an intervening menu frame (restart, simulator, LAN).
 export function clearTransient() {
+  rail40.reset()
   shock.reset()
   for (const f of fx) {
     if (f.ring) {
@@ -534,13 +563,14 @@ let kick = 0,
   hitY = 0.5
 export function impulse(k, o, settings) {
   if (o.orbit) return
-  if (o.echo !== undefined && (k === 'impact' || k === 'explode')) {
+  if (o.echo !== undefined && (k === 'railBurst40' || k === 'impact' || k === 'explode')) {
     const f = scaleAt(o.z),
       v = adjust(new T.Vector3(o.x * f, o.y * f, -o.z), o.echo)
     o = { ...o, x: v.x / f, y: v.y / f }
   }
   // Persistent ribbons retain lane coordinates. Detached particles start in
   // world space and keep their momentum when the camera enters a new turn.
+  if(k==='railBurst40')return rail40.add(o,settings,scaleAt(o.z))
   const laneEvent = o
   if (curved33 && Number.isFinite(o.x) && Number.isFinite(o.y) && Number.isFinite(o.z)) {
     const f = scaleAt(o.z), v = bend33(new T.Vector3(o.x*f,o.y*f,-o.z))
@@ -633,7 +663,7 @@ export function impulse(k, o, settings) {
         : k === 'pickup'
           ? 0x47ffca
           : k === 'force'
-            ? 0x74f4ff
+            ? (o.repaired ? 0x74f4ff : 0xffc452)
             : k === 'phase'
               ? 0xd28bff
               : colours[o.type]
@@ -652,10 +682,10 @@ export function impulse(k, o, settings) {
       ring.position.copy(pos)
       world.add(ring)
     }
-    fx.push({ light, ring, power, t: 0, f, k })
+    fx.push({ light, ring, power, t: 0, f, k, purge: k === 'force' ? o.radius : 0 })
   }
 }
-const sky = document.querySelector('#sky')
+
 // Normalised position of the painted black hole in art/sky4.png.
 const SKY4_HOLE = [0.5012, 0.4264]
 // Shift/zoom only the Stage-5 backdrop so its painted hole sits on the given
@@ -699,7 +729,6 @@ function setStage(stage) {
   deck.material = stage === 0 ? deckTrack : deckSolid
   deck.scale.x = stage === 0 ? 0.66 : 1
   rails.visible = stage === 0
-  if (!bay) sky.src = skies[stage].src
   world.fog.color.set([0x263951, 0x372052, 0x522115, 0x8c775d, 0x241945][stage])
   back.color.set([0x69caff, 0xc464ff, 0xff5826, 0xffd069, 0x468eff][stage])
   field.clear()
@@ -715,7 +744,7 @@ function setStage(stage) {
     terrain.push(m)
     field.add(m)
   }
-  let base = model('gate' + sector, () => arch(sector))
+  let base = model('gate' + sector, () => collar431(sector))
   for (let i = 0; i < 4; i++) {
     let gate = base.clone()
     gates.push(gate)
@@ -723,36 +752,79 @@ function setStage(stage) {
   }
 }
 
+const guides=guides431(world)
 const separators=kilns(field)
 const runway=track(world,i=>model('pursuit'+i,()=>drone(i?0:2,i)),flare)
+// The hangar and flight pass share the HDR output, sun and shadow settings.
+// Use cached models only. No reparenting or rendering into temporal history.
+const launch431 = launchQueue431(node => pass.prepare42(node,camera,world,quality))
+renderer.domElement.addEventListener('webglcontextrestored', () => launch431.invalidate())
+function flightMaterials431(stage,code,q) {
+  const jobs = [
+    () => field.children[0], // first terrain tile, quartz bank or spires
+    () => runway.panels431,
+    () => rocks, () => stars, () => lines,
+  ]
+  if (stage===1) jobs.push(()=>guides.root,()=>visitors40.get(code))
+  if (stage===2) {
+    jobs.unshift(() => floor)
+    if (q===2) jobs.unshift(separators.prime431)
+  }
+  if (stage===0 || stage>=3) jobs.push(() => gates[0])
+  if (stage===0 || stage===3) jobs.push(() => {
+    const escort=stage===3 && ASSETS.ark26
+    const id=escort?'transport':'ark'
+    if(!blueprints.has(id)) blueprints.set(id,escort?freighter():carrier())
+    return blueprints.get(id)
+  })
+  if (stage<=1) jobs.push(() => deck)
+  if (Math.floor(code/3)===1) jobs.push(() => shield)
+  return jobs
+}
 let route=course(null)
-function scenery(t, travel, menu, rolling, capital, calm, beams) {
+function scenery(t, travel, menu, rolling, capital, calm, beams, opening = 0, clearance = 0) {
   travel+=route.distance
   runway.draw(route,travel,sector,t,quality)
   deck.visible = !route.active && !menu && (sector === 0 || sector === 1) && !capital
 
-  separators(route,travel,t,sector===2 && !menu && quality===2 && !capital,calm)
+  separators(route,travel,t,sector===2 && !menu && quality===2 && !capital,calm,opening)
   floor.visible = !menu && sector === 2
   floor.material.uniforms.travel.value = travel
   floor.material.uniforms.time.value = t
   floor.material.uniforms.full.value = quality === 2
   field.visible = !menu
-  if (!menu && sector === 1 && ASSETS.strata30) directStrata30(route,travel,t,quality,capital,calm,beams)
-  if (!menu && sector === 3 && ASSETS.spire26) directSpires26(route,travel,t,quality,capital,calm)
+  if (!menu && sector === 1 && ASSETS.strata30) directStrata30(route,travel,t,quality,capital,calm,beams,Math.max(opening,clearance*1.75))
+  if (!menu && sector === 3 && ASSETS.spire26) directSpires26(route,travel,t,quality,capital,calm,opening,clearance)
   for (let [i, m] of terrain.entries()) {
     m.visible = !(capital && (sector === 0 || sector === 3) && i % 2 === 1)
-    const apron = capital ? (sector === 2 ? 2.28 : 1.68) : 1
-    m.scale.set(apron, capital ? 1.38 : 1, 1)
+    const apron = capital ? (sector === 2 ? 2.28 : 1.68) : 1 + (sector===4 ? 1.74 : .86)*opening
+    m.scale.set(apron, capital ? 1.38 : sector===4 ? apron : 1, 1)
     m.position.z = 42 - ((i * 60 + 64 - (travel % 300) + 300) % 300)
     arc(m,route,m.position.z)
     m.rotation.z += sector === 4 ? t * 0.12 : sector === 1 ? Math.sin(i + t * 0.15) * 0.24 : 0
+    if (sector===4) {
+      const spread = clearance * T.MathUtils.smoothstep(m.position.z,-148,-58)*76
+      for(const bank of m.children) {
+        const [x,y]=bank.userData.rail431
+        bank.position.set(x*spread,y*spread,0)
+      }
+    }
   }
   for (let [i, m] of gates.entries()) {
-    m.scale.setScalar(capital ? 2.05 : 1)
+    m.scale.setScalar(capital ? 2.05 : 1 + .84*opening)
     m.position.z = 24 - ((i * 84 + 64 - (travel % 336) + 336) % 336)
     arc(m,route,m.position.z)
     m.rotation.z += t * (i % 2 ? 0.07 : -0.05) + i * 0.22
     m.rotation.y += 0.09 * Math.sin(i + t * 0.18)
+    if (sector===0 || sector===3 || sector===4) {
+      // Start opening well ahead of the pan. Keep the four rigid pieces
+      // in flight, including during a skip, without changing their scale.
+      const slide=clearance*T.MathUtils.smoothstep(m.position.z,-124,-43)*54
+      for (let n=0;n<4;n++) {
+        const a=(n+.5)*Math.PI/2-Math.PI/[32,12,16,8,24][sector]
+        m.children[n].position.set(slide*Math.cos(a),slide*Math.sin(a),0)
+      }
+    }
     m.visible =
       !menu && ((sector === 0 && !capital) || (sector === 3 && i % 2 === 0) || (sector === 4 && i === 0))
   }
@@ -761,6 +833,11 @@ function scenery(t, travel, menu, rolling, capital, calm, beams) {
     if (capital) {
       dummy.position.x *= 1.65
       dummy.position.y *= 1.52
+    }
+    if (clearance) {
+      const p=dummy.position
+      const sweep=clearance*T.MathUtils.smoothstep(p.z,-138,-44)*T.MathUtils.smoothstep(p.y,-13,-4)
+      p.x+=Math.sign(p.x||1)*sweep*Math.max(0,64-.5*Math.abs(p.x))
     }
     dummy.rotation.set(i + t * 0.09, i * 5, t * 0.12 + i)
     dummy.scale.setScalar(menu ? size * 0.65 : sector === 0 || sector === 2 ? size : size * 0.39)
@@ -785,6 +862,18 @@ function scenery(t, travel, menu, rolling, capital, calm, beams) {
   }
   streaks.attributes.position.needsUpdate = true
 }
+let pendingVisitor41 = false
+function prepareVisitor41(code) {
+  if (visitors40.ready() || pendingVisitor41 || !Number.isInteger(code)) return
+  pendingVisitor41 = true
+  const warm = () => {
+    pendingVisitor41 = false
+    if (sector !== 4 || !quality) return
+    visitors40.prime(renderer, camera, world, timelineCode(code, 4))
+  }
+  if (window.requestIdleCallback) window.requestIdleCallback(warm, {timeout: 1200})
+  else setTimeout(warm, 120)
+}
 let movieRenderer
 export function cinema(cut, store) {
   movieRenderer ??= projection(renderer, pass, world.environment, ship, flare, skies)
@@ -795,10 +884,12 @@ let pose
 export function render({ state, game, code, t, dt, settings, stage, previous = null, fraction = 1 }) {
   pose = null
   const menu = !game
+  if (state!=='menu' && bay) launch431.reset()
   route=course(game,settings.calm)
   setRoute33(route)
+  guides(game,route,settings.calm)
   const jump=transit36(game)
-  jumpPass(jump,route,settings.calm)
+  jumpPass(jump,route,settings.calm,settings.quality,game)
   const capital = game?.boss && !game.beyond && game.phase !== 'rift'
   edgeLight.color.set(0xb9dbff)
   edgeLight.position.set(-7,2,1.25)
@@ -816,6 +907,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
   }
   shock.tick(dt, settings, menu || game?.orbit || game?.phase === 'rift')
   armourHits.tick(dt, menu || settings.calm || game?.phase !== 'run' || game?.entry || game?.shift25)
+  rail40.tick(dt, menu || game?.orbit || game?.entry)
   plume.tick(dt, innerHeight, menu)
   if (w !== innerWidth || h !== innerHeight || quality !== q) {
     w = innerWidth
@@ -827,9 +919,9 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     renderer.setSize(w, h, false)
     camera.aspect = w / h
   }
+  if (menu !== bay || sector !== stage) backplate.select(menu ? 'bay' : stage)
   if (menu !== bay) {
     bay = menu
-    sky.src = menu ? ASSETS.bay : skies[stage].src
     rocks.visible = lines.visible = stars.visible = !menu
     ambient.intensity = menu ? 0.66 : 1.22
     sun.intensity = menu ? 1.87 : 2.13
@@ -837,6 +929,20 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     back.position.set(menu ? 6 : -5, 2, menu ? 2 : -7)
   }
   if (sector !== stage) setStage(stage)
+  primeInsert42(game,stage)
+  const live43=!menu && game?.witness41>0 && continuous43(stage) && !(game.album && (stage===1 || stage===4))
+  if(!live43)witnessView41?.hide()
+  if(!menu && game?.witness41>0&&!live43){
+    witnessView41??=witnessRenderer(pass,world.environment,flare)
+    sky.style.transform='scale(1.08)'
+    witnessView41(game,settings,camera.aspect)
+    return
+  }
+  // The first visible ghost comes on cycle 4 (24.51 s), not cycle 0.
+  // Keep the first gameplay frame free even if the intro was skipped.
+  if (stage === 4 && quality && !settings.calm && !game?.opts?.mode &&
+      !game?.opts?.practice && (menu || game.timer > .55))
+    prepareVisitor41(game?.team?.[0]?.code ?? code)
   tails.reset()
   hangar.visible = menu
   play.visible = !menu
@@ -861,7 +967,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
   }
   if (game?.orbit) {
     runway.draw(route)
-    corona ??= makeCorona(world, ship, drone, arch, flare, carrier, rocks.geometry)
+    corona ??= makeCorona(world, ship, drone, arch, flare, carrier, rocks.geometry, skies[1])
     deck.visible = false
     beyond.mesh.visible = false
     field.visible = play.visible = rocks.visible = stars.visible = lines.visible = floor.visible = false
@@ -888,7 +994,12 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
   applyScene(scenePose, stage)
   world.fog.density = 0.0065
   if (!menu) stars.visible = true
-  scenery(t, menu ? t * 2.5 : game.travel, menu, roll || lead?.dash > 0.85, capital, settings.calm,game?.beams)
+  const offset431 = menu ? Infinity : game.timer - (game.delay431 || at41[stage])
+  const clearance431 = live43 ? 1 : !menu && continuous43(stage) && game.opts?.cinema && !game.opts.practice &&
+    !game.opts.mode && !game.opts.training && !game.opts.range && !game.lesson && !game.orbit &&
+    !(game.drill>=0) && game.spawnTime===360 && !game.boss
+    ? T.MathUtils.smoothstep(game.timer-at41[stage],-5.1,-.7)*(1-T.MathUtils.smoothstep(offset431,.65,4.6)) : 0
+  scenery(t, menu ? t * 2.5 : game.travel, menu, roll || lead?.dash > 0.85, capital, settings.calm,game?.beams,menu || !quality || settings.calm ? 0 : epoch40(game)?.fade || 0,clearance431)
   if (menu) {
     resetRig()
     if (lastCode !== code) {
@@ -971,7 +1082,8 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     rosette(camera, game)
     signatures.draw(game, t, dt, settings)
     active.clear()
-    refractions.begin(game,settings,entity,ghostShip,setOpacity,flare)
+    reflection431(game,entity,visitors40,settings.calm)
+    refractions.begin(game,settings,entity,visitors40.get,visitors40.opacity,flare)
     if (q && !settings.calm) {
       if (scenePose.crash) {
         const c = scenePose.crash
@@ -1072,7 +1184,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
         const f=scaleAt(b.z)
         bend33(broken.position.set(b.x*f,b.y*f,-b.z))
         broken.scale.setScalar(f*1.08)
-        centreHeart(broken, camera, 1.7)
+        centreHeart(broken, camera, 2)
         awaken(broken,game,b,game.timer-game.anchorTime+age,settings)
       } else {
         broken.rotation.set(0.16 * Math.sin(b.t), 0.14 * Math.sin(b.t * 2), steadyRoll(b))
@@ -1157,27 +1269,16 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
         shipAt('copy' + p.slot + '-' + p.code + '-' + j, wingOffset(j), p.type === 2 ? 0.38 : 0.26)
       const forceUp = p.type === 1 && p.force !== 'broken' && p.shield > 0
       const protected33=perfectGuard33(p)
-      if (forceUp && !(protected33 && p.force === 'attached')) {
-        const s = entity(
-          p.force === 'attached' ? 'shield' + p.slot : 'force' + p.slot,
-          () => shield.clone(),
-        )
+      if (forceUp && !protected33) {
+        const s = entity('shield' + p.slot, () => shield.clone())
         s.material=shield.material
-        if (p.force === 'attached') {
-          bend33(s.position.set(p.x * scaleAt(p.z), p.y * scaleAt(p.z), -p.z))
-          s.scale.setScalar(0.76 + 0.22 * Math.min(1, p.shield / forceShieldMax(p)))
-        } else {
-          const fz = scaleAt(p.forceZ || p.z)
-          bend33(s.position.set(p.forceX * fz, p.forceY * fz, -(p.forceZ || p.z)))
-          s.scale.setScalar(0.9)
-        }
+        bend33(s.position.set(p.x * scaleAt(p.z), p.y * scaleAt(p.z), -p.z))
+        s.scale.setScalar(0.76 + 0.22 * Math.min(1, p.shield / forceShieldMax(p)))
         s.rotation.y = t * 1.6
       }
       if (protected33) {
         const mat=shields33[p.slot]
         tuneGuard33(mat,p,settings.calm)
-        // An attached AEGIS shield is dressed in place. Detached Force
-        // remains at its own position while the pilot is protected.
         const shell=entity('shield'+p.slot,()=>shield.clone())
         shell.material=mat
         bend33(shell.position.set(p.x*scaleAt(p.z),p.y*scaleAt(p.z),-p.z))
@@ -1471,16 +1572,24 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     f.light.scale.setScalar((['force', 'phase'].includes(f.k) ? 4 : 9) * f.f * f.power * (1 - u) ** 2)
     if (f.ring) {
       f.ring.material.opacity = (1 - u) ** 2 * (['force', 'phase'].includes(f.k) ? 0.32 : 1)
-      f.ring.scale.setScalar(f.f * f.power * 4 * Math.sqrt(u))
+      f.ring.scale.setScalar(f.f * (f.purge ? f.purge * (1 - (1 - u) ** 4) : f.power * 4 * Math.sqrt(u)))
     }
     return true
   })
   debrisFX.draw(dt, camera, menu)
   if (!crossingView25 && game?.cross25) crossingView25 = crossing25(world, flare)
   crossingView25?.(camera, menu ? null : game, settings, q)
+  let shot43
+  if(live43){
+    witnessView41??=witnessRenderer(pass,world.environment,flare)
+    shot43=witnessView41(game,settings,camera.aspect,world,camera)
+    const turn=shot43.swing
+    sky.style.transform+=' scale('+(1+.22*turn)+') translateX('+(-shot43.side*turn*7)+'%)'
+  }
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
   const focus = beyond.tick(game, camera, q)
+  halo38(game,settings)
   if (!menu) refractions.project(clocks36)
   if (stage === 4 && game && focus) alignSky4(focus)
   const flash = fx.findLast(
@@ -1501,6 +1610,7 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     }
   }
   const haze = illuminate30(stage,game,route,t,settings.calm,world,sun,ambient,edgeLight,capital,gate)
+  bounce39(game,jump,settings,back,world)
   if(jump.active){
     edgeLight.color.set(jump.arrival?0xffbd84:0x8cbaff)
     edgeLight.intensity+=jump.inside*1.1+jump.drive*(settings.calm?.45:4.6)
@@ -1512,6 +1622,12 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
     rimFlash.intensity = 125 * flash.power * Math.exp(-9 * flash.t)
   } else rimFlash.intensity = 0
   if(!flash || flash.k === 'explode')shock.illuminate(rimFlash)
+  if(shot43){
+    rimFlash.position.copy(shot43.position)
+    rimFlash.position.z+=5
+    rimFlash.color.setHex(0xff8d33)
+    rimFlash.intensity=shot43.impact*1500
+  }
   pass.draw(
     world,
     camera,
@@ -1527,7 +1643,8 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       tint: haze,
       rack: reveal30(game,settings.calm),
       focusGame:game,
-      shadowAim: menu ? hero.position : null,
+      shadowAim: menu ? hero.position : shot43?.aim,
+      tracking:menu?0:tracking43(game),
       sun,
       capital: !!capital,
       bay: menu,
@@ -1536,6 +1653,8 @@ export function render({ state, game, code, t, dt, settings, stage, previous = n
       cut: menu ? 'bay' : stage + game.phase + !!game.entry + !!game.shift25 + (game.cross25 > 0.48 && game.cross25 < 4.02),
     },
   )
+  if (menu && state==='menu' && !document.hidden && !renderer.getContext().isContextLost())
+    launch431.tick(stage+'-'+code+'-'+q,dt,()=>flightMaterials431(stage,code,q))
 }
 // QA reads the actual draw buffers after a frame. No scene references escape.
 export function formation33(game) {
@@ -1552,6 +1671,9 @@ export function formation33(game) {
 }
 export function diagnostics() {
   return {
+    launch431:launch431.info(),
+    lens43:[...camera.quaternion.toArray(),camera.fov],
+    horizonWidth: beyond.mesh.material.uniforms.cosmos.value.image?.naturalWidth || 0,
     pose,
     route:{...route,...runway.info()},
     blast: shock.info(),

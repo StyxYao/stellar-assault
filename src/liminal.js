@@ -1,3 +1,4 @@
+import { skyMap } from './backdrop42.js'
 import * as T from 'three'
 import { awaken, centreHeart } from './heart.js'
 import { procession, spiral } from './prism.js'
@@ -33,8 +34,8 @@ function vanishingPoint(camera) {
 }
 // A folded log-polar chart with six moving layers and spectral caustics.
 // All animation uses simulation time so the collapse holds still on pause.
-export function horizon() {
-  const texture = new T.TextureLoader().load(ASSETS[4])
+export function horizon(backdrop) {
+  const texture = skyMap(backdrop)
   texture.colorSpace = T.SRGBColorSpace
   texture.wrapS = texture.wrapT = T.MirroredRepeatWrapping
   const u = {
@@ -45,6 +46,7 @@ export function horizon() {
     aspect: { value: 1 },
     center: { value: new T.Vector2(0, 0) },
     hot: { value: 0 },
+    flight37: { value: new T.Vector3() },
     low: { value: false },
     liberation: { value: new T.Vector4() },
     colours: { value: new T.Color() },
@@ -60,9 +62,37 @@ export function horizon() {
       fragmentShader: `
   uniform float clock,pull,fade,aspect,hot;
   uniform vec4 liberation;
-  uniform vec3 colours;
+  uniform vec3 colours,flight37;
+  uniform bool low;
+  float seed37(float i){
+    return fract(31.673*fract(i*.6180339)*fract(i*.7548776));
+  }
+  // Three swarms move along the projected ray of the singularity. Tail
+  // length changes as a pulse passes, without restarting any particle.
+  vec3 wake37(float a,float radius,float depth){
+    float power=flight37.x, burst=flight37.y;
+    vec3 light=vec3(0.);
+    float outer=smoothstep(.47,1.29,radius);
+    for(int i=0;i<3;i++){
+      if(low && i>0) break;
+      float f=float(i);
+      float bins=192.+f*116.;
+      float index=(a/6.2831853+.5)*bins;
+      float id=floor(index)+31.*f;
+      float seed=seed37(id+7.),shift=seed37(id+139.);
+      float width=(fract(index)-.5)*(8.+seed*9.);
+      float along=fract(depth*.46+shift-clock*(.36+.65*seed+.09*f))-.5;
+      float tail=(.034+.064*shift+.069*burst)*(along>0.?.22:1.);
+      float beam=1./((1.+width*width)*(1.+along*along/(tail*tail)));
+      vec3 hue=mix(vec3(.19,.32,1.),vec3(.55,.94,1.),shift);
+      hue=mix(hue,vec3(1.,.32,.15),flight37.z*(.27+.51*shift));
+      light+=hue*(.16+.85*seed*seed)*beam;
+    }
+    return light*power*outer*(.49+.39*burst);
+  }
+
   uniform vec2 center;
-  uniform bool low;uniform sampler2D cosmos;
+  uniform sampler2D cosmos;
   varying vec2 uv0;
   mat2 R(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}
   void main(){
@@ -122,6 +152,7 @@ export function horizon() {
    float flare=.017/(.019+lens)+.21*exp(-8.*lens);
    col+=colours*shock*flare*(.093+.095*shade+crest*.26);
    col*=1.-.48*smoothstep(1.24,2.1,r);
+   if(flight37.x>0.) col+=wake37(a,r,l);
    gl_FragColor=vec4(col,fade);
    #include <colorspace_fragment>
   }`,
@@ -150,6 +181,10 @@ export function horizon() {
       u.pull.value = smooth((w - 0.72) / 1.74) * (1 - smooth((w - 6.9) / 3.1))
       u.hot.value = g.boss?.rage && g.beyond ? 1 : 0
       const b = g.boss
+      const flight = g.beyond && b?.fractal && g.phase === 'run' && !g.opts.calm
+      const impulse = b?.crystal ? b.windows?.[0]?.eta : b?.beam
+      const push = Number.isFinite(impulse) ? 1-smooth(Math.abs(impulse)/.72) : 0
+      u.flight37.value.set(flight ? smooth((g.timer-g.anchorTime)/1.2) : 0,push,b?.crystal ? 0 : 1)
       const live = g.beyond && b?.fractal && !b.crystal && g.phase !== 'rift'
       const freed = live ? 5-b.guard : 0
       const last = freed ? Math.max(...b.released) : -1

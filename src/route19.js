@@ -216,6 +216,7 @@ export function track(world, escort, flare) {
     }
   }
   return {
+    panels431: root,
     conceal36(){root.visible=false},
     draw,
     info: () => ({

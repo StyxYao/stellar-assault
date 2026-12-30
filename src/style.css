@@ -1196,18 +1196,24 @@ h1 span {
 .panel .exercise{padding:.65em 0}
 @media (max-width:420px){.top button{padding-inline:.55em}.exercise b{font-size:.9em}}
 
-#wheel button,.thumbs [data-trim="2"]{--arc:#8eebff;align-content:center}
+#wheel button,.trimTouch [data-trim="2"]{--arc:#8eebff;align-content:center}
 #wheel button[data-do=bomb]{--arc:var(--orange)}
-.thumbs button[hidden]{display:none}
-.thumbs [data-trim="2"]{position:relative}
-#wheel button::before,.thumbs [data-trim="2"]::before{
+.thumbs button[hidden],.trimTouch button[hidden]{display:none}
+.trimTouch [data-trim="2"]:not([hidden]){position:relative;display:grid;place-items:center;touch-action:none}
+#ui .trimTouch [data-phase=ready]{
+ --arc:#ffdf92;color:white;border-color:#ffe4af;background:linear-gradient(130deg,#955122e8,#2b1a19ef);
+ box-shadow:0 0 14px #ffba5e77,inset 0 0 8px #ffcc6b55
+}
+.trimTouch [data-phase=queued]{--arc:#ffcf7b;color:#ffdf92}
+.trimTouch [data-phase=auto]{--arc:#affaff;color:#affaff}
+#wheel button::before,.trimTouch [data-trim="2"]::before{
  content:'';pointer-events:none;position:absolute;inset:-1px;border-radius:inherit;
  background:conic-gradient(var(--arc) var(--ready,100%),#0716299c 0);
  mask:radial-gradient(closest-side,transparent calc(100% - 2px),black calc(100% - 1px));
  opacity:.82
 }
-.thumbs [data-trim="2"]::before{border-radius:50%}
-.thumbs button[data-meter]:not([data-meter=""])::after{
+.trimTouch [data-trim="2"]::before{border-radius:50%}
+.thumbs button[data-meter]:not([data-meter=""])::after,.trimTouch button[data-meter]:not([data-meter=""])::after{
  content:attr(data-meter);pointer-events:none;
  font:bold clamp(10px,1.28vw,13px)/1.05 Raj,sans-serif;color:var(--arc);
  font-variant-numeric:tabular-nums
@@ -1412,4 +1418,19 @@ h1 span {
   mix-blend-mode: screen;
   pointer-events: none;
   contain: strict;
+}
+
+.witness42 {
+  gap: clamp(3px, 0.5vw, 8px);
+  top: max(env(safe-area-inset-top), 0.5vh);
+}
+.witness42 button {
+  color: #e1f7ff;
+  font-weight: 600;
+  letter-spacing: 0;
+  padding: clamp(6px, 1vh, 12px) clamp(7px, 1.1vw, 15px);
+}
+@media (orientation: portrait) {
+  .witness42 {top:max(env(safe-area-inset-top),0.65vh)}
+  .witness42 button {min-height:34px}
 }

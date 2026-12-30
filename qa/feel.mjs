@@ -46,7 +46,7 @@ try {
   await p.evaluate(() => {
     const g = qa.game,
       p = g.team[0]
-    p.hp = 1
+    p.spare37 = false; p.hp = 1
     p.grace = 0
     g.hurt(p, '轨道残骸')
   })

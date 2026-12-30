@@ -1,0 +1,59 @@
+星海强袭 3D  Alpha 38.1  2026-12-29
+打开本目录 index.html，可半速播放接入演示、拖动比较镜头。演示为指定位置和输入的游戏录制，前八秒截取自 qa/preview38.mjs，使用 forge/preview38.py 合成。无外部网页依赖。
+运行环境为本机 Chrome，横竖屏测试使用模拟视口。未用实体移动设备，未在公网部署。
+npm test 79 项完成，详见 regression.txt。静态取景的测量脚本为 qa/framing38.mjs，输出 rig-before.txt 和 rig-after.txt。cruise.json 为当前版本，cruise-before.json 为调整单人晶核战镜头前。每种画幅 1000 帧、6 次增益，取 15 个预警时刻。只检验光环中心是否在视锥内，不推断是否被按钮遮挡。测试机体处于保护和停火状态。
+本机双进程回环的重连延时在客机应用层模拟，下行 120 毫秒，上行 40 毫秒。net38.json 含两人接入和阵亡记录。
+各轮终战通过 qa/soak28.mjs 直接进入融合阶段，主动击破回响，记录五机齐射及帧时间。本机结果不代表物理手机表现。
+下列为最终构建实测输出。引擎声音的双采样率检查来自同一音频代码的首版构建。
+
+delivery36
+build/Chat.html null {"music":1,"music36":true,"open":0,"best":0,"time":92.19999999999999}
+build/Chrome.html 0 {"music":0,"music36":true,"open":3,"best":5012,"time":92.19999999999999}
+release/Stellar-Assault-3D.html 3 {"music":1,"music36":true,"open":3,"best":5012,"time":92.19999999999999}
+build/Chat.html 2 {"music":2,"music36":true,"open":3,"best":5012,"time":92.19999999999999}
+
+leak37
+1280 0 [ 51, 51 ]
+1280 1 [ 87, 87 ]
+1280 2 [ 70, 73 ]
+1280 3 [ 70, 73 ]
+844 0 [ 51, 51 ]
+844 1 [ 76, 76 ]
+844 2 [ 70, 73 ]
+844 3 [ 70, 73 ]
+390 0 [ 21, 21 ]
+390 1 [ 23, 23 ]
+390 2 [ 9, 12 ]
+390 3 [ 9, 12 ]
+
+network
+PASS perfect roll slot, sweep direction and sound suppression flag
+PASS ion and missile guest impact relay
+PASS guest touch charge and host lance snapshot
+P2 [ 1, -0.7499999915640124 ]
+P2 cue relay OK 42
+PASS two fingers on LAN guest
+PASS LAN guest sees five independent missile locks
+PASS guest guard, cooldown and clone owner/slot
+PASS both pilots Lv.1 to Lv.2 in same crystal gap, reflected in guest
+LAN PASS incl. tablet reconnect, touch, five shards and end credits
+
+accept
+PASS training, skip, practice, retry, save isolation, fps/p95ms/draws {"0":[60,16.7,157],"1":[60,16.8,210],"2":[60,16.8,334]}
+
+feel
+PASS F, rebind, last flight projection, retry, crack, burst, shields, chain
+
+soak28
+1920 [{"geo":172,"attack":5,"n":35,"fps":59.72,"js95":2,"p95":16.8,"p99":16.8,"stall100":0},{"geo":172,"attack":5,"n":35,"fps":60,"js95":1.9,"p95":16.7,"p99":16.8,"stall100":0},{"geo":172,"attack":5,"n":35,"fps":60,"js95":2.1,"p95":16.7,"p99":16.8,"stall100":0}]
+844 [{"geo":171,"attack":5,"n":35,"fps":59.72,"js95":2.2,"p95":16.8,"p99":16.8,"stall100":0},{"geo":171,"attack":5,"n":35,"fps":60,"js95":2.1,"p95":16.7,"p99":16.8,"stall100":0},{"geo":171,"attack":5,"n":35,"fps":60,"js95":2,"p95":16.7,"p99":16.8,"stall100":0}]
+390 [{"geo":168,"attack":5,"n":35,"fps":59.86,"js95":2.1,"p95":16.7,"p99":16.8,"stall100":0},{"geo":168,"attack":5,"n":35,"fps":60,"js95":2,"p95":16.8,"p99":16.8,"stall100":0},{"geo":168,"attack":5,"n":35,"fps":60,"js95":1.9,"p95":16.8,"p99":16.8,"stall100":0}]
+
+motor33
+{"rate":32000,"loops":1,"idle":[0.022917769518390356,0.022917769518390356],"right":[0.033720171905500404,0.040312894713617015],"left":[0.03956072316881131,0.03379807091817311],"off":[0,0],"muted":[0,0]}
+{"rate":44100,"loops":1,"idle":[0.022917036563413914,0.022917036563413914],"right":[0.03399153319571973,0.03997903685399596],"left":[0.03916962556820908,0.033869988998765754],"off":[0,0],"muted":[0,0]}
+{"rate":48000,"loops":1,"idle":[0.022917521015748666,0.022917521015748666],"right":[0.03360209562923852,0.04040264855636922],"left":[0.03945740692140611,0.033751960917134546],"off":[0,0],"muted":[0,0]}
+
+guide38
+Guide responsive, slider, seek and half-speed at 1280 / 390 OK
+ZIP launcher → school → practice button OK

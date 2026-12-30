@@ -1,8 +1,9 @@
+import { bytes431 } from './bytes431.js'
 // Indexed, milliscale hull from forge/station17.py. Bake into the two
 // existing capital batches to share their fracture and echo transforms.
 let hull
 function decode(uri) {
-  const bytes = Uint8Array.from(atob(uri.split(',')[1]), (c) => c.charCodeAt(0))
+  const bytes = bytes431(uri.split(',')[1])
   const view = new DataView(bytes.buffer)
   const u16 = (pos) => view.getUint16(pos, true)
   const coordinate = (pos) => view.getInt16(pos, true) / 1000

@@ -52,7 +52,7 @@ try {
     a.grace = 0
     a.shield = 0
     a.force = 'broken'
-    a.hp = 1
+    a.spare37 = false; a.hp = 1
     g.hurt(a)
   })
   await p.click('[data-do=retry]')

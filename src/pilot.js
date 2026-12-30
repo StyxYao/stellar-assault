@@ -9,7 +9,7 @@ export const keysFor = {
   KeyE: '突进',
   ShiftLeft: '翻滚',
   KeyQ: '折时',
-  Space: '炸弹 / Force / 相位',
+  Space: '炸弹 / 净空 / 相位',
   KeyC: 'AEGIS 蓄力 / 提前释放',
   KeyV: '切换视角',
   KeyX: '锁定当前弹种',

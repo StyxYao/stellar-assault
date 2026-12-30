@@ -1,0 +1,10 @@
+run-0-0-54.42 {"shadows":{"size":2048,"casters":41,"receivers":42,"radius":42,"profile":null},"calls":165,"tri":305272}
+run-0-0-238.42 {"shadows":{"size":2048,"casters":47,"receivers":51,"radius":42,"profile":null},"calls":188,"tri":691398}
+run-1-0-57.15 {"shadows":{"size":2048,"casters":25,"receivers":27,"radius":42,"profile":null},"calls":128,"tri":247802}
+run-1-0-241.42 {"shadows":{"size":2048,"casters":31,"receivers":35,"radius":42,"profile":null},"calls":151,"tri":629754}
+run-2-0-54.42 {"shadows":{"size":2048,"casters":37,"receivers":39,"radius":42,"profile":null},"calls":169,"tri":404908}
+run-2-0-235.42 {"shadows":{"size":2048,"casters":57,"receivers":62,"radius":42,"profile":null},"calls":252,"tri":849780}
+run-3-0-55.42 {"shadows":{"size":2048,"casters":35,"receivers":36,"radius":42,"profile":null},"calls":150,"tri":337582}
+run-3-0-238.42 {"shadows":{"size":2048,"casters":39,"receivers":43,"radius":42,"profile":null},"calls":166,"tri":722176}
+run-4-0-57.42 {"shadows":{"size":2048,"casters":37,"receivers":39,"radius":42,"profile":null},"calls":161,"tri":246916}
+run-4-0-254.42 {"shadows":{"size":2048,"casters":38,"receivers":39,"radius":42,"profile":null},"calls":228,"tri":316766}

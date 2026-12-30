@@ -1,3 +1,4 @@
+import { bytes431 } from './bytes431.js'
 import * as T from 'three'
 import { voices } from './chorus29.js'
 import { tell } from './encounters.js'
@@ -14,7 +15,7 @@ let batch
 
 function assemble() {
   const raw = new Int16Array(
-    Uint8Array.from(atob(ASSETS.lock28.split(',')[1]), (c) => c.charCodeAt(0)).buffer,
+    bytes431(ASSETS.lock28.split(',')[1]).buffer,
   )
   const xyz = [],
     slots = []

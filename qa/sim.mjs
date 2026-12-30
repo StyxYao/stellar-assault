@@ -48,7 +48,7 @@ for (let i = 0; i < 9; i++) {
 }
 console.log('coop', run(1, 0, true))
 const g = new Flight({ codes: [0] })
-g.team[0].hp = 1
+g.team[0].spare37 = false; g.team[0].hp = 1
 g.team[0].grace = 0
 g.hurt(g.team[0])
 assert.equal(g.phase, 'lost')

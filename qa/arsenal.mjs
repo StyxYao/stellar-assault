@@ -238,30 +238,20 @@ for (const [weapon, count] of [
   assert.equal(p.force, 'attached', 'a broken Force returns after 7.5s')
   assert.ok(p.shield >= 18 && p.shield <= 20)
 }
-// D4: Force launch/recall state machine and lane/detached hits.
+// D4: attached shields now trigger a local purge and banked OD.
 {
-  const { g, p } = flight([3]),
-    a = target(g)
-  a.hp = 500
-  g.shots.push(
-    { hostile: true, x: p.x, y: p.y, z: 20, vx: 0, vy: 0, vz: -20, r: 0.32 },
-    { hostile: true, x: p.x + 5, y: p.y, z: 20, vx: 0, vy: 0, vz: -20, r: 0.32 },
-  )
-  p.bombs = 3
+  const { g, p } = flight([3]), a = target(g)
+  p.od = 67
+  const far = { hostile: true, x: p.x, y: p.y, z: p.z + 20 }
+  const friend = { hostile: false, x: p.x, y: p.y, z: p.z }
+  g.shots.push(far, friend, { hostile: true, x: p.x + 2, y: p.y, z: p.z })
   assert.ok(g.useBomb(p))
-  assert.equal(p.force, 'detached')
+  assert.equal(p.force, 'attached')
+  assert.equal(p.od, 67)
+  assert.equal(p.odT, 5)
   assert.equal(p.bombs, 2)
-  assert.equal(a.hp, 340, 'the launch lane hits the target for Force damage')
-  assert.equal(g.shots.length, 1, 'the launch lane clears bullets only inside its width')
-  assert.ok(g.useBomb(p))
-  assert.equal(p.force, 'returning')
-  assert.equal(p.bombs, 2, 'recalling a Force costs no bomb')
-  const b = target(g, { x: 2, y: 1, z: 20, hp: 500 })
-  Object.assign(p, { force: 'detached', forceX: 2, forceY: 1, forceZ: 20, forceHits: [] })
-  g.aegisForceCollide(p)
-  assert.equal(b.hp, 340)
-  g.aegisForceCollide(p)
-  assert.equal(b.hp, 340, 'a detached Force damages each actor only once')
+  assert.equal(a.hp, 500)
+  assert.deepEqual(g.shots, [far, friend])
 }
 // D4: charged cannon follows the current weapon and keeps the 1.8x base.
 {

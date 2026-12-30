@@ -1,3 +1,6 @@
+import { detourLines431 } from '../src/detour431.js'
+import { lines43 } from '../src/splice43.js'
+import { radio41, witnessCuts41 } from '../src/witness41.js'
 import { furyOrder } from '../src/fury29.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -9,7 +12,8 @@ import { MINI_WARN_LEAD } from '../src/miniboss.js'
 import { sectors, titles } from '../src/sim.js'
 import {
   endingLines,
-  callDuration, debriefDelay,
+  callDuration,
+  debriefDelay,
   exchange,
   radioTimes,
   reelFor,
@@ -23,7 +27,24 @@ const rows = readFileSync('voice/lines.jsonl', 'utf8')
   .split('\n')
   .map((s) => JSON.parse(s))
 const takes = new Map(rows.map((t) => [t.id, t]))
-assert.equal(takes.size, 136)
+assert.equal(takes.size, 151 + lines43.length + detourLines431.length)
+assert.equal(rows.length, takes.size)
+detourLines431.forEach(([at, len, dir, who, line], i) => {
+  const id = 'D431-' + i
+  check(id, [who, line])
+  assert.equal(takes.get(id).start_s, at)
+  assert.ok(Math.abs(takes.get(id).end_s - at - len) < 0.001)
+})
+lines43.forEach((r, i) => check('G43-' + i, r.slice(3)))
+radio41.forEach((rows, s) =>
+  rows.forEach((line, i) => {
+    const id = 'S' + s + i
+    check(id, line)
+    const row = takes.get(id)
+    assert.deepEqual([row.start_s, row.end_s], witnessCuts41(s).slice(i, i + 2))
+  }),
+)
+assert.ok(witnessCuts41(1)[1] > 3.17)
 for (const row of rows) {
   assert.ok(row.target_s > 0 && row.target_s <= row.max_s, row.id)
   assert.ok(row.onset_s + row.max_s <= row.end_s, row.id)
@@ -42,10 +63,10 @@ for (let i = 0; i < 10; i++) {
   }
 }
 for (let stage = 0; stage < 5; stage++) {
-  for(let cycle=0; cycle<3; cycle++){
-    const order=furyOrder(stage,cycle).split('　')
-    if(order.length===1)order.unshift('陆遥')
-    check('T'+stage+(cycle?'V'+cycle:''), order)
+  for (let cycle = 0; cycle < 3; cycle++) {
+    const order = furyOrder(stage, cycle).split('　')
+    if (order.length === 1) order.unshift('陆遥')
+    check('T' + stage + (cycle ? 'V' + cycle : ''), order)
   }
   for (const done of [false, true]) {
     const g = {
@@ -83,7 +104,8 @@ assert.equal(beats.length, 6)
 endingLines.forEach(([, text], k) => {
   assert.match(text, /一千二百/)
   assert.match(outcome[k], /穿出星门.*一千二百.*归航/)
-  const a = takes.get('C09E' + k + 'A'), b = takes.get('C09E' + k + 'B')
+  const a = takes.get('C09E' + k + 'A'),
+    b = takes.get('C09E' + k + 'B')
   assert.ok(a.end_s <= 4.2 && a.end_s < beats[0])
   assert.ok(b.start_s >= 8 && b.start_s > beats.at(-1))
 })
@@ -94,6 +116,10 @@ for (const [stage, [inTime, outTime]] of portals36.entries()) {
   assert.ok(times[1] + 2 * callDuration < (stage === 4 ? 180 : 198) - MINI_WARN_LEAD)
   const after = takes.get('D' + stage + '0')
   assert.equal(after.start_s, debriefDelay(0))
-  assert.ok(after.start_s > .72)
+  assert.ok(after.start_s > 0.72)
 }
-console.log('PASS 136 takes, branch scripts, 5 portal radio windows, knock timing, all 4 fleet returns and postflight evidence')
+console.log(
+  'PASS',
+  takes.size,
+  'takes, branch scripts, 5 portal radio windows, knock timing, all 4 fleet returns and postflight evidence',
+)

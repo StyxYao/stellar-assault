@@ -1,8 +1,9 @@
+import { skyMap } from './backdrop42.js'
 import * as T from 'three'
 import { objective } from './orbit.js'
 const { sin, cos, PI } = Math,
   V = (...n) => new T.Vector3(...n)
-export function makeCorona(world, ship, drone, arch, flare, carrier, rock) {
+export function makeCorona(world, ship, drone, arch, flare, carrier, rock, backdrop) {
   const zone = new T.Group(),
     live = new Map(),
     active = new Set()
@@ -16,7 +17,7 @@ export function makeCorona(world, ship, drone, arch, flare, carrier, rock) {
     return live.get(k)
   }
   world.add(zone)
-  const dome = new T.TextureLoader().load(ASSETS[1])
+  const dome = skyMap(backdrop)
   dome.wrapS = T.MirroredRepeatWrapping
   dome.repeat.x = 2
   dome.colorSpace = T.SRGBColorSpace

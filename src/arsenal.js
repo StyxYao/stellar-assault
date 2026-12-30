@@ -24,9 +24,8 @@ export const FORCE_SHIELD_COST = 8
 export const FORCE_REGEN_DELAY = 1.2
 export const FORCE_REGEN = 8.4
 export const FORCE_BREAK_TIME = 7.5
-export const FORCE_DAMAGE = 160
+export const AEGIS_PURGE_RADIUS = 6.5
 export const FORCE_RADIUS = 1.9
-export const FORCE_SPEED = 42
 // Echo nodes are the 3D finale's sub-targets. Keep screen-clearing effects
 // from deleting them so the five-echo fight still has its phase structure.
 export const ECHO_AOE = 0.24
@@ -35,8 +34,8 @@ export const AEGIS_CHARGE_MAX = 1.3
 export const AEGIS_CHARGE_BASE_TIME = 0.5625
 export const AEGIS_CHARGE_BASE_DAMAGE = 0.5625 * 1.8 // 1.8x legacy charge base
 export const AEGIS_AUTO_RELEASE = 0.08
-export const AEGIS_HOLD_MIN = 0.2
-export const AEGIS_CHARGE_COOLDOWN = 0.2
+export const AEGIS_HOLD_MIN = 0.35
+export const AEGIS_CHARGE_COOLDOWN = 0.45
 export const AEGIS_CHARGE_PROFILES = {
   normal: { kind: 'lance', count: 1, color: 0x9fe8ff, range: 560 },
   spread: { kind: 'fan', count: 5, color: 0xffb36b, range: 1200 },
@@ -61,6 +60,16 @@ export const forceShieldMax = (p) => Math.round(FORCE_SHIELD_MAX * (p.skin?.shie
 export const forceRadius = (p) => FORCE_RADIUS * (p.skin?.radiusMult || 1)
 export const aegisChargeSeconds = (p) =>
   AEGIS_CHARGE_MAX * AEGIS_CHARGE_BASE_TIME * (p.skin?.chargeTimeMult || 1)
+export const aegisReady = (p) => p.charge * aegisChargeSeconds(p) >= AEGIS_HOLD_MIN - 1e-8
+export const aegisAction = (p) =>
+  p.odT > 0 ? '自动' : p.charging ? (aegisReady(p) ? '释放' : '聚能') : p.chargeQueued ? '待发' : p.chargeHeld ? '松开' : p.aegisCool > 0 ? '冷却' : '蓄力'
+// Keep the physical latch and cooldown. An interrupted hold cannot start another shot.
+export function cancelAegisCharge(p) {
+  p.charge = p.chargeAuto = 0
+  p.charging = p.chargeQueued = false
+}
+export const aegisProgress = p => p.odT > 0 ? 1 : p.charging ? p.charge :
+  p.aegisCool > 0 ? Math.max(0, 1 - p.aegisCool / AEGIS_CHARGE_COOLDOWN) : 1
 export const aegisPower = (p) => Math.max(1, Math.min(4, Math.ceil((p.level || 1) / 2)))
 export const aoeScale = (a) => (a.echo === undefined ? 1 : ECHO_AOE)
 
@@ -76,16 +85,14 @@ export function pilotDamage(p) {
 // Reset the D2-D5 combat resources. Called at stage start, every retry path
 // and the tutorial step boundary. Does not touch hp, level, weapon or position.
 export function resetPilotCombat(p) {
+  p.resonance37 = null
+  p.recall37 = 0
   p.od = 0
   p.odT = 0
   p.bombs = BOMB_START
   p.shield = p.type === 1 ? forceShieldMax(p) : 0
   p.force = 'attached'
   p.forceT = 0
-  p.forceHits = []
-  p.forceX = p.x || 0
-  p.forceY = p.y || 0
-  p.forceZ = p.z || 0
   p.clones = []
   p.odSpawned = false
   p.cloneHp = p.skin?.cloneHp || CLONE_HP

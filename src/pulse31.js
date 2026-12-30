@@ -1,3 +1,4 @@
+import { bytes431 } from './bytes431.js'
 // Dorsal gyroscope. Fixed case, eight rotor blades and field emitters use
 // the same indexed material palette as the Meridian and Strata assets.
 import * as T from 'three'
@@ -18,7 +19,7 @@ export function gyroGeometry31(bytes) {
 }
 function install(ship, code) {
   if (!shared)
-    shared = gyroGeometry31(Uint8Array.from(atob(ASSETS.pulse31.split(',')[1]), (c) => c.charCodeAt(0)))
+    shared = gyroGeometry31(bytes431(ASSETS.pulse31.split(',')[1]))
   const surface = new T.MeshStandardMaterial({
     vertexColors: true,
     metalness: 0.76,

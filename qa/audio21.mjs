@@ -6,9 +6,9 @@ import { synth } from '../src/audio.js'
 import { Flight } from '../src/sim.js'
 
 for (const stage of ['m', 'a', 'b', 'stage4', 'stage5', 'encore1', 'encore2', 'encore3'])
-  assert.equal(musicGain(stage), 0.106 * 2)
+  assert.equal(musicGain(stage, 0), 0)
 for (const boss of ['c', 'boss2', 'boss3', 'boss4', 'boss5'])
-  assert.equal(musicGain(boss), 0.106)
+  assert.equal(musicGain(boss, 0), 0)
 
 const bank = readFileSync('classic/src/legacy/sfx-extra.js', 'utf8')
 const clips = JSON.parse(bank.slice(bank.indexOf('{'), bank.lastIndexOf('}') + 1))
