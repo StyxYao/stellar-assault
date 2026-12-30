@@ -661,3 +661,10 @@
 - 怎么验的：`npm ci` PASS；`npm run build` PASS；`npm test` PASS（全部 72 组）；release HTML 与 src/build 中已无 sfx43/recordings43；旧 qa/audio42.mjs 因本机 Chrome 沙箱未能启动
 - 产物：本地 Alpha43.2 源码与构建；未提交/未推送；音效候选试听页在工作区 sfx-candidates-43
 - 交接：BGM 仍为 3.75 倍；下一步等用户从候选板选音效，再接入 43.3
+
+### 2026-12-30 11:10 ｜ dsh ｜ Alpha 43.2 音频回退发布与候选音效
+- 改了什么：无代码；记录 Alpha 43.2 的 GitHub/百度发布与 CI；候选 14 段试听页在工作区 sfx-candidates-43（未接入游戏）
+- 为什么：用户要求先撤回 43.1 的新音效并继续挑选电影级机甲音效
+- 怎么验的：GitHub CI 两次 success（52666115307 / 52666124576）；release HTML 中无 sfx43/recordings43；bypy 网盘大小与本地一致：Play 166305196、Chrome 32363893、Web 164698800、Handoff 8879989
+- 产物：GitHub main=174032f、tag=v2.0.0-alpha.43.2；百度 /apps/bypy/Stellar Assault 3D/Stellar-Assault-Alpha43.2-*
+- 交接：等用户从 14 条候选和 Boom/A Sound Effect/Sonniss 整库中选音效；候选页在 /Users/a123123/.dsh/im/sfx-candidates-43/index.html
