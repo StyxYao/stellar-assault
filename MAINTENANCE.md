@@ -701,3 +701,10 @@
 - 怎么验的：`npm ci` PASS；`npm run build` PASS（Site HTML 16.16 MB / Offline 240 MB）；`npm test` PASS（72 组）；`python3 package.py` PASS；`python3 forge/compact.py` PASS；release HTML 中已有 bgm-dawn44、bgm-encore4、bgm-encore5
 - 产物：本地 release/Stellar-Assault-Alpha45.2-Play/Chrome/Web/Handoff/Source/Blender/UE5；Git/Baidu 发布进行中
 - 交接：第一关 2:58 切 encore1，第四/五关 3:03 切 encore4/encore5，首领接管优先；保持 44.1 音效回退
+
+### 2026-12-30 23:00 ｜ dsh ｜ Alpha 45.2 BGM 发布收尾
+- 改了什么：无代码；补记 BGM 加入后的 GitHub/百度发布与 CI；HANDOFF 更新为已上传状态
+- 为什么：用户补充了三首委约配乐，按 Alpha44/45 预留接口接入
+- 怎么验的：GitHub CI 两次 success（52767717086 main、52767739206 tag）；bypy 大小与本地一致：Play 178430606、Chrome 36768947、Web 176723718、Handoff 158324387；npm test（72 组）、build、package.py、compact.py 均 PASS
+- 产物：GitHub main=ace015c、tag=v2.0.0-alpha.45.2；百度 /apps/bypy/Stellar Assault 3D/Stellar-Assault-Alpha45.2-*；原始 WAV 保留在 /Users/a123123/.dsh/im/bgm-supplement
+- 交接：三首配乐文件为 art/encore/dawn44.mp3、encore4.mp3、encore5.mp3；首领/过场/片尾仍优先

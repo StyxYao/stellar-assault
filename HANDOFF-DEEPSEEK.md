@@ -1,6 +1,6 @@
 # 星海强袭 3D　Alpha 45.2　优先阅读
 
-2026-12-30　最新工作目录 projects/stellar-assault-3d-alpha45，基于 44.1 独立副本。尚未合并 Harness 主线或线上部署。先读 docs/qa45/report.md 及 MAINTENANCE.md 最后一节。
+2026-12-30　最新工作目录 projects/stellar-assault-3d-alpha45，基于 44.1 独立副本。已上传 GitHub main 与 tag v2.0.0-alpha.45.2；未部署。先读 docs/qa45/report.md 及 MAINTENANCE.md 最后一节。
 
 1. 玩家请选 Stellar-Assault-Alpha45.2-Play.zip。百度网盘另存有旧 45-Play，二者内容不同。预告为 Alpha45-Trailer，菜单实录与现场回放入口属于 45.1。
 2. 先比较后合并，保留主线新提交。注意一起合并 brand、build.mjs、src/hangar45.js、src/carrier45.js、菜单音频、影院和渲染器相关改动。新首页和片尾片标共用「破环」。不要从 build/plates 反向覆盖 art。
